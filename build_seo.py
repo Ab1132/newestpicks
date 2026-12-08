@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent
 SECTIONS={"blog":("Blog","Amazon shopping tips, buying guides and coupon advice"),"comparisons":("Product Comparisons","Side-by-side comparisons based on published product information"),"reviews":("Research-based Reviews","Product strengths, limitations and buying considerations; no hands-on testing claims")}
 def e(s):return escape(str(s or ""),quote=True)
 def base_url():
-    s=(os.getenv("SITE_BASE_URL") or "https://ab1132.github.io/newestpicks").strip().rstrip("/")
+    s=(os.getenv("SITE_BASE_URL") or "https://newestpicks.com").strip().rstrip("/")
     u=urlsplit(s)
     if u.scheme!="https" or not u.hostname or u.query or u.fragment or u.username or u.password:raise ValueError("Invalid SITE_BASE_URL")
     return s
@@ -31,7 +31,7 @@ def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" targe
 def generate(dest,items,now,active):
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
-    paths=[]
+    paths=['']
     def add(path,title,desc,body,index=True,schema=None):
         target=dest/path/"index.html";target.parent.mkdir(parents=True,exist_ok=True)
         target.write_text(document(base,path,title,desc,body,index,schema),encoding="utf-8")
