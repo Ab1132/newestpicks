@@ -1,0 +1,40 @@
+name: NewestPicks - atualização automática
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - favicon.png
+      - capturar.html
+      - capture.js
+      - favorito.txt
+      - capturas.json
+      - build_catalog.py
+      - .github/workflows/newestpicks.yml
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newestpicks-pages
+  cancel-in-progress: false
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Consolidar capturas e atualizar contadores
+        run: python3 build_catalog.py _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
