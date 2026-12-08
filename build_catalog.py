@@ -65,5 +65,9 @@ def main():
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(snapshot['items'],ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'.nojekyll').touch()
+    from build_seo import generate
+    combined={d['asin']:d for d in seed}
+    combined.update({d['asin']:d for d in snapshot['items']})
+    generate(dest,list(combined.values()),datetime.now(timezone.utc),active)
     print(json.dumps({k:v for k,v in snapshot.items() if k!='items'},ensure_ascii=False))
 if __name__=='__main__':main()

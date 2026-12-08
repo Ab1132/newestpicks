@@ -1,0 +1,79 @@
+import json, os, re
+from html import escape
+from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree.ElementTree import Element, SubElement, ElementTree, register_namespace
+
+ROOT=Path(__file__).resolve().parent
+SECTIONS={"blog":("Blog","Amazon shopping tips, buying guides and coupon advice"),"comparisons":("Product Comparisons","Side-by-side comparisons based on published product information"),"reviews":("Research-based Reviews","Product strengths, limitations and buying considerations; no hands-on testing claims")}
+def e(s):return escape(str(s or ""),quote=True)
+def base_url():
+    s=(os.getenv("SITE_BASE_URL") or "https://ab1132.github.io/newestpicks").strip().rstrip("/")
+    u=urlsplit(s)
+    if u.scheme!="https" or not u.hostname or u.query or u.fragment or u.username or u.password:raise ValueError("Invalid SITE_BASE_URL")
+    return s
+CSS="""
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,sans-serif;background:#f3f7f5;color:#142d26}a{color:#095541}.wrap{width:min(1040px,calc(100% - 32px));margin:auto}nav{background:#095541;color:#fff;padding:15px 0}nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{color:white;text-decoration:none}nav .logo{font-size:23px;font-weight:850}nav .logo span{color:#75e4ba}main{padding:26px 0 45px}.hero,.panel,.tile{background:#fff;border:1px solid #dce7e1;border-radius:14px;padding:22px;margin:0 0 16px}.hero{padding:clamp(22px,4vw,38px);background:linear-gradient(120deg,#e7f9ef,#fff 72%)}h1{font-size:clamp(30px,5vw,45px);line-height:1.14;letter-spacing:-1px;margin:0 0 12px}h2{font-size:22px;line-height:1.3}h3{font-size:18px;line-height:1.35;margin:0 0 8px}.lead{font-size:18px;color:#52665e}.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:bold;color:#095541}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}.tile{display:block;text-decoration:none;color:inherit;margin:0}.tile:hover{border-color:#095541}.tile p,.note{color:#52665e;font-size:14px}.button{display:inline-block;background:#ffd51a;color:#202000;border-radius:24px;padding:10px 18px;text-decoration:none;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{padding:11px;text-align:left;vertical-align:top;border-bottom:1px solid #dce7e1}.scroll{overflow-x:auto}.photo{max-width:100%;width:260px;height:240px;object-fit:contain}.crumb{font-size:13px;color:#52665e}footer{padding:20px 0;border-top:1px solid #dce7e1;font-size:13px;color:#52665e}.paid{font-size:12px;color:#52665e}
+"""
+def document(base,path,title,desc,body,index=True,schema=None):
+    nav=''.join(f'<a href="{e(base)}/{key}/">{e(v[0])}</a>' for key,v in SECTIONS.items())
+    canonical=base+"/"+path
+    tag=''
+    if schema:tag='<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")+'</script>'
+    return f'''<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | NewestPicks</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{"index,follow" if index else "noindex,follow"}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" href="{e(base)}/favicon.png" type="image/png"><meta property="og:site_name" content="NewestPicks"><meta property="og:type" content="{"article" if schema and schema.get("@type")=="Article" else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta name="twitter:card" content="summary">{tag}<style>{CSS}</style></head><body><nav><div class="wrap"><a class="logo" href="{e(base)}/deals/">Newest<span>Picks</span></a>{nav}<a href="{e(base)}/">Research catalog</a></div></nav><main class="wrap">{body}</main><footer><div class="wrap"><p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p><p>Independent editorial research. No claim of hands-on testing or guaranteed current prices.</p><a href="{e(base)}/deals/">Shopping hub</a> · <a href="{e(base)}/about/">About & editorial standards</a></div></footer></body></html>'''
+def hero(t,d):return f'<header class="hero"><div class="kicker">NewestPicks • Shop smarter</div><h1>{e(t)}</h1><p class="lead">{e(d)}</p></header>'
+def section(t,p):return f'<section class="panel"><h2>{e(t)}</h2><p>{e(p)}</p></section>'
+def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>{e(t)}</h3><p>{e(d)}</p></a>'
+def grid(content):return '<div class="grid">'+content+'</div>'
+def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/dp/{e(asin)}?tag=newestpicks20-20">Check price on Amazon</a> <span class="paid">Paid link</span>'
+def generate(dest,items,now,active):
+    base=base_url();dest=Path(dest)
+    articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
+    paths=[]
+    def add(path,title,desc,body,index=True,schema=None):
+        target=dest/path/"index.html";target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text(document(base,path,title,desc,body,index,schema),encoding="utf-8")
+        if index:paths.append(path)
+    def tile(a):return link(base,a["section"]+"/"+a["slug"]+"/",a["title"],a["desc"])
+    section_tiles=grid(''.join(link(base,k+"/",v[0],v[1]) for k,v in SECTIONS.items()))
+    approved=[d for d in items if d.get("enabled") is True and d.get("imageAuthorized") is True and re.fullmatch("[A-Z0-9]{10}",str(d.get("asin",""))) and d.get("t") and d.get("img")]
+    approved.sort(key=lambda d:(active(d,now),str(d.get("observedAt") or d.get("observedOn") or "")),reverse=True)
+    # Research entries are not indexed until they have appropriate rights and substantial unique content.
+    def offer(d):
+        if not active(d,now):return "No current promotion confirmed."
+        return str(d["promo"]["percent"])+"% reported savings; verify at checkout."
+    picks=grid(''.join(link(base,"product/"+d["asin"].lower()+"/",d["t"],offer(d)) for d in approved[:24]))
+    add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+"<h2>Latest editorial articles</h2>"+grid(''.join(tile(a) for a in articles))+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"WebSite","name":"NewestPicks","url":base+"/deals/","inLanguage":"en-US"})
+    for key,(title,desc) in SECTIONS.items():
+        add(key+"/",title,desc,hero(title,desc)+grid(''.join(tile(a) for a in articles if a["section"]==key)))
+    for a in articles:
+        path=a["section"]+"/"+a["slug"]+"/"
+        body=f'<p class="crumb"><a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a> / Article</p>'+hero(a["title"],a["desc"])
+        if a["section"]!="blog":body+='<p class="note"><strong>Methodology:</strong> editorial assessment from manufacturer information, not hands-on testing or customer-review aggregation.</p>'
+        if a.get("rows"):
+            columns=[p[0] for p in a["products"]]
+            body+='<section class="panel scroll"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
+        body+=''.join(section(t,p) for t,p in a["parts"])
+        if a.get("products"):
+            body+='<section class="panel"><h2>Compare current listings</h2>'+''.join('<p><strong>'+e(name)+'</strong><br>'+buy(asin)+'</p>' for name,asin in a["products"])+'<p class="note">Prices and availability may change.</p></section>'
+        if a.get("sources"):
+            body+='<section class="panel"><h2>Sources and specifications</h2><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul><p class="note">Manufacturer information checked December 8, 2026.</p></section>'
+        body+='<h2>Related reading</h2>'+grid(''.join(tile(x) for x in articles if x["section"]==a["section"] and x["slug"]!=a["slug"]))+section_tiles
+        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","datePublished":"2026-12-08","mainEntityOfPage":base+"/"+path,"author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
+        add(path,a["title"],a["desc"],body,schema=schema)
+    add("about/","About NewestPicks & editorial standards","Learn how NewestPicks researches Amazon deals and compares products.",hero("About NewestPicks","Independent shopping research for the US market.")+section("Editorial approach","Our guides and comparisons use published product information and practical purchase criteria. We distinguish research-based analysis from hands-on testing, and do not fabricate ratings or reviews.")+section("Reported deals","Promotions can change or end early. We keep research entries separate from indexed editorial content and expire reported offers after their freshness window. Verify eligibility and the final total before checkout.")+section("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases. Paid links are labeled. Amazon is responsible for the purchase, delivery and returns.")+section_tiles)
+    for d in approved:
+        a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
+        body=hero(title,desc)+f'<section class="panel"><a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/{a}?tag=newestpicks20-20"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"></a><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
+        add("product/"+a.lower()+"/",title,desc,body,index=False)
+    register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
+    root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
+    for p in sorted(set(paths)):
+        u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
+        SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
+    ElementTree(root).write(dest/"sitemap.xml",encoding="utf-8",xml_declaration=True)
+    (dest/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+base+"/sitemap.xml\n",encoding="utf-8")
+    # Preserve webmaster verification files if the owner adds them to the repository.
+    for p in list(ROOT.glob("google*.html"))+[ROOT/"BingSiteAuth.xml"]:
+        if p.is_file() and p.name!="index.html": (dest/p.name).write_bytes(p.read_bytes())
+    print("SEO:",len(paths),"indexable editorial URLs;",len(approved),"noindex product research pages")

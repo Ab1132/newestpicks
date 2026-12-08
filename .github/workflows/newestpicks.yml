@@ -13,6 +13,10 @@ on:
       - favorito.txt
       - capturas.json
       - build_catalog.py
+      - build_seo.py
+      - editorial.json
+      - 'google*.html'
+      - BingSiteAuth.xml
       - .github/workflows/newestpicks.yml
 permissions:
   contents: read
@@ -31,7 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+        id: pages
       - name: Consolidar capturas e atualizar contadores
+        env:
+          SITE_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: python3 build_catalog.py _site
       - uses: actions/upload-pages-artifact@v4
         with:
