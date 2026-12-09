@@ -60,15 +60,9 @@ def main():
     marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
     # Never publish the private research seed or unapproved product images.
     now=datetime.now(timezone.utc)
-    # Restore research as text-only picks; never publish unlicensed images or stale discounts.
-    restored=[]
-    for r in seed:
-        if not isinstance(r,dict) or r.get('enabled') is not True: continue
-        a=r.get('asin',''); t=clean(r.get('t'),200)
-        if not isinstance(a,str) or not ASIN.fullmatch(a) or not t or re.search(r'\b(?:dupe|replica|counterfeit)\b',t,re.I): continue
-        restored.append(dict(asin=a,t=t,cat=r.get('cat') if r.get('cat') in CATS else 'other',img='',features=[],specs=[],description='Previously researched listing. Check current availability, exact variant and price on Amazon.',enabled=True,imageAuthorized=False,linkOnly=True,observedOn='',observedAt='',url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',promo=None))
-    seed=[d for r in seed if (d:=normalize(r,now)) is not None]
-    seed=list({d['asin']:d for d in restored+seed}.values())
+    # Only publish products with an approved image URL; keep research in source.
+    seed=[d for r in seed if (d:=normalize(r,now)) is not None and not re.search(r'\b(?:dupe|replica|counterfeit)\b',d['t'],re.I)]
+    seed=list({d['asin']:d for d in seed}.values())
     public_html=html[:i]+json.dumps(seed,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     path=ROOT/'capturas.json'; raw=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else []
     snapshot=build(seed,raw,datetime.now(timezone.utc))
