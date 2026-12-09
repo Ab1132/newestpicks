@@ -3,6 +3,7 @@ import json, re, shutil, sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
+from html import escape
 ROOT = Path(__file__).resolve().parent
 ASIN = re.compile(r'^[A-Z0-9]{10}$')
 IMG = re.compile(r'^(m\.media-amazon\.com|images(?:-na|-eu)?\.ssl-images-amazon\.com|images-amazon\.com)$', re.I)
@@ -56,12 +57,22 @@ def build(seed,raw,now):
     return {'version':1,'generatedAt':iso(now),'baseCount':len(base),'capturedCount':len(accepted),'newFromCaptures':len(set(accepted)-set(base)),'totalCount':len(combined),'activeOffers':len(offers),'activeCodes':len({d['promo']['code'] for d in offers if d['promo'].get('code')}),'rejectedCount':rejected,'items':added}
 def main():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
-    marker='const products='; i=html.index(marker)+len(marker); seed,_=json.JSONDecoder().raw_decode(html[i:])
+    marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
+    # Never publish the private research seed or unapproved product images.
+    now=datetime.now(timezone.utc)
+    seed=[d for r in seed if (d:=normalize(r,now)) is not None]
+    public_html=html[:i]+json.dumps(seed,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     path=ROOT/'capturas.json'; raw=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else []
     snapshot=build(seed,raw,datetime.now(timezone.utc))
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png'):
         shutil.copyfile(ROOT/name,dest/name)
+    public_html=public_html.replace('Research preview','US shopping research').replace('Private catalog research preview.','Independent shopping research.').replace('Photo and content rights must be cleared before publishing.','Offers are reported, not guaranteed.').replace('Photos are for private review pending permission.','Check Amazon for current eligibility.').replace('<a href="./capturar.html">Deal collector</a> · ','').replace('<a href="#/about">About our deal checks</a>','<a href="./about/">About our deal checks</a>')
+    # Permanent editorial navigation remains visible even when the catalog is empty.
+    public_html=public_html.replace('</main><footer', '</main><section class="wrap panel" aria-labelledby="shopping-resources"><h2 id="shopping-resources">Shop smarter on Amazon US</h2><p>Compare products, understand coupon restrictions and choose the right model before buying.</p><p><a href="/deals/">Shopping guides</a> · <a href="/blog/">Buying advice</a> · <a href="/comparisons/">Product comparisons</a> · <a href="/reviews/">Research-based reviews</a></p><p><a class="buy" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current Amazon deals (paid link)</a></p><p>As an Amazon Associate I earn from qualifying purchases.</p></section><footer',1)
+    public_html=public_html.replace('<a href="#/about">How it works</a>','<a href="/about/">How it works</a>')
+    public_html=public_html.replace('No recent offers available','No recently checked offers available')
+    (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(snapshot['items'],ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'.nojekyll').touch()
