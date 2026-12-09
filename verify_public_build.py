@@ -56,8 +56,10 @@ for loc in urls:
         assert candidate.is_file() or (candidate/"index.html").is_file(), f"Broken internal link {href} on {loc.text}"
 marker="const products="
 seed,_=json.JSONDecoder().raw_decode(home[home.index(marker)+len(marker):])
-assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in seed), "Unapproved seed data published"
+assert all(d.get("enabled") is True and (d.get("imageAuthorized") is True or (d.get("linkOnly") is True and not d.get("img") and not d.get("promo"))) for d in seed), "Unapproved image or promotion published"
 snapshot=json.loads((root/"catalogo.json").read_text(encoding="utf-8"))
 assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in snapshot["items"]), "Unapproved capture published"
+assert len({d["asin"] for d in seed})==len(seed), "Duplicate embedded ASIN"
+assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
