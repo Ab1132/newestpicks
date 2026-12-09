@@ -97,13 +97,24 @@ def main():
     # Independent price observations: never infer a price from discount percentages.
     price_file=ROOT/'reported-prices.json'
     price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
+    supplement=ROOT/'supplemental-prices.json'
+    if supplement.exists():
+        for a,p in json.loads(supplement.read_text(encoding='utf-8')).items():
+            if not isinstance(p,dict): continue
+            old=price_rows.get(a) or {}
+            checked=parse_date(p.get('checkedAt'))
+            previous=parse_date(old.get('checkedAt'))
+            if checked and (not previous or checked>previous):
+                price_rows[a]=p
     for d in all_items:
         p=price_rows.get(d['asin'])
         if not isinstance(p,dict): continue
         value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
         source=urlsplit(str(p.get('source','')))
         if type(value) is not int or not 0<value<=100000000 or not checked or not now-timedelta(hours=24)<checked<=now: continue
-        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com') or source.username or source.password: continue
+        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co') or source.username or source.password: continue
+        if source.netloc=='trackpin.co' and source.path.rstrip('/')!='/p/'+d['asin']: continue
+        if source.netloc=='trackpin.co' and (d.get('promo') or {}).get('code'): continue
         if code and (not active(d,now) or code!=(d.get('promo') or {}).get('code')): continue
         price_end=checked+timedelta(hours=24)
         if code: price_end=min(price_end,parse_date(d['promo']['hideAfter']))
