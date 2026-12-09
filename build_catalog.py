@@ -201,6 +201,9 @@ def main():
     public_html=public_html.replace('${promo(d)}<a class="detailslink"', '${promo(d)}${price(d)}<a class="detailslink"')
     public_html=public_html.replace('<aside>${promo(d)}','<aside>${promo(d)}${price(d)}')
     public_html=public_html.replace('</style>','.price-report{margin:8px 0}.price-report strong{font-size:24px;color:#253e32;letter-spacing:-.025em}.price-before{font-size:12px;color:#626a63}.price-with-code{font-size:11px;color:#626a63}.price-savings{display:block;font-size:12px;color:#245449;font-weight:700}.price-report small{display:block;font-size:11px;color:#626a63;line-height:1.4}.price-report small a{color:inherit;text-decoration:underline}</style>',1)
+    # Remove redundant coupon and missing end-date text from every promotion card.
+    public_html=public_html.replace("<span class=\"couponhint\">${d.promo.code?(d.promo.discountBasis==='code'?'Code discount':'Reported savings with code'):'No separate code reported'} · ${d.promo.reportedEnd?`ends ${E(d.promo.reportedEnd)}`:\"end date not provided\"}</span>",'')
+    assert 'No separate code reported' not in public_html, 'Old card hint still present'
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
