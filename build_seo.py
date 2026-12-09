@@ -6,6 +6,17 @@ from xml.etree.ElementTree import Element, SubElement, ElementTree, register_nam
 
 ROOT=Path(__file__).resolve().parent
 SECTIONS={"blog":("Blog","Amazon shopping tips, buying guides and coupon advice"),"comparisons":("Product Comparisons","Side-by-side comparisons based on published product information"),"reviews":("Research-based Reviews","Product strengths, limitations and buying considerations; no hands-on testing claims")}
+SHOP_PAGES={
+ "amazon-deals/":("Amazon Deals & Shopping Picks","Find recent Amazon US product picks and learn how to compare the final checkout price.","","Compare the total, not the badge","Check the exact size, color and seller before comparing prices. Include delivery costs, and distinguish an automatically applied discount from a code or a subscription offer.","When to skip a deal","A lower price is not useful if a product is the wrong size, needs costly accessories or has unsuitable return conditions."),
+ "amazon-coupons/":("Amazon Coupon Codes & Shopping Tips","Find reported coupon offers and learn how to check eligibility before buying.","coupon","Check code eligibility","Confirm that the code applies to the exact listing and variant. Some codes apply only once per account or only to selected sellers. Enter the code at checkout and check the order summary.","Avoid unexpected charges","Review subscription selections, quantity limits and shipping costs. An advertised coupon may expire or fail to apply; never assume it has been accepted."),
+ "electronics-deals/":("Amazon Electronics Deals & Picks","Browse electronics picks and compare compatibility, connectivity and warranty coverage.","electronics","Check compatibility first","Confirm connector types, operating system support, power requirements and whether cables or adapters are included. Compare exact model numbers rather than similar names.","Compare total ownership cost","Check warranty coverage, replacement accessories and any required subscriptions. For displays, consider resolution, refresh rate and the ports your device supports."),
+ "kitchen-deals/":("Amazon Kitchen Deals & Picks","Explore kitchen tools and appliances with practical buying criteria.","kitchen","Choose the tool for the job","Check capacity, dimensions, cleaning requirements and whether parts are dishwasher safe. For countertop appliances, measure available space and confirm electrical requirements.","Consider cost per use","A small tool can be more useful than a larger appliance. Compare replacement filters, blades or other consumables, and look at the return policy before ordering."),
+ "home-deals/":("Amazon Home & Garden Deals","Browse home picks with advice on dimensions, materials and maintenance.","home","Measure before buying","Measure the intended space, including clearance for doors and drawers. Confirm the actual product dimensions rather than judging scale from a photograph.","Consider maintenance","Check fabric care, assembly requirements, load ratings and whether outdoor products are intended for the expected weather conditions."),
+ "beauty-deals/":("Amazon Beauty & Personal Care Deals","Browse beauty and personal care picks with practical shopping considerations.","beauty","Compare the exact formulation","Check the ingredient list, quantity and intended use. For personal care products, compare price per ounce or per unit and avoid buying a large pack before knowing whether it suits you.","Check product suitability","Follow manufacturer instructions and warnings. A discount does not establish effectiveness; check compatibility with your routine and confirm return conditions."),
+ "tools-deals/":("Amazon Tools & Home Improvement Deals","Explore tools and home improvement picks with compatibility and safety considerations.","tools","Check the equipment ecosystem","For cordless tools, confirm battery voltage, compatible batteries and whether a charger is included. For hardware, check material, dimensions and installation requirements.","Plan the entire job","Account for required accessories and protective equipment. A kit may cost more upfront but avoid separate purchases; confirm the exact included parts."),
+ "deals-under-25/":("Amazon Shopping on a $25 Budget","Ideas for shopping with a $25 budget, plus practical ways to check the live total.","budget25","Start with everyday essentials","Consider small kitchen tools, organizers and household accessories. Compare unit quantities and shipping costs. The examples are browsing ideas, not a claim that their current prices are below $25.","Keep the total within budget","Set $25 as the maximum checkout total, including shipping and applicable tax. Check the current listing before adding an item to your cart."),
+ "deals-under-50/":("Amazon Shopping on a $50 Budget","Explore useful purchases and compare the checkout total against a $50 budget.","budget50","Prioritize useful purchases","Consider compact appliances, accessories and home organization products. Check whether necessary accessories are included. The examples are browsing ideas, not guaranteed under-$50 offers.","Compare the final total","Allow for delivery and applicable tax, and verify any coupon before purchase. Choose the version that fits your actual requirements.")
+}
 def e(s):return escape(str(s or ""),quote=True)
 def base_url():
     s=(os.getenv("SITE_BASE_URL") or "https://newestpicks.com").strip().rstrip("/")
@@ -34,6 +45,7 @@ def seo_title(path,title):
     return label+suffix
 def document(base,path,title,desc,body,index=True,schema=None):
     nav=''.join(f'<a href="{e(base)}/{key}/">{e(v[0])}</a>' for key,v in SECTIONS.items())
+    nav+='<a href="/amazon-deals/">Deals</a><a href="/amazon-coupons/">Coupons</a>'
     canonical=base+"/"+path
     tag=''
     if schema:tag='<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")+'</script>'
@@ -60,7 +72,32 @@ def generate(dest,items,now,active):
         if not active(d,now):return "No current promotion confirmed."
         return str(d["promo"]["percent"])+"% reported savings; verify at checkout."
     picks=grid(''.join(link(base,"product/"+d["asin"].lower()+"/",d["t"],offer(d)) for d in approved[:24]))
-    add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+"<h2>Latest editorial articles</h2>"+grid(''.join(tile(a) for a in articles))+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"WebSite","name":"NewestPicks","url":base+"/deals/","inLanguage":"en-US"})
+    add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+grid(''.join(link(base,p,cfg[0],cfg[1]) for p,cfg in SHOP_PAGES.items()))+"<h2>Latest editorial articles</h2>"+grid(''.join(tile(a) for a in articles))+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"WebSite","name":"NewestPicks","url":base+"/deals/","inLanguage":"en-US"})
+    shop_links=grid(''.join(link(base,path,cfg[0],cfg[1]) for path,cfg in SHOP_PAGES.items()))
+    for path,(title,desc,kind,h1,p1,h2,p2) in SHOP_PAGES.items():
+        if kind=="coupon":
+            selected=[d for d in approved if active(d,now) and (d.get("promo") or {}).get("code")]
+            catalog="/#/coupons"
+        elif kind.startswith("budget"):
+            selected=[d for d in approved if d.get("cat") in ("kitchen","home","electronics")]
+            catalog="/#/all"
+        elif kind:
+            selected=[d for d in approved if d.get("cat")==kind]
+            catalog="/#/category/"+kind
+        else:
+            selected=approved
+            catalog="/#/"
+        # Text-only selections avoid republishing unlicensed imagery or static stale prices.
+        selected=selected[:12]
+        rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
+        body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">Browse the full catalog</a></p>'
+        body+=section(h1,p1)+section(h2,p2)
+        if rows:
+            body+='<section class="panel"><h2>Products to compare on Amazon</h2><p class="note">Independent research picks. Check the exact listing for current price, coupon eligibility and availability. As an Amazon Associate I earn from qualifying purchases.</p>'+rows+'</section>'
+        body+='<h2>Explore more shopping categories</h2>'+shop_links
+        body+='<h2>Buying guides</h2>'+section_tiles
+        schema={"@context":"https://schema.org","@type":"CollectionPage","name":title,"description":desc,"url":base+"/"+path,"inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}}
+        add(path,title,desc,body,schema=schema)
     for key,(title,desc) in SECTIONS.items():
         add(key+"/",title,desc,hero(title,desc)+grid(''.join(tile(a) for a in articles if a["section"]==key)))
     for a in articles:
