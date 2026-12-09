@@ -1,6 +1,15 @@
 name: IndexNow notifications
 on:
   deployment_status:
+  push:
+    branches: [main]
+    paths:
+      - 'build_catalog.py'
+      - 'build_seo.py'
+      - 'editorial.json'
+      - 'capturas.json'
+      - 'index.html'
+      - '.github/workflows/indexnow.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   notify:
-    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production') && github.event.deployment.ref == 'main')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production') && github.event.deployment.ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -22,7 +31,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
-          import json, urllib.request, urllib.error, subprocess, xml.etree.ElementTree as ET
+          import json, urllib.request, urllib.error, subprocess, time, os, xml.etree.ElementTree as ET
           from urllib.parse import urlsplit
           host = "newestpicks.com"
           base = "https://" + host
@@ -31,12 +40,21 @@ jobs:
           def read(url):
               with urllib.request.urlopen(url, timeout=20) as r:
                   return r.read()
-          if read(key_url).decode().strip() != key:
-              raise SystemExit("Published IndexNow key mismatch")
+          if os.environ.get("EVENT_NAME") == "push":
+              time.sleep(60)
+          for attempt in range(4):
+              try:
+                  if read(key_url).decode().strip() == key:
+                      break
+              except (OSError, ValueError):
+                  pass
+              time.sleep(15)
+          else:
+              raise SystemExit("Published IndexNow key unavailable or mismatch")
           urls = [e.text for e in ET.fromstring(read(base+"/sitemap.xml")).findall("{*}url/{*}loc") if e.text and urlsplit(e.text).netloc == host and urlsplit(e.text).scheme == "https"]
-          if EVENT := __import__("os").environ.get("EVENT_NAME") != "workflow_dispatch":
+          if os.environ.get("EVENT_NAME") != "workflow_dispatch":
               changed = subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
-              if not any(p in changed for p in ("index.html","capturas.json","build_catalog.py","build_seo.py","editorial.json")):
+              if not any(p in changed for p in ("index.html","capturas.json","build_catalog.py","build_seo.py","editorial.json",".github/workflows/indexnow.yml")):
                   print("No relevant content changes")
                   raise SystemExit(0)
               if set(changed).issubset({"capturas.json","index.html"}):
