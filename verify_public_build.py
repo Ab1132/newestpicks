@@ -89,3 +89,41 @@ for file in root.rglob("*.html"):
     assert parsed.description==1, f"Missing or duplicate meta description: {file.relative_to(root)}"
     metadata_count+=1
 print(f"Metadata validated: {metadata_count} HTML pages, titles up to 60 characters")
+
+# Regression checks for commercial landing pages and client-side scripts.
+from build_seo import SHOP_PAGES
+import shutil, subprocess, tempfile
+for path in SHOP_PAGES:
+    assert "https://newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
+    assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
+assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
+assert 'event:\'affiliate_click\'' in home
+for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
+    assert event in home, f"Missing interaction event: {event}"
+for d in snapshot["items"]:
+    p=d.get("reportedPrice")
+    if not p:continue
+    assert type(p["amountCents"]) is int and p["amountCents"]>0 and p["currency"]=="USD"
+    if "referenceCents" in p:
+        assert type(p["referenceCents"]) is int and p["referenceCents"]>p["amountCents"]
+node=shutil.which("node")
+assert node, "Node.js required for the storefront syntax check"
+class Scripts(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=="script" and not a.get("src") and a.get("type","") in ("","text/javascript","application/javascript"):
+            self.capture=True;self.parts=[]
+    def handle_data(self,data):
+        if self.capture:self.parts.append(data)
+    def handle_endtag(self,tag):
+        if tag=="script" and self.capture:
+            self.scripts.append("".join(self.parts));self.capture=False
+p=Scripts();p.feed(home)
+with tempfile.TemporaryDirectory() as tmp:
+    for i,source in enumerate(p.scripts):
+        js=Path(tmp)/f"storefront-{i}.js"
+        js.write_text(source,encoding="utf-8")
+        subprocess.run([node,"--check",str(js)],check=True)
+print(f"Validated {len(SHOP_PAGES)} commercial routes, price fields, analytics events and {len(p.scripts)} JavaScript blocks")
