@@ -134,6 +134,11 @@ jobs:
           Path('coupon-deals.json').write_text(json.dumps(list(previous.values()),ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
           print('Unique product coupons collected:',len(result),flush=True)
           PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: coupon-deals
+          path: coupon-deals.json
+          retention-days: 7
       - name: Validate build
         run: |
           SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-coupon-build
@@ -145,4 +150,12 @@ jobs:
           git add coupon-deals.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Add sourced product-specific coupon codes'
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-rebased-build
+            python3 verify_public_build.py /tmp/np-rebased-build
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
