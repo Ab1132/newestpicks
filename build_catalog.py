@@ -77,7 +77,7 @@ def main():
     embedded.update({d['asin']:d for d in snapshot['items']})
     public_html=html[:i]+json.dumps(list(embedded.values()),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
-    for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png'):
+    for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
     public_html=public_html.replace('Research preview','US shopping research').replace('Private catalog research preview.','Independent shopping research.').replace('Photo and content rights must be cleared before publishing.','Offers are reported, not guaranteed.').replace('Photos are for private review pending permission.','Check Amazon for current eligibility.').replace('<a href="./capturar.html">Deal collector</a> · ','').replace('<a href="#/about">About our deal checks</a>','<a href="./about/">About our deal checks</a>')
     # Permanent editorial navigation remains visible even when the catalog is empty.
