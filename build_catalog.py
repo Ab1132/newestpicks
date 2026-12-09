@@ -108,6 +108,11 @@ def main():
         price_end=checked+timedelta(hours=24)
         if code: price_end=min(price_end,parse_date(d['promo']['hideAfter']))
         d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path,'code':code}
+        reference=p.get('referenceCents')
+        kind=p.get('referenceType')
+        if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):
+            d['reportedPrice'].update(referenceCents=reference,referenceType=kind)
+    snapshot['comparisonPriceCount']=sum('referenceCents' in d.get('reportedPrice',{}) for d in all_items)
     snapshot['items']=all_items
     snapshot['reportedPriceCount']=sum('reportedPrice' in d for d in all_items)
     snapshot['fullCatalog']=True
@@ -192,10 +197,10 @@ def main():
     public_html=public_html.replace('Reveal code</button>','Show coupon code</button>')
     public_html=public_html.replace('Copy code\';return','Copy code\';return')
     # Display one recent reported USD amount, with the source and expiration.
-    public_html=public_html.replace('const card=d=>',"const price=d=>{const p=d.reportedPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0||Date.now()>=Date.parse(p.hideAfter)||(p.code&&(!active(d)||d.promo.code!==p.code)))return '';return `<div class=\"price-report\" data-price-expiry=\"${E(p.hideAfter)}\"><strong>${(p.amountCents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}</strong><small>Reported ${p.code?'price with code':'price'} · <a href=\"${E(p.source)}\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · ${E(new Date(p.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} ET. Confirm on Amazon.</small></div>`};setInterval(()=>document.querySelectorAll('[data-price-expiry]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.priceExpiry))el.remove()}),30000);"+'const card=d=>',1)
+    public_html=public_html.replace('const card=d=>',"const usd=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});const price=d=>{const p=d.reportedPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0||!Number.isFinite(Date.parse(p.hideAfter))||Date.now()>=Date.parse(p.hideAfter)||(p.code&&(!active(d)||d.promo.code!==p.code)))return '';const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;const label=p.referenceType==='amazon_uvp'?'List price':p.referenceType==='median_90d'||p.referenceType==='median90d'?'90-day median':'Reference price';return `<div class=\"price-report\" data-price-expiry=\"${E(p.hideAfter)}\">${ref?`<div class=\"price-before\">${label}: <s>${usd(p.referenceCents)}</s></div>`:''}<strong>${usd(p.amountCents)}</strong>${p.code?' <span class=\"price-with-code\">with code</span>':''}${ref?`<span class=\"price-savings\">Save ${usd(p.referenceCents-p.amountCents)} vs. reference</span>`:''}<small>Third-party reported · <a href=\"${E(p.source)}\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · ${E(new Date(p.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} ET. Confirm at checkout.</small></div>`};setInterval(()=>document.querySelectorAll('[data-price-expiry]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.priceExpiry))el.remove()}),30000);"+'const card=d=>',1)
     public_html=public_html.replace('${promo(d)}<a class="detailslink"', '${promo(d)}${price(d)}<a class="detailslink"')
     public_html=public_html.replace('<aside>${promo(d)}','<aside>${promo(d)}${price(d)}')
-    public_html=public_html.replace('</style>','.price-report{margin:8px 0}.price-report strong{font-size:24px;color:#253e32;letter-spacing:-.025em}.price-report small{display:block;font-size:11px;color:#626a63;line-height:1.4}.price-report small a{color:inherit;text-decoration:underline}</style>',1)
+    public_html=public_html.replace('</style>','.price-report{margin:8px 0}.price-report strong{font-size:24px;color:#253e32;letter-spacing:-.025em}.price-before{font-size:12px;color:#626a63}.price-with-code{font-size:11px;color:#626a63}.price-savings{display:block;font-size:12px;color:#245449;font-weight:700}.price-report small{display:block;font-size:11px;color:#626a63;line-height:1.4}.price-report small a{color:inherit;text-decoration:underline}</style>',1)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
