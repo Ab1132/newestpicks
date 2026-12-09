@@ -114,6 +114,7 @@ def main():
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(snapshot['items'],ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+    (dest/'6295170a78004cc096d21139b2480e6b.txt').write_text('6295170a78004cc096d21139b2480e6b',encoding='utf-8')
     (dest/'.nojekyll').touch()
     from build_seo import generate
     combined={d['asin']:d for d in seed}
