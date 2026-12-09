@@ -1,0 +1,34 @@
+{
+  "B0764HS4SL": {
+    "amountCents": 2499,
+    "referenceCents": 4999,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-09T18:27:47+00:00",
+    "source": "https://www.birdxdeal.com/p.php?id=10445",
+    "code": ""
+  },
+  "B07G142F9Z": {
+    "amountCents": 3999,
+    "referenceCents": 4869,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-09T13:27:55+00:00",
+    "source": "https://www.birdxdeal.com/p.php?id=141811",
+    "code": ""
+  },
+  "B09JT15JQF": {
+    "amountCents": 5598,
+    "referenceCents": 6999,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-09T15:28:33+00:00",
+    "source": "https://www.birdxdeal.com/p.php?id=245579",
+    "code": ""
+  },
+  "B0DRDPZNPK": {
+    "amountCents": 2797,
+    "referenceCents": 4999,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-08T22:30:17+00:00",
+    "source": "https://www.birdxdeal.com/p.php?id=70942",
+    "code": ""
+  }
+}
