@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Match price observations to existing products
         run: |
           python3 -m pip install --quiet beautifulsoup4==4.13.4
@@ -120,6 +123,11 @@ jobs:
           Path('reported-prices.json').write_text(json.dumps(merged,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           print('Recent price observations:',len(merged),flush=True)
           PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reported-prices
+          path: reported-prices.json
+          retention-days: 7
       - name: Validate and publish
         run: |
           SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-price-build
