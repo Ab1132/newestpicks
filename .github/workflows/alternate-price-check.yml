@@ -1,0 +1,140 @@
+name: Check alternate individual price pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/alternate-price-check.yml']
+permissions:
+  contents: write
+concurrency:
+  group: alternate-price-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check individual source pages
+        run: |
+          python3 -m pip install --quiet beautifulsoup4==4.13.4
+          python3 - <<'PY'
+          import re,json,time,urllib.request,urllib.robotparser,urllib.error
+          from urllib.parse import urlsplit,urljoin,urlencode,parse_qs
+          from datetime import datetime,timezone,timedelta
+          from email.utils import parsedate_to_datetime
+          from decimal import Decimal
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          base='https://www.birdxdeal.com'
+          ua='NewestPicks research/1.0'
+          now=datetime.now(timezone.utc)
+          def load(name,default):
+              p=Path(name)
+              return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
+          products={}
+          for f in ('capturas.json','imported-deals.json','coupon-deals.json'):
+              for d in load(f,[]):products[d['asin']]=d
+          prices=load('reported-prices.json',{})
+          prices.update(load('supplemental-prices.json',{}))
+          old=load('bird-prices.json',{})
+          def recent(r):
+              try:return now-timedelta(hours=24)<datetime.fromisoformat(r['checkedAt'].replace('Z','+00:00'))<=now
+              except (KeyError,ValueError,TypeError):return False
+          missing={a for a,d in products.items() if not (d.get('promo') or {}).get('code') and not (recent(prices.get(a,{})) or recent(old.get(a,{})))}
+          def raw(url):
+              req=urllib.request.Request(url,headers={'User-Agent':ua})
+              with urllib.request.urlopen(req,timeout=12) as r:
+                  return r.read(5000000).decode('utf-8','replace'),r.headers,r.geturl()
+          policy=urllib.robotparser.RobotFileParser(base+'/robots.txt')
+          try:policy.parse(raw(base+'/robots.txt')[0].splitlines())
+          except Exception as e:raise SystemExit('Cannot confirm source access policy: '+str(e))
+          def fetch(url):
+              if urlsplit(url).netloc!='www.birdxdeal.com' or not policy.can_fetch(ua,url):raise ValueError('Source does not permit requested page')
+              body,headers,final=raw(url)
+              if urlsplit(final).netloc!='www.birdxdeal.com':raise ValueError('Unexpected redirect')
+              time.sleep(max(0.8,policy.crawl_delay(ua) or 0))
+              return BeautifulSoup(body,'html.parser'),headers
+          known={'B07G142F9Z':'141811','B09JT15JQF':'245579','B0DP5JNLQR':'76608','B0DJMP6T3N':'323504','B0764HS4SL':'10445','B0H4TKY7WG':'242632','B0DRDPZNPK':'70942'}
+          found={}
+          def links(doc):
+              return {urljoin(base,a['href']) for a in doc.find_all('a',href=True) if re.fullmatch(r'/p\.php\?id=\d+',urlsplit(urljoin(base,a['href'])).path+'?'+urlsplit(urljoin(base,a['href'])).query) and urlsplit(urljoin(base,a['href'])).netloc=='www.birdxdeal.com'}
+          def read(a,url):
+              doc,h=fetch(url)
+              fields={}
+              for tr in doc.find_all('tr'):
+                  cells=tr.find_all(['th','td'],recursive=False)
+                  if len(cells)==2:fields[cells[0].get_text(' ',strip=True).lower()]=cells[1].get_text(' ',strip=True)
+              if fields.get('asin')!=a:return
+              def cents(s):
+                  m=re.fullmatch(r'\$([\d,]+\.\d{2})',s or '')
+                  return int(Decimal(m[1].replace(',',''))*100) if m else None
+              price=cents(fields.get('current price')); ref=cents(fields.get('list price'))
+              if not price or not ref or not price<ref<=100000000:return
+              age=fields.get('price last checked','').lower()
+              m=re.fullmatch(r'(\d+)\s*(hour|minute)s? ago',age)
+              if m:delay=timedelta(**{m[2]+'s':int(m[1])+1})
+              elif age in ('within the hour','just now'):delay=timedelta(hours=1)
+              else:return
+              if not h.get('Date'):return
+              anchor=parsedate_to_datetime(h['Date']).astimezone(timezone.utc)-timedelta(seconds=max(0,int(h.get('Age','0'))))
+              checked=anchor-delay
+              if not now-timedelta(hours=24)<checked<=now:return
+              txt=doc.get_text(' ',strip=True)
+              exp=re.search(r'offer scheduled to end ([A-Za-z]{3}) (\d{1,2}), (\d{1,2}:\d{2} [AP]M) UTC',txt)
+              if exp:
+                  end=datetime.strptime(f'{now.year} {exp[1]} {exp[2]} {exp[3]}','%Y %b %d %I:%M %p').replace(tzinfo=timezone.utc)
+                  if end<=now:return
+              found[a]={'amountCents':price,'referenceCents':ref,'referenceType':'amazon_uvp','checkedAt':checked.isoformat(),'source':url,'code':''}
+          search=None
+          try:
+              doc,_=fetch(base+'/')
+              for f in doc.find_all('form'):
+                  field=f.find('input',attrs={'type':'search'}) or f.find('input',attrs={'placeholder':re.compile('search',re.I)})
+                  if not field or not field.get('name') or f.get('method','get').lower()!='get':continue
+                  action=urljoin(base+'/',f.get('action',''))
+                  if urlsplit(action).netloc!='www.birdxdeal.com':continue
+                  params={i['name']:i.get('value','') for i in f.find_all('input',attrs={'type':'hidden'}) if i.get('name')}
+                  search=(action,field['name'],params)
+                  break
+          except Exception as e:print('Search discovery unavailable:',str(e),flush=True)
+          for i,a in enumerate(sorted(missing)):
+              try:
+                  if a in known:read(a,base+'/p.php?id='+known[a])
+                  elif search:
+                      action,key,params=search
+                      url=action+(' &' if '?' in action else '?').strip()+urlencode({**params,key:a})
+                      doc,_=fetch(url)
+                      for link in sorted(links(doc))[:3]:
+                          read(a,link)
+                          if a in found:break
+              except urllib.error.HTTPError as e:
+                  if e.code in (401,403,429):print('Source refused access:',e.code,flush=True);break
+              except Exception as e:print('Skipped',a,str(e)[:100],flush=True)
+              if i%15==0:print('Checked:',i+1,'new price pairs:',len(found),flush=True)
+          out={a:r for a,r in old.items() if recent(r)}
+          out.update(found)
+          Path('bird-prices.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print('New alternate price pairs:',len(found),flush=True)
+          PY
+      - name: Verify and publish
+        run: |
+          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-bird
+          python3 verify_public_build.py /tmp/np-bird
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bird-prices.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Add matching alternate price observations'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-bird
+            python3 verify_public_build.py /tmp/np-bird
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
