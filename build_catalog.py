@@ -101,6 +101,17 @@ def main():
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
+    # Administrative pages are noindex but still have descriptive metadata.
+    for name,desc in {
+        'capturar.html':'Ferramenta de revisão e captura de produtos para o catálogo NewestPicks.',
+        'ofertas-admin.html':'Central de pesquisa de ofertas da Amazon para o catálogo NewestPicks.'
+    }.items():
+        page=dest/name
+        content=page.read_text(encoding='utf-8')
+        if not re.search(r'<meta\\s+name=["\\\']description["\\\']',content,re.I):
+            content=content.replace('</head>','<meta name="description" content="'+escape(desc,quote=True)+'"></head>',1)
+        page.write_text(content,encoding='utf-8')
+
     public_html=public_html.replace('Research preview','US shopping research').replace('Private catalog research preview.','Independent shopping research.').replace('Photo and content rights must be cleared before publishing.','Offers are reported, not guaranteed.').replace('Photos are for private review pending permission.','Check Amazon for current eligibility.').replace('<a href="./capturar.html">Deal collector</a> · ','').replace('<a href="#/about">About our deal checks</a>','<a href="./about/">About our deal checks</a>')
     # Permanent editorial navigation remains visible even when the catalog is empty.
     public_html=public_html.replace('</main><footer', '</main><section class="wrap panel" aria-labelledby="shopping-resources"><h2 id="shopping-resources">Shop smarter on Amazon US</h2><p>Compare products, understand coupon restrictions and choose the right model before buying.</p><p><a href="/deals/">Shopping guides</a> · <a href="/blog/">Buying advice</a> · <a href="/comparisons/">Product comparisons</a> · <a href="/reviews/">Research-based reviews</a></p><p><a class="buy" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current Amazon deals (paid link)</a></p><p>As an Amazon Associate I earn from qualifying purchases.</p></section><footer',1)
