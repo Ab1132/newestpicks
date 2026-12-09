@@ -89,10 +89,15 @@ def main():
     if coupon_path.exists():
         raw=raw+json.loads(coupon_path.read_text(encoding='utf-8'))
     snapshot=build(seed,raw,datetime.now(timezone.utc))
-    # Embed the latest accepted captures so the catalog works even if JSON synchronization fails.
+    # Keep only a lightweight initial batch in the HTML; the complete catalog lives in JSON.
     embedded={d['asin']:d for d in seed}
     embedded.update({d['asin']:d for d in snapshot['items']})
-    public_html=html[:i]+json.dumps(list(embedded.values()),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
+    capture_items=snapshot['items']
+    all_items=list(embedded.values())
+    snapshot['items']=all_items
+    snapshot['fullCatalog']=True
+    initial=sorted(all_items,key=lambda d:(active(d,now),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:24]
+    public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
@@ -151,9 +156,11 @@ def main():
     public_html=public_html.replace("document.getElementById('min').value=String(min);", """const more=document.getElementById('catalog-more');if(more){const loadMore=()=>{if(!more.isConnected)return;const target=el.querySelector('.grid');const next=ds.slice(catalogLimit,catalogLimit+48);if(!target||!next.length)return;target.insertAdjacentHTML('beforeend',next.map(card).join(''));catalogLimit+=48;document.getElementById('catalog-count').textContent=Math.min(catalogLimit,ds.length)+' of '+ds.length+' products';if(catalogObserver)catalogObserver.unobserve(more);if(catalogLimit>=ds.length){more.remove();if(catalogObserver)catalogObserver.disconnect();}else if(catalogObserver)catalogObserver.observe(more);};document.getElementById('catalog-next').onclick=loadMore;if('IntersectionObserver' in window){catalogObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))loadMore();},{rootMargin:'600px'});catalogObserver.observe(more);}}document.getElementById('min').value=String(min);""")
     # If a product photo fails, remove its card instead of showing an empty image placeholder.
     public_html=public_html.replace("if(i.tagName==='IMG'){i.hidden=true;", "if(i.tagName==='IMG'){const card=i.closest('article.product');if(card){card.remove();return;}i.hidden=true;")
+    # A full snapshot replaces the initial batch rather than keeping stale records.
+    public_html=public_html.replace("const merged=new Map(baseProducts.map(d=>[d.asin,d]));","const merged=snap.fullCatalog===true?new Map():new Map(baseProducts.map(d=>[d.asin,d]));")
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-    (dest/'capturas.json').write_text(json.dumps(snapshot['items'],ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+    (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'6295170a78004cc096d21139b2480e6b.txt').write_text('6295170a78004cc096d21139b2480e6b',encoding='utf-8')
     (dest/'.nojekyll').touch()
     from build_seo import generate
