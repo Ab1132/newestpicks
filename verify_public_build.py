@@ -4,7 +4,7 @@ import sys
 import json
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin, unquote, parse_qs
 
 root = Path(sys.argv[1])
 for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "catalogo.json", "favicon.png", "blog/index.html", "comparisons/index.html", "reviews/index.html"):
@@ -23,14 +23,18 @@ for loc in urls:
     assert '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8"), loc.text
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__(); self.canon=[]; self.titles=0; self.h1=0
+        super().__init__(); self.canon=[]; self.titles=0; self.h1=0; self.links=[]; self.ids=set(); self.description=0
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
         if tag=="link" and a.get("rel")=="canonical": self.canon.append(a.get("href"))
+        if a.get("id"): self.ids.add(a["id"])
+        if tag=="a" and a.get("href"): self.links.append(a["href"])
+        if tag=="meta" and a.get("name")=="description" and a.get("content"): self.description+=1
         if tag=="title": self.titles+=1
         if tag=="h1": self.h1+=1
         if tag=="a" and "tag=" in a.get("href","") and "amazon.com" in a.get("href",""):
             assert "sponsored" in a.get("rel","").split(), "Unlabeled affiliate link"
+            assert parse_qs(urlsplit(a["href"]).query).get("tag")==["newestpicks20-20"], "Incorrect affiliate tracking ID"
 seen=set()
 for loc in urls:
     assert loc.text not in seen, "Duplicate sitemap URL"
@@ -39,6 +43,17 @@ for loc in urls:
     p=Page(); p.feed(page.read_text(encoding="utf-8"))
     assert p.canon==[loc.text], f"Incorrect canonical: {loc.text}"
     assert p.titles==1 and p.h1==1, f"Invalid heading or title: {loc.text}"
+    assert p.description==1, f"Missing or duplicate description: {loc.text}"
+    for href in p.links:
+        if href.startswith("#/"): continue
+        target=urlsplit(urljoin(loc.text,href))
+        if target.netloc!="newestpicks.com" or target.scheme!="https": continue
+        if href.startswith("#"):
+            assert unquote(target.fragment) in p.ids, f"Broken anchor {href} on {loc.text}"
+            continue
+        rel=unquote(target.path).strip("/")
+        candidate=root/rel
+        assert candidate.is_file() or (candidate/"index.html").is_file(), f"Broken internal link {href} on {loc.text}"
 marker="const products="
 seed,_=json.JSONDecoder().raw_decode(home[home.index(marker)+len(marker):])
 assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in seed), "Unapproved seed data published"
