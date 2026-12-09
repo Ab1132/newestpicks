@@ -60,10 +60,22 @@ def main():
     marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
     # Never publish the private research seed or unapproved product images.
     now=datetime.now(timezone.utc)
+    # Restore research as text-only picks; never publish unlicensed images or stale discounts.
+    restored=[]
+    for r in seed:
+        if not isinstance(r,dict) or r.get('enabled') is not True: continue
+        a=r.get('asin',''); t=clean(r.get('t'),200)
+        if not isinstance(a,str) or not ASIN.fullmatch(a) or not t or re.search(r'\b(?:dupe|replica|counterfeit)\b',t,re.I): continue
+        restored.append(dict(asin=a,t=t,cat=r.get('cat') if r.get('cat') in CATS else 'other',img='',features=[],specs=[],description='Previously researched listing. Check current availability, exact variant and price on Amazon.',enabled=True,imageAuthorized=False,linkOnly=True,observedOn='',observedAt='',url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',promo=None))
     seed=[d for r in seed if (d:=normalize(r,now)) is not None]
+    seed=list({d['asin']:d for d in restored+seed}.values())
     public_html=html[:i]+json.dumps(seed,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     path=ROOT/'capturas.json'; raw=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else []
     snapshot=build(seed,raw,datetime.now(timezone.utc))
+    # Embed the latest accepted captures so the catalog works even if JSON synchronization fails.
+    embedded={d['asin']:d for d in seed}
+    embedded.update({d['asin']:d for d in snapshot['items']})
+    public_html=html[:i]+json.dumps(list(embedded.values()),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png'):
         shutil.copyfile(ROOT/name,dest/name)
@@ -90,6 +102,10 @@ def main():
     public_html=public_html.replace("Research catalog","Product picks")
     public_html=public_html.replace('<a href="./blog/">Blog</a>','<a href="/more-picks/">More picks</a><a href="./blog/">Blog</a>',1)
     public_html=public_html.replace('<a class="hero-primary" href="#/all">Browse all products</a>','<a class="hero-primary" href="#/all">Browse all products</a> <a href="/more-picks/" style="color:var(--green)">More product picks →</a>',1)
+    public_html=public_html.replace('const photo=(d,badge=false,detail=false)=>','const photo=(d,badge=false,detail=false)=>d.linkOnly?\x60<a class="photo" href="\x24{E(d.url)}" target="_blank" rel="sponsored nofollow noopener"><span class="missing">View product photo on Amazon</span></a>\x60:')
+    public_html=public_html.replace("isAll?products:path==='/coupons'?deals.filter(d=>d.promo.code):deals","isAll?products:path==='/coupons'?deals.filter(d=>d.promo.code):products")
+    public_html=public_html.replace("'Latest reported promotions'","'Latest offers & product picks'")
+    public_html=public_html.replace("const ds=[...products].sort","const ds=products.filter(d=>!d.linkOnly).sort")
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
