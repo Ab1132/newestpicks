@@ -49,7 +49,7 @@ jobs:
                   policies[origin]=rp
               if not policies[origin].can_fetch(ua,url):raise ValueError('Not permitted by robots policy')
               with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':ua}),timeout=15) as res:return res.read(12000000).decode('utf-8','replace')
-          def add(a,amount,checked,code,source):
+          def add(a,amount,checked,code,source,reference=None,kind=None):
               if a not in products or not now-timedelta(hours=24)<checked<=now:return
               expected=(products[a].get('promo') or {}).get('code','')
               if expected!=code:return
@@ -60,7 +60,100 @@ jobs:
                   cents=int(cents)
               except (InvalidOperation,ValueError,OverflowError):return
               if a in found and found[a]['checkedAt']>=checked.isoformat():return
-              found[a]={'amountCents':cents,'checkedAt':checked.isoformat(),'code':code,'source':source}
+              row={'amountCents':cents,'checkedAt':checked.isoformat(),'code':code,'source':source}
+              if kind in ('amazon_uvp','median_90d','median90d','source_reference'):
+                  try:
+                      ref=Decimal(str(reference).replace(',','').replace('
+          try:
+              feed=json.loads(fetch('https://checkeddealsusa.com/api/deals.json'))
+              for r in feed.get('deals',[]):
+                  if r.get('currency')!='USD':continue
+                  try:checked=datetime.fromisoformat(r['lastVerifiedAt'].replace('Z','+00:00'))
+                  except (ValueError,KeyError):continue
+                  source=r.get('url','')
+                  if urlsplit(source).netloc!='checkeddealsusa.com':continue
+                  add(r.get('asin'),r.get('price'),checked,'',source,r.get('referencePrice'),r.get('referenceType'))
+              print('Feed matches:',len(found),flush=True)
+          except Exception as e:print('Price feed unavailable:',str(e),flush=True)
+          def asin_from(node):
+              vals=set()
+              for a in node.find_all('a',href=True):
+                  u=urlsplit(a['href'])
+                  if u.hostname not in ('amazon.com','www.amazon.com'):continue
+                  m=re.search(r'/(?:dp|gp/product)/([A-Z0-9]{10})(?:/|$)',u.path,re.I)
+                  if m:vals.add(m[1].upper())
+              return next(iter(vals)) if len(vals)==1 else None
+          def parse_page(url):
+              doc=BeautifulSoup(fetch(url),'html.parser')
+              for h in doc.find_all('h3'):
+                  title=' '.join(h.get_text(' ',strip=True).split())
+                  if not title:continue
+                  for node in list(h.parents)[:7]:
+                      if len(node.find_all('h3'))!=1:break
+                      a=asin_from(node)
+                      if not a or a not in products:continue
+                      txt=node.get_text(' ',strip=True)
+                      ts=re.search(r'([A-Za-z]{3}\s+\d{1,2},\s+\d{4}\s+\d{2}:\d{2})\s+UTC',txt)
+                      if not ts:continue
+                      try:checked=datetime.strptime(ts[1],'%b %d, %Y %H:%M').replace(tzinfo=timezone.utc)
+                      except ValueError:continue
+                      code_match=re.search(r'\bCode:\s*([A-Z0-9]{5,16})\b',txt)
+                      code=code_match[1] if code_match else ''
+                      # The visible offer price follows the struck reference amount.
+                      # Only accept an adjacent pair before the product heading.
+                      before=txt.split(title,1)[0]
+                      pair=re.search(r'\$([\d,]+\.\d{2})\s+\$([\d,]+\.\d{2})(?!\d)',before)
+                      if not pair:continue
+                      add(a,pair[2],checked,code,url,pair[1],'source_reference')
+                      break
+          pages={'https://wowpriced.com/stores/amazon/'}
+          for r in products.values():
+              u=r.get('researchSource','')
+              if re.fullmatch(r'https://wowpriced\.com/stores/amazon/(?:page/\d+/)?',u):pages.add(u)
+          for i,url in enumerate(sorted(pages),1):
+              try:parse_page(url)
+              except Exception as e:print('Skipped source:',url,str(e),flush=True)
+              if i%10==0:print('Pages checked:',i,'price matches:',len(found),flush=True)
+              time.sleep(0.75)
+          merged={}
+          for a,r in old.items():
+              try:checked=datetime.fromisoformat(r['checkedAt'].replace('Z','+00:00'))
+              except (ValueError,KeyError):continue
+              if a in products and now-timedelta(hours=24)<checked<=now:merged[a]=r
+          for a,r in found.items():
+              if a not in merged or r['checkedAt']>=merged[a]['checkedAt']:merged[a]=r
+          if not merged:raise SystemExit('No recent matching prices; catalog unchanged')
+          Path('reported-prices.json').write_text(json.dumps(merged,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print('Recent price observations:',len(merged),flush=True)
+          print('Reference price pairs:',sum('referenceCents' in r for r in merged.values()),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reported-prices
+          path: reported-prices.json
+          retention-days: 7
+      - name: Validate and publish
+        run: |
+          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-price-build
+          python3 verify_public_build.py /tmp/np-price-build
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reported-prices.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh recent independently reported product prices'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-price-build
+            python3 verify_public_build.py /tmp/np-price-build
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+,''))*100
+                      if ref==ref.to_integral_value() and cents<ref<=100000000:row.update(referenceCents=int(ref),referenceType=kind)
+                  except (InvalidOperation,ValueError,OverflowError):pass
+              found[a]=row
           try:
               feed=json.loads(fetch('https://checkeddealsusa.com/api/deals.json'))
               for r in feed.get('deals',[]):
