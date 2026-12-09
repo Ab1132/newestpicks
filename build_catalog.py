@@ -33,6 +33,8 @@ def normalize(r,now):
         u=urlsplit(str(r.get('researchSource','')))
         if u.scheme=='https' and u.netloc=='checkeddealsusa.com' and u.path.startswith('/deal/') and u.path.rstrip('/').lower().endswith('-'+a.lower()):
             source='https://checkeddealsusa.com'+u.path
+        elif u.scheme=='https' and u.netloc=='wowpriced.com' and (u.path.startswith('/stores/amazon/') or u.path.startswith('/coupons/') or u.path=='/amazon-promo-codes/'):
+            source='https://wowpriced.com'+u.path
         else: return None
     if not isinstance(a,str) or not ASIN.fullmatch(a) or not t or not im or not source: return None
     p=r.get('promo'); p=p if isinstance(p,dict) else None
@@ -43,13 +45,13 @@ def normalize(r,now):
         code=clean(p.get('code'),16); code=code if re.fullmatch(r'[A-Z0-9]{5,16}',code) else ''
         end=min(parse_date(p.get('hideAfter')) or observed+timedelta(days=1), observed+timedelta(days=1))
         start=parse_date(p.get('reportedStart')) or observed
-        promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd='',hideAfter=iso(end),observedAt=iso(observed),terms=clean(p.get('terms')),source=source,status='reported_not_checkout_verified',issueDate=observed.date().isoformat(),discountBasis='observed')
+        promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd=clean(p.get('reportedEnd'),70),hideAfter=iso(end),observedAt=iso(observed),terms=clean(p.get('terms')),source=source,status='reported_not_checkout_verified',issueDate=observed.date().isoformat(),discountBasis='observed')
     result=dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo)
     if third:
         result.update(imageAuthorizationBasis='site_owner_approved_not_rights_holder_license',imageReusePermission='not established',sourceCheckedAtLabel=clean(r.get('sourceCheckedAtLabel'),70))
         if result['promo']:
             result['promo']['discountBasis']='third_party_report'
-            result['promo']['terms']='Third-party reported saving, not verified at Amazon checkout. Source check time: '+clean(r.get('sourceCheckedAtLabel'),70)+' (timezone not supplied).'
+            result['promo']['terms']=clean(p.get('terms')) or 'Third-party reported saving, not verified at Amazon checkout. Source check time: '+clean(r.get('sourceCheckedAtLabel'),70)+' (timezone not supplied).'
     return result
 def active(d,now):
     p=d.get('promo') or {}; o=parse_date(p.get('observedAt')); s=parse_date(p.get('reportedStart')); e=parse_date(p.get('hideAfter'))
@@ -83,6 +85,9 @@ def main():
         batch=json.loads(imported.read_text(encoding='utf-8'))
         existing_asins={r.get('asin') for r in raw if isinstance(r,dict)}
         raw=raw+[r for r in batch if isinstance(r,dict) and r.get('asin') not in existing_asins]
+    coupon_path=ROOT/'coupon-deals.json'
+    if coupon_path.exists():
+        raw=raw+json.loads(coupon_path.read_text(encoding='utf-8'))
     snapshot=build(seed,raw,datetime.now(timezone.utc))
     # Embed the latest accepted captures so the catalog works even if JSON synchronization fails.
     embedded={d['asin']:d for d in seed}
