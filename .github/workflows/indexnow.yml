@@ -1,0 +1,52 @@
+name: IndexNow notifications
+on:
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: indexnow-production
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production') && github.event.deployment.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Notify IndexNow
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, subprocess, xml.etree.ElementTree as ET
+          from urllib.parse import urlsplit
+          host = "newestpicks.com"
+          base = "https://" + host
+          key = "6295170a78004cc096d21139b2480e6b"
+          key_url = base + "/" + key + ".txt"
+          def read(url):
+              with urllib.request.urlopen(url, timeout=20) as r:
+                  return r.read()
+          if read(key_url).decode().strip() != key:
+              raise SystemExit("Published IndexNow key mismatch")
+          urls = [e.text for e in ET.fromstring(read(base+"/sitemap.xml")).findall("{*}url/{*}loc") if e.text and urlsplit(e.text).netloc == host and urlsplit(e.text).scheme == "https"]
+          if EVENT := __import__("os").environ.get("EVENT_NAME") != "workflow_dispatch":
+              changed = subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
+              if not any(p in changed for p in ("index.html","capturas.json","build_catalog.py","build_seo.py","editorial.json")):
+                  print("No relevant content changes")
+                  raise SystemExit(0)
+              if set(changed).issubset({"capturas.json","index.html"}):
+                  urls = [u for u in urls if urlsplit(u).path in ("/","/deals/")]
+          if not urls:
+              raise SystemExit("No eligible URLs")
+          payload = json.dumps({"host":host,"key":key,"keyLocation":key_url,"urlList":sorted(set(urls))}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow",data=payload,headers={"Content-Type":"application/json; charset=utf-8"},method="POST")
+          with urllib.request.urlopen(req,timeout=30) as response:
+              print("IndexNow HTTP",response.status,"URLs:",len(set(urls)))
+              if response.status not in (200,202):
+                  raise SystemExit("Unexpected response")
+          PY
