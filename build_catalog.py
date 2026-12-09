@@ -27,6 +27,13 @@ def stamp(d):
 def normalize(r,now):
     if not isinstance(r,dict) or r.get('enabled') is not True or r.get('imageAuthorized') is not True: return None
     a=r.get('asin'); t=clean(r.get('t'),250); im=safe_url(r.get('img'),True); source=safe_url(r.get('researchSource') or r.get('imageSource'))
+    # Third-party reported promotions: site-owner publication approval is not a rights-holder license.
+    third=r.get('imageAuthorizationBasis')=='site_owner_approved_not_rights_holder_license'
+    if third and isinstance(a,str) and ASIN.fullmatch(a):
+        u=urlsplit(str(r.get('researchSource','')))
+        if u.scheme=='https' and u.netloc=='checkeddealsusa.com' and u.path.startswith('/deal/') and u.path.rstrip('/').lower().endswith('-'+a.lower()):
+            source='https://checkeddealsusa.com'+u.path
+        else: return None
     if not isinstance(a,str) or not ASIN.fullmatch(a) or not t or not im or not source: return None
     p=r.get('promo'); p=p if isinstance(p,dict) else None
     observed=parse_date((p or {}).get('observedAt') or r.get('observedAt') or r.get('observedOn'))
@@ -37,7 +44,13 @@ def normalize(r,now):
         end=min(parse_date(p.get('hideAfter')) or observed+timedelta(days=1), observed+timedelta(days=1))
         start=parse_date(p.get('reportedStart')) or observed
         promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd='',hideAfter=iso(end),observedAt=iso(observed),terms=clean(p.get('terms')),source=source,status='reported_not_checkout_verified',issueDate=observed.date().isoformat(),discountBasis='observed')
-    return dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo)
+    result=dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo)
+    if third:
+        result.update(imageAuthorizationBasis='site_owner_approved_not_rights_holder_license',imageReusePermission='not established',sourceCheckedAtLabel=clean(r.get('sourceCheckedAtLabel'),70))
+        if result['promo']:
+            result['promo']['discountBasis']='third_party_report'
+            result['promo']['terms']='Third-party reported saving, not verified at Amazon checkout. Source check time: '+clean(r.get('sourceCheckedAtLabel'),70)+' (timezone not supplied).'
+    return result
 def active(d,now):
     p=d.get('promo') or {}; o=parse_date(p.get('observedAt')); s=parse_date(p.get('reportedStart')); e=parse_date(p.get('hideAfter'))
     return bool(o and e and o<=now<min(e,o+timedelta(days=1)) and (not s or s<=now))
@@ -65,6 +78,11 @@ def main():
     seed=list({d['asin']:d for d in seed}.values())
     public_html=html[:i]+json.dumps(seed,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     path=ROOT/'capturas.json'; raw=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else []
+    imported=ROOT/'imported-deals.json'
+    if imported.exists():
+        batch=json.loads(imported.read_text(encoding='utf-8'))
+        existing_asins={r.get('asin') for r in raw if isinstance(r,dict)}
+        raw=raw+[r for r in batch if isinstance(r,dict) and r.get('asin') not in existing_asins]
     snapshot=build(seed,raw,datetime.now(timezone.utc))
     # Embed the latest accepted captures so the catalog works even if JSON synchronization fails.
     embedded={d['asin']:d for d in seed}
@@ -126,6 +144,8 @@ def main():
     public_html=public_html.replace('${ds.length} results · Page ${n} of ${pages}','<span id="catalog-count">${Math.min(catalogLimit,ds.length)} of ${ds.length} products</span>')
     public_html=public_html.replace('grid(ds.slice((n-1)*48,n*48))+pager', "grid(ds.slice(0,catalogLimit))+(catalogLimit<ds.length?'<div id=\"catalog-more\" style=\"text-align:center;padding:24px\"><button type=\"button\" id=\"catalog-next\" class=\"chip\">Load more products</button></div>':'')")
     public_html=public_html.replace("document.getElementById('min').value=String(min);", """const more=document.getElementById('catalog-more');if(more){const loadMore=()=>{if(!more.isConnected)return;const target=el.querySelector('.grid');const next=ds.slice(catalogLimit,catalogLimit+48);if(!target||!next.length)return;target.insertAdjacentHTML('beforeend',next.map(card).join(''));catalogLimit+=48;document.getElementById('catalog-count').textContent=Math.min(catalogLimit,ds.length)+' of '+ds.length+' products';if(catalogObserver)catalogObserver.unobserve(more);if(catalogLimit>=ds.length){more.remove();if(catalogObserver)catalogObserver.disconnect();}else if(catalogObserver)catalogObserver.observe(more);};document.getElementById('catalog-next').onclick=loadMore;if('IntersectionObserver' in window){catalogObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))loadMore();},{rootMargin:'600px'});catalogObserver.observe(more);}}document.getElementById('min').value=String(min);""")
+    # If a product photo fails, remove its card instead of showing an empty image placeholder.
+    public_html=public_html.replace("if(i.tagName==='IMG'){i.hidden=true;", "if(i.tagName==='IMG'){const card=i.closest('article.product');if(card){card.remove();return;}i.hidden=true;")
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(snapshot['items'],ensure_ascii=False,separators=(',',':')),encoding='utf-8')
