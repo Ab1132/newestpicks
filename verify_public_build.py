@@ -1,6 +1,8 @@
 """Verify that the generated deployment contains its public SEO files."""
 from pathlib import Path
 import sys
+import json
+from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 
@@ -19,4 +21,28 @@ for loc in urls:
     page = root / u.path.strip("/") / "index.html"
     assert page.is_file(), f"Missing sitemap page: {loc.text}"
     assert '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8"), loc.text
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.canon=[]; self.titles=0; self.h1=0
+    def handle_starttag(self, tag, attrs):
+        a=dict(attrs)
+        if tag=="link" and a.get("rel")=="canonical": self.canon.append(a.get("href"))
+        if tag=="title": self.titles+=1
+        if tag=="h1": self.h1+=1
+        if tag=="a" and "tag=" in a.get("href","") and "amazon.com" in a.get("href",""):
+            assert "sponsored" in a.get("rel","").split(), "Unlabeled affiliate link"
+seen=set()
+for loc in urls:
+    assert loc.text not in seen, "Duplicate sitemap URL"
+    seen.add(loc.text)
+    page=root / urlsplit(loc.text).path.strip("/") / "index.html"
+    p=Page(); p.feed(page.read_text(encoding="utf-8"))
+    assert p.canon==[loc.text], f"Incorrect canonical: {loc.text}"
+    assert p.titles==1 and p.h1==1, f"Invalid heading or title: {loc.text}"
+marker="const products="
+seed,_=json.JSONDecoder().raw_decode(home[home.index(marker)+len(marker):])
+assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in seed), "Unapproved seed data published"
+snapshot=json.loads((root/"catalogo.json").read_text(encoding="utf-8"))
+assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in snapshot["items"]), "Unapproved capture published"
+assert "Sitemap: https://newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
