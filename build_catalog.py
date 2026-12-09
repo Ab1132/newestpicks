@@ -106,19 +106,27 @@ def main():
             previous=parse_date(old.get('checkedAt'))
             if checked and (not previous or checked>previous):
                 price_rows[a]=p
+    bird=ROOT/'bird-prices.json'
+    if bird.exists():
+        for a,p in json.loads(bird.read_text(encoding='utf-8')).items():
+            if not isinstance(p,dict): continue
+            checked=parse_date(p.get('checkedAt'))
+            old=parse_date((price_rows.get(a) or {}).get('checkedAt'))
+            if checked and (not old or checked>old): price_rows[a]=p
     for d in all_items:
         p=price_rows.get(d['asin'])
         if not isinstance(p,dict): continue
         value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
         source=urlsplit(str(p.get('source','')))
         if type(value) is not int or not 0<value<=100000000 or not checked or not now-timedelta(hours=24)<checked<=now: continue
-        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co') or source.username or source.password: continue
+        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co','www.birdxdeal.com') or source.username or source.password: continue
+        if source.netloc=='www.birdxdeal.com' and (source.path!='/p.php' or not re.fullmatch(r'id=\d+',source.query) or (d.get('promo') or {}).get('code')): continue
         if source.netloc=='trackpin.co' and source.path.rstrip('/')!='/p/'+d['asin']: continue
         if source.netloc=='trackpin.co' and (d.get('promo') or {}).get('code'): continue
         if code and (not active(d,now) or code!=(d.get('promo') or {}).get('code')): continue
         price_end=checked+timedelta(hours=24)
         if code: price_end=min(price_end,parse_date(d['promo']['hideAfter']))
-        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path,'code':code}
+        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc=='www.birdxdeal.com' else ''),'code':code}
         reference=p.get('referenceCents')
         kind=p.get('referenceType')
         if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):
