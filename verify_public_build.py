@@ -72,3 +72,20 @@ else:
     assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
+
+# Verify metadata for every generated content and admin page, excluding verification tokens.
+import re
+from html import unescape
+metadata_count=0
+for file in root.rglob("*.html"):
+    if file.parent==root and re.fullmatch(r"google[^/]+\.html",file.name):
+        continue
+    raw=file.read_text(encoding="utf-8")
+    head=raw.split("</head>",1)[0]
+    title=re.findall(r"<title>(.*?)</title>",head,re.I|re.S)
+    assert len(title)==1 and 0<len(unescape(title[0]).strip())<=60, f"Missing or long title: {file.relative_to(root)}"
+    parsed=Page()
+    parsed.feed(head)
+    assert parsed.description==1, f"Missing or duplicate meta description: {file.relative_to(root)}"
+    metadata_count+=1
+print(f"Metadata validated: {metadata_count} HTML pages, titles up to 60 characters")
