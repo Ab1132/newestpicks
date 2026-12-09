@@ -1,0 +1,79 @@
+name: Import collected Amazon offers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-collected-deals.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: import-collected-deals
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Retrieve the completed research batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48360948878 --name photo-references --dir /tmp/np-import
+      - name: Validate and prepare catalog records
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from datetime import datetime, timezone, timedelta
+          from urllib.parse import urlsplit
+          from pathlib import Path
+          now=datetime.now(timezone.utc)
+          old=json.loads(Path('capturas.json').read_text(encoding='utf-8-sig'))
+          previous=json.loads(Path('imported-deals.json').read_text()) if Path('imported-deals.json').exists() else []
+          rows=json.loads(Path('/tmp/np-import/photo-references.json').read_text())
+          def cat(t):
+              for key,pat in [('beauty',r'\b(serum|skin care|skincare|makeup|hair dryer|shampoo|mascara|moisturizer|lipstick|hair straightener)\b'),('electronics',r'\b(phone|smartphone|tablet|laptop|headphones|earbuds|speaker|monitor|smartwatch|charger|camera|keyboard|ssd|tv)\b'),('kitchen',r'\b(kitchen|knife|cookware|air fryer|coffee|blender|cutting board|skillet|food storage|toaster|cook|mug)\b'),('fashion',r'\b(shirt|hoodie|sweatshirt|dress|handbag|shoulder bag|crossbody|purse|sneakers|shoes|jacket|jeans|pants|socks|sweater|boots|wallet|leggings)\b'),('toys',r'\b(toy|toys|lego|doll|puzzle|board game)\b'),('pets',r'\b(pet|dog|cat|puppy)\b'),('sports',r'\b(fitness|exercise|workout|treadmill|dumbbell|camping|hiking)\b'),('tools',r'\b(drill|tool kit|wrench|screwdriver|power tool)\b'),('auto',r'\b(automotive|car accessories|dash cam)\b'),('home',r'\b(lights|lamp|bedding|pillow|sheets|blanket|vacuum|curtain|furniture|mattress|storage|rug|christmas|decor|chair)\b')]:
+                  if re.search(pat,t,re.I):return key
+              return 'other'
+          seen={r.get('asin') for r in old}
+          images={r.get('img') for r in old if r.get('img')}
+          output=[]
+          for x in rows:
+              a=x['asin']; t=' '.join(x['title'].split())[:250]; im=x['image_url']; src=x['source_url']; pct=x['reported_discount_pct']
+              if a in seen or im in images or not re.fullmatch(r'[A-Z0-9]{10}',a) or not t or re.search(r'\b(dupe|replica|counterfeit)\b',t,re.I):continue
+              u=urlsplit(im); s=urlsplit(src)
+              if u.scheme!='https' or u.netloc!='m.media-amazon.com' or not u.path.startswith('/images/I/'):continue
+              if s.scheme!='https' or s.netloc!='checkeddealsusa.com' or not s.path.rstrip('/').lower().endswith('-'+a.lower()):continue
+              if type(pct) is not int or not 0<pct<100:continue
+              observed=datetime.fromisoformat(x['retrieved_at'])
+              if observed>now+timedelta(minutes=5):continue
+              if now-observed>timedelta(hours=24):continue
+              stamp=observed.isoformat()
+              row={'asin':a,'t':t,'cat':cat(t),'img':im,'enabled':True,'imageAuthorized':True,'imageAuthorizationBasis':'site_owner_approved_not_rights_holder_license','imageReusePermission':'not established','researchSource':src,'imageSource':src,'sourceCheckedAtLabel':x['source_summary_checked_at'],'observedAt':stamp,'promo':{'percent':pct,'code':'','observedAt':stamp,'reportedStart':stamp,'hideAfter':(observed+timedelta(hours=12)).isoformat(),'terms':'Third-party reported saving; confirm on Amazon.'}}
+              seen.add(a);images.add(im);output.append(row)
+          if not output:raise SystemExit('No eligible new records; catalog unchanged')
+          prior={x['asin']:x for x in previous}
+          prior.update({x['asin']:x for x in output})
+          Path('imported-deals.json').write_text(json.dumps(list(prior.values()),ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+          print('New product records:',len(output))
+          print('Total imported records:',len(prior))
+          PY
+      - name: Verify public site before publishing
+        run: |
+          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-build
+          python3 verify_public_build.py /tmp/np-build
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('/tmp/np-build/catalogo.json').read_text())
+          assert all(d.get('img') for d in x['items'])
+          print('Public catalog:',x['totalCount'],'products;',x['activeOffers'],'reported offers')
+          PY
+      - name: Publish catalog data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add imported-deals.json
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Add validated product photo references and third-party reported deals'
+          git push origin HEAD:main
