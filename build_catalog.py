@@ -158,6 +158,13 @@ def main():
     public_html=public_html.replace("if(i.tagName==='IMG'){i.hidden=true;", "if(i.tagName==='IMG'){const card=i.closest('article.product');if(card){card.remove();return;}i.hidden=true;")
     # A full snapshot replaces the initial batch rather than keeping stale records.
     public_html=public_html.replace("const merged=new Map(baseProducts.map(d=>[d.asin,d]));","const merged=snap.fullCatalog===true?new Map():new Map(baseProducts.map(d=>[d.asin,d]));")
+    # Make the coupon section visible from both navigation and the homepage summary.
+    public_html=public_html.replace('<a href="#/coupons">Coupons</a>','<a href="#/coupons">Coupons <span id="nav-coupon-count" aria-label="Active codes"></span></a>',1)
+    public_html=public_html.replace('<span><b>${activeCodes()}</b> recent coupon codes</span>','<a href="#/coupons" style="color:var(--green);font-weight:600"><b>${activeCodes()}</b> coupon codes →</a>')
+    public_html=public_html.replace("document.getElementById('couponcount').textContent=deals.length+' reported offers';","document.getElementById('couponcount').textContent=deals.length+' reported offers';document.getElementById('nav-coupon-count').textContent=activeCodes()?'('+activeCodes()+')':'';")
+    public_html=public_html.replace('Check on Amazon</a><span class="paid">Paid link</span>','See current price on Amazon</a><span class="paid">Paid link · prices may change</span>')
+    public_html=public_html.replace('Reveal code</button>','Show coupon code</button>')
+    public_html=public_html.replace('Copy code\';return','Copy code\';return')
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
