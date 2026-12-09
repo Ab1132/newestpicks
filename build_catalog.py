@@ -105,9 +105,9 @@ def main():
         if type(value) is not int or not 0<value<=100000000 or not checked or not now-timedelta(hours=24)<checked<=now: continue
         if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com') or source.username or source.password: continue
         if code and (not active(d,now) or code!=(d.get('promo') or {}).get('code')): continue
-        end=checked+timedelta(hours=24)
-        if code: end=min(end,parse_date(d['promo']['hideAfter']))
-        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(end),'source':'https://'+source.netloc+source.path,'code':code}
+        price_end=checked+timedelta(hours=24)
+        if code: price_end=min(price_end,parse_date(d['promo']['hideAfter']))
+        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path,'code':code}
     snapshot['items']=all_items
     snapshot['reportedPriceCount']=sum('reportedPrice' in d for d in all_items)
     snapshot['fullCatalog']=True
