@@ -88,6 +88,8 @@ def main():
     public_html=public_html.replace("fetch('./catalogo.json',{cache:'no-store'})","fetch('./catalogo.json',{cache:'no-cache'})")
     public_html=public_html.replace("loading=\"${detail?'eager':'lazy'}\"","decoding=\"async\" loading=\"${detail?'eager':'lazy'}\"")
     public_html=public_html.replace("Research catalog","Product picks")
+    public_html=public_html.replace('<a href="./blog/">Blog</a>','<a href="/more-picks/">More picks</a><a href="./blog/">Blog</a>',1)
+    public_html=public_html.replace('<a class="hero-primary" href="#/all">Browse all products</a>','<a class="hero-primary" href="#/all">Browse all products</a> <a href="/more-picks/" style="color:var(--green)">More product picks →</a>',1)
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
