@@ -108,6 +108,11 @@ def main():
     public_html=public_html.replace("const ds=[...products].sort","const ds=products.filter(d=>!d.linkOnly&&active(d)).sort")
     public_html=public_html.replace('Featured picks','Featured deals').replace('Browse all products</a>','Browse all products</a>').replace('Find something worth buying.','Find the latest Amazon deals.').replace('Browse Amazon product picks, reported offers and independent buying guides.','Browse recently reported discounts. Check current prices and eligibility on Amazon.')
     public_html=public_html.replace('Recently researched products · check current offers on Amazon','Check current offers on Amazon').replace('Recent reported offers and product picks','Recently reported discounts')
+    # Give shoppers a direct route to the strongest current reported offers.
+    public_html=public_html.replace('<a class="hero-primary" href="#/all">Browse all products</a>','<a class="hero-primary" href="#/?sort=off">Shop top discounts</a> <a href="#/all">All products</a>',1)
+    public_html=public_html.replace('Featured deals','Featured deals').replace('Check offer on Amazon','Check on Amazon')
+    # Shareable editorial destinations use stable URLs and do not advertise expired discounts.
+    public_html=public_html.replace('</footer>','<p><a href="/blog/practical-kitchen-gifts/">Kitchen gift ideas</a> · <a href="/blog/headphone-gift-buying-guide/">Headphone gift guide</a> · <a href="/blog/vegetable-chopper-vs-knife/">Meal prep guide</a></p></footer>',1)
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
