@@ -72,6 +72,11 @@ def main():
     public_html=public_html.replace('</main><footer', '</main><section class="wrap panel" aria-labelledby="shopping-resources"><h2 id="shopping-resources">Shop smarter on Amazon US</h2><p>Compare products, understand coupon restrictions and choose the right model before buying.</p><p><a href="/deals/">Shopping guides</a> · <a href="/blog/">Buying advice</a> · <a href="/comparisons/">Product comparisons</a> · <a href="/reviews/">Research-based reviews</a></p><p><a class="buy" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current Amazon deals (paid link)</a></p><p>As an Amazon Associate I earn from qualifying purchases.</p></section><footer',1)
     public_html=public_html.replace('<a href="#/about">How it works</a>','<a href="/about/">How it works</a>')
     public_html=public_html.replace('No recent offers available','No recently checked offers available')
+    # Keep the home useful when there are no approved recent offers.
+    articles=json.loads((ROOT/'editorial.json').read_text(encoding='utf-8'))
+    featured=[a for a in articles if a.get('products')][-6:]
+    cards=''.join('<a class="panel" style="display:block;text-decoration:none" href="/'+escape(a['section'],quote=True)+'/'+escape(a['slug'],quote=True)+'/"><strong>'+escape(a['title'])+'</strong><p>'+escape(a['desc'])+'</p></a>' for a in featured)
+    public_html=public_html.replace('<section class="wrap panel" aria-labelledby="shopping-resources">','<section class="wrap" aria-labelledby="featured-guides"><h2 id="featured-guides">Featured buying guides</h2><div class="guidegrid">'+cards+'</div></section><section class="wrap panel" aria-labelledby="shopping-resources">',1)
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
