@@ -72,6 +72,9 @@ def main():
     public_html=public_html.replace('</main><footer', '</main><section class="wrap panel" aria-labelledby="shopping-resources"><h2 id="shopping-resources">Shop smarter on Amazon US</h2><p>Compare products, understand coupon restrictions and choose the right model before buying.</p><p><a href="/deals/">Shopping guides</a> · <a href="/blog/">Buying advice</a> · <a href="/comparisons/">Product comparisons</a> · <a href="/reviews/">Research-based reviews</a></p><p><a class="buy" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current Amazon deals (paid link)</a></p><p>As an Amazon Associate I earn from qualifying purchases.</p></section><footer',1)
     public_html=public_html.replace('<a href="#/about">How it works</a>','<a href="/about/">How it works</a>')
     public_html=public_html.replace('No recent offers available','No recently checked offers available')
+    public_html=public_html.replace('Explore the catalog while the next source update is pending.','Browse product picks and buying guides, or check current offers directly on Amazon.')
+    public_html=public_html.replace('products researched</span>','products in catalog</span>')
+    public_html=public_html.replace('Photos are for private review pending permission.','Check Amazon for current eligibility.')
     # Keep the home useful when there are no approved recent offers.
     articles=json.loads((ROOT/'editorial.json').read_text(encoding='utf-8'))
     featured=[a for a in articles if a.get('products')][-6:]
@@ -81,7 +84,7 @@ def main():
     public_html=public_html.replace('<main class="wrap" id="main">',"<section class=\"wrap brand-hero\" id=\"brand-hero\" aria-label=\"Discover NewestPicks\"><div><div class=\"brand-kicker\">Independent shopping research · Amazon US</div><h2>Good finds.<br><em>Smarter buys.</em></h2><p>Discover products worth comparing, explore reported discounts and make more informed shopping decisions.</p><div class=\"hero-actions\"><a class=\"hero-primary\" href=\"#/all\">Explore all picks →</a><a class=\"hero-secondary\" href=\"/deals/\">Explore buying guides</a></div></div><div class=\"hero-tiles\"><a href=\"#/\"><span class=\"symbol\" aria-hidden=\"true\">↗</span><span><b>Recent offers</b><small>Reported savings</small></span></a><a href=\"#/coupons\"><span class=\"symbol\" aria-hidden=\"true\">%</span><span><b>Coupon codes</b><small>Check eligibility</small></span></a><a href=\"/comparisons/\"><span class=\"symbol\" aria-hidden=\"true\">≋</span><span><b>Compare products</b><small>Know the differences</small></span></a><a href=\"#/saved\"><span class=\"symbol\" aria-hidden=\"true\">♡</span><span><b>Saved picks</b><small>Your shortlist</small></span></a></div></section>"+'<main class="wrap" id="main">',1)
     public_html=public_html.replace("const el=document.getElementById('main');","const el=document.getElementById('main');document.getElementById('brand-hero').hidden=path!=='/'||!!p.get('q')||Number(p.get('page')||1)>1;")
     public_html=public_html.replace("fetch('./catalogo.json',{cache:'no-store'})","fetch('./catalogo.json',{cache:'no-cache'})")
-    public_html=public_html.replace("loading=\"\${detail?'eager':'lazy'}\"","decoding=\"async\" loading=\"\${detail?'eager':'lazy'}\"")
+    public_html=public_html.replace("loading=\"${detail?'eager':'lazy'}\"","decoding=\"async\" loading=\"${detail?'eager':'lazy'}\"")
     public_html=public_html.replace("Research catalog","Product picks")
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
