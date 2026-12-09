@@ -108,7 +108,7 @@ def main():
     }.items():
         page=dest/name
         content=page.read_text(encoding='utf-8')
-        if not re.search(r'<meta\\s+name=["\\\']description["\\\']',content,re.I):
+        if 'name="description"' not in content.lower():
             content=content.replace('</head>','<meta name="description" content="'+escape(desc,quote=True)+'"></head>',1)
         page.write_text(content,encoding='utf-8')
 
