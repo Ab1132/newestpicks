@@ -1,0 +1,118 @@
+name: Check remaining products individually
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/individual-price-check.yml']
+permissions:
+  contents: write
+concurrency:
+  group: individual-price-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Match recent public observations for remaining ASINs
+        run: |
+          python3 -m pip install --quiet beautifulsoup4==4.13.4
+          python3 - <<'PY'
+          import json, re, time, urllib.request, urllib.robotparser, urllib.error
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          from bs4 import BeautifulSoup
+          now=datetime.now(timezone.utc)
+          def load(name,default):
+              p=Path(name)
+              return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
+          products={}
+          for file in ('capturas.json','imported-deals.json','coupon-deals.json'):
+              for row in load(file,[]):products[row['asin']]=row
+          existing=load('reported-prices.json',{})
+          supplemental=load('supplemental-prices.json',{})
+          def recent(row):
+              try:return now-timedelta(hours=24)<datetime.fromisoformat(row['checkedAt'].replace('Z','+00:00'))<=now
+              except (KeyError,ValueError,TypeError):return False
+          missing=[a for a,p in products.items() if not recent(existing.get(a,{})) and not recent(supplemental.get(a,{})) and not (p.get('promo') or {}).get('code') and re.fullmatch(r'[A-Z0-9]{10}',a)]
+          print('Exact ASINs without a recent price:',len(missing),flush=True)
+          base='https://trackpin.co'
+          ua='NewestPicks research/1.0'
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':ua})
+              with urllib.request.urlopen(req,timeout=10) as r:return r.read(3000000).decode('utf-8','replace')
+          policy=urllib.robotparser.RobotFileParser(base+'/robots.txt')
+          try:policy.parse(fetch(base+'/robots.txt').splitlines())
+          except Exception as e:raise SystemExit('Cannot confirm source access policy: '+str(e))
+          found={}
+          for i,a in enumerate(missing):
+              url=base+'/p/'+a
+              if not policy.can_fetch(ua,url):
+                  print('Source disallows individual product lookup; stopping.',flush=True);break
+              try:
+                  doc=BeautifulSoup(fetch(url),'html.parser')
+                  candidates=[]
+                  for el in doc.select('pre, code, script[type="application/json"]'):
+                      txt=el.get_text()
+                      if '"current_cents"' not in txt or '"observed_at"' not in txt:continue
+                      start=txt.find('{')
+                      if start<0:continue
+                      try:d,_=json.JSONDecoder().raw_decode(txt[start:])
+                      except ValueError:continue
+                      if isinstance(d,dict) and d.get('asin')==a and d.get('currency')=='USD':candidates.append(d)
+                  for d in candidates:
+                      if d.get('in_stock') is not True:continue
+                      p=d.get('price') or {}
+                      amount=p.get('current_cents')
+                      observed=p.get('observed_at')
+                      checked=p.get('checked_at')
+                      if type(amount) is not int or not 0<amount<=100000000 or type(observed) is not int or observed!=checked:continue
+                      ts=datetime.fromtimestamp(observed/1000,timezone.utc)
+                      if not now-timedelta(hours=24)<ts<=now:continue
+                      row={'amountCents':amount,'checkedAt':ts.isoformat(),'code':'','source':url}
+                      claim=d.get('listing_claim') or {}
+                      ref=claim.get('listing_reference_cents')
+                      claim_ts=claim.get('observed_at')
+                      label=str(claim.get('label','')).strip().lower().rstrip(':')
+                      if type(ref) is int and amount<ref<=100000000 and type(claim_ts) is int and abs(claim_ts-observed)<=300000 and label in ('list','list price','was','typical price'):
+                          row.update(referenceCents=ref,referenceType='amazon_uvp' if label.startswith('list') else 'source_reference')
+                      found[a]=row
+                      break
+              except urllib.error.HTTPError as e:
+                  if e.code in (401,403,429):
+                      print('Source refused further access:',e.code,flush=True);break
+              except Exception as e:print('Skipped',a,str(e)[:150],flush=True)
+              if i%10==0:print('Individual lookups:',i+1,'recent prices:',len(found),flush=True)
+              time.sleep(max(0.8,policy.crawl_delay(ua) or 0))
+          out={a:r for a,r in supplemental.items() if recent(r)}
+          out.update(found)
+          Path('supplemental-prices.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print('New individual observations:',len(found),'with reference:',sum('referenceCents' in r for r in found.values()),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: supplemental-prices
+          path: supplemental-prices.json
+          retention-days: 7
+      - name: Verify and publish matching observations
+        run: |
+          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-individual
+          python3 verify_public_build.py /tmp/np-individual
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add supplemental-prices.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Add individually checked supplemental price observations'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-individual
+            python3 verify_public_build.py /tmp/np-individual
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
