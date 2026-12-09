@@ -1,0 +1,148 @@
+name: Import Amazon coupon codes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-coupons.yml']
+permissions:
+  contents: write
+concurrency:
+  group: import-coupons
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Collect matching coupons and product photos
+        run: |
+          python3 -m pip install --quiet beautifulsoup4==4.13.4
+          python3 - <<'PY'
+          import json,re,time,urllib.request,urllib.robotparser
+          from pathlib import Path
+          from urllib.parse import urlsplit,urljoin
+          from datetime import datetime,timezone,timedelta
+          from zoneinfo import ZoneInfo
+          from bs4 import BeautifulSoup
+          base='https://wowpriced.com'
+          agent='NewestPicks research/1.0'
+          now=datetime.now(timezone.utc)
+          eastern=now.astimezone(ZoneInfo('America/New_York'))
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':agent}),timeout=20) as r:
+                  return r.read(12000000).decode('utf-8','replace')
+          rp=urllib.robotparser.RobotFileParser(base+'/robots.txt')
+          rp.parse(get(base+'/robots.txt').splitlines())
+          def soup(path):
+              url=base+path
+              if not rp.can_fetch(agent,url):raise ValueError('Source does not permit automated access to '+path)
+              return BeautifulSoup(get(url),'html.parser')
+          def load(path):
+              p=Path(path)
+              return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else []
+          old=load('capturas.json')+load('imported-deals.json')
+          existing={r['asin']:r for r in old if r.get('asin') and r.get('img')}
+          photos={r['img'].split('?')[0]:a for a,r in existing.items()}
+          previous={r['asin']:r for r in load('coupon-deals.json')}
+          result={}
+          def asin_from(container):
+              vals=set()
+              for a in container.find_all('a',href=True):
+                  u=urlsplit(a['href'])
+                  if u.hostname not in ('amazon.com','www.amazon.com'):continue
+                  m=re.search(r'/(?:dp|gp/product)/([A-Z0-9]{10})(?:/|$)',u.path,re.I)
+                  if m:vals.add(m.group(1).upper())
+              return next(iter(vals)) if len(vals)==1 else None
+          def expiry(text):
+              m=re.fullmatch(r'([A-Za-z]{3})\s+(\d{1,2})(?:,?\s+(\d{4}))?',text.strip())
+              if not m:return None
+              try:
+                  dt=datetime.strptime(f'{m[1]} {m[2]} {m[3] or eastern.year}','%b %d %Y').replace(tzinfo=ZoneInfo('America/New_York'))
+                  if m[3] is None and dt<eastern-timedelta(days=180):dt=dt.replace(year=dt.year+1)
+                  # Date without a time: expire at the start of that calendar day, conservatively.
+                  return dt.astimezone(timezone.utc)
+              except ValueError:return None
+          def image(node,title):
+              for im in node.find_all('img'):
+                  alt=' '.join(im.get('alt','').split())
+                  if not alt or alt.casefold()!=title.casefold():continue
+                  for k in ('data-src','src'):
+                      u=urlsplit(im.get(k,''))
+                      if u.scheme=='https' and u.netloc=='m.media-amazon.com' and u.path.startswith('/images/I/'):
+                          return 'https://'+u.netloc+u.path
+              return None
+          def add(asin,title,code,pct,endlabel,source,img=None,checked=None):
+              if not asin or not re.fullmatch(r'[A-Z0-9]{5,16}',code) or not 0<pct<100:return
+              end=expiry(endlabel)
+              if end is None or end<=now:return
+              prev=existing.get(asin,{})
+              img=img or prev.get('img')
+              if not img:return
+              u=urlsplit(img)
+              if u.scheme!='https' or u.netloc not in ('m.media-amazon.com','images-amazon.com','images-na.ssl-images-amazon.com','images-eu.ssl-images-amazon.com','images.ssl-images-amazon.com') or not u.path.startswith('/images/I/'):return
+              img='https://'+u.netloc+u.path
+              if img in photos and photos[img]!=asin:return
+              if re.search(r'\b(dupe|replica|counterfeit)\b',title,re.I):return
+              observed=checked or now
+              if observed>now+timedelta(minutes=5) or now-observed>timedelta(hours=24):return
+              hide=min(end,observed+timedelta(hours=24))
+              if hide<=now:return
+              if asin in result and result[asin]['promo']['observedAt']>observed.isoformat():return
+              result[asin]={'asin':asin,'t':prev.get('t') or title[:250],'cat':prev.get('cat','other'),'img':img,'enabled':True,'imageAuthorized':True,'imageAuthorizationBasis':'site_owner_approved_not_rights_holder_license','imageReusePermission':'not established','researchSource':base+source,'imageSource':base+source,'observedAt':observed.isoformat(),'sourceCheckedAtLabel':observed.isoformat(),'promo':{'code':code,'percent':pct,'observedAt':observed.isoformat(),'reportedStart':observed.isoformat(),'reportedEnd':endlabel,'hideAfter':hide.isoformat(),'terms':'Reported total discount with code; may include other savings. Eligibility and final discount must be confirmed at Amazon checkout. Source lists end date; hidden conservatively at start of that date.'}}
+              photos[img]=asin
+          path='/coupons/'+eastern.strftime('%Y-%m-%d')+'/'
+          try:
+              doc=soup(path)
+              for tr in doc.find_all('tr'):
+                  cells=tr.find_all('td',recursive=False)
+                  if len(cells)<7:continue
+                  title=cells[0].get_text(' ',strip=True)
+                  code=cells[1].get_text(' ',strip=True)
+                  m=re.fullmatch(r'(\d{1,2})\s*%',cells[2].get_text(' ',strip=True))
+                  if m:add(asin_from(tr),title,code,int(m[1]),cells[5].get_text(' ',strip=True),path)
+              print('Coupons matched to existing products:',len(result),flush=True)
+          except Exception as ex:print('Coupon table unavailable:',str(ex),flush=True)
+          for page in range(1,154):
+              path='/stores/amazon/'+('page/'+str(page)+'/' if page>1 else '')
+              try:doc=soup(path)
+              except Exception as ex:print('Stopping at page',page,str(ex),flush=True);break
+              count=0
+              for h in doc.find_all('h3'):
+                  title=' '.join(h.get_text(' ',strip=True).split())
+                  if not title:continue
+                  for node in list(h.parents)[:7]:
+                      if len(node.find_all('h3'))!=1:break
+                      text=node.get_text(' ',strip=True)
+                      code=re.search(r'\bCode:\s*([A-Z0-9]{5,16})\s*ends\s+([A-Za-z]{3}\s+\d{1,2}(?:,?\s+\d{4})?)',text)
+                      pct=re.search(r'\b(\d{1,2})%\s+off\b',text,re.I)
+                      a=asin_from(node)
+                      if not (code and pct and a):continue
+                      img=image(node,title)
+                      if not img and a not in existing:continue
+                      when=re.search(r'([A-Za-z]{3}\s+\d{1,2},\s+\d{4}\s+\d{2}:\d{2})\s+UTC',text)
+                      if not when:continue
+                      try:checked=datetime.strptime(when[1],'%b %d, %Y %H:%M').replace(tzinfo=timezone.utc)
+                      except ValueError:continue
+                      add(a,title,code[1],int(pct[1]),code[2],path,img,checked)
+                      count+=1;break
+              print('Page',page,'matched',count,'unique coupons',len(result),flush=True)
+              if not doc.find('h3'):break
+              time.sleep(1)
+          if not result:raise SystemExit('No eligible coupons; catalog unchanged')
+          previous.update(result)
+          Path('coupon-deals.json').write_text(json.dumps(list(previous.values()),ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+          print('Unique product coupons collected:',len(result),flush=True)
+          PY
+      - name: Validate build
+        run: |
+          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-coupon-build
+          python3 verify_public_build.py /tmp/np-coupon-build
+      - name: Publish coupon catalog
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add coupon-deals.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Add sourced product-specific coupon codes'
+          git push origin HEAD:main
