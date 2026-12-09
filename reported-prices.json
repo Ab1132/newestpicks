@@ -3,31 +3,41 @@
     "amountCents": 999,
     "checkedAt": "2026-12-09T10:05:00+00:00",
     "code": "RLRCUTTY",
-    "source": "https://wowpriced.com/stores/amazon/"
+    "source": "https://wowpriced.com/stores/amazon/",
+    "referenceCents": 4999,
+    "referenceType": "source_reference"
   },
   "B0FXWH1CTN": {
     "amountCents": 699,
     "checkedAt": "2026-12-09T16:12:00+00:00",
     "code": "29TF1BP7",
-    "source": "https://wowpriced.com/stores/amazon/"
+    "source": "https://wowpriced.com/stores/amazon/",
+    "referenceCents": 3499,
+    "referenceType": "source_reference"
   },
   "B0HT3HLHWQ": {
     "amountCents": 1619,
     "checkedAt": "2026-12-09T16:12:00+00:00",
     "code": "AUBEKWXQ",
-    "source": "https://wowpriced.com/stores/amazon/"
+    "source": "https://wowpriced.com/stores/amazon/",
+    "referenceCents": 4899,
+    "referenceType": "source_reference"
   },
   "B0GCLLJM45": {
     "amountCents": 299,
     "checkedAt": "2026-12-09T11:32:00+00:00",
     "code": "5LVFRQ0Y",
-    "source": "https://wowpriced.com/stores/amazon/"
+    "source": "https://wowpriced.com/stores/amazon/",
+    "referenceCents": 959,
+    "referenceType": "source_reference"
   },
   "B0GSR1SVZM": {
     "amountCents": 3989,
     "checkedAt": "2026-12-09T06:19:00+00:00",
     "code": "GWBHZW58",
-    "source": "https://wowpriced.com/stores/amazon/"
+    "source": "https://wowpriced.com/stores/amazon/",
+    "referenceCents": 9999,
+    "referenceType": "source_reference"
   },
   "B0GY8HF2NF": {
     "amountCents": 3247,
