@@ -118,6 +118,57 @@ jobs:
               except Exception as e:print('Skipped source:',url,str(e),flush=True)
               if i%10==0:print('Pages checked:',i,'price matches:',len(found),flush=True)
               time.sleep(0.75)
+          # The public JSON feed covers only 200 items; read the wider public listings.
+          # Infer the listing timezone only from matching ASIN, amounts and an ISO feed timestamp.
+          from collections import Counter
+          listing_rows=[]
+          offsets=Counter()
+          feed_by_asin={r.get('asin'):r for r in (feed.get('deals',[]) if 'feed' in locals() else [])}
+          checked_base='https://checkeddealsusa.com'
+          for page in range(1,48):
+              url=checked_base+'/deals/deals-today/'+('?page='+str(page) if page>1 else '')
+              try:
+                  doc=BeautifulSoup(fetch(url),'html.parser')
+                  plain=' '.join(doc.stripped_strings)
+                  hits=list(re.finditer(r'[-−]\s*(\d{1,2})\s*%\s*([A-Z0-9]{10})\b',plain))
+                  for i,m in enumerate(hits):
+                      a=m[2]
+                      if a not in products and a not in feed_by_asin:continue
+                      segment=plain[m.end():hits[i+1].start() if i+1<len(hits) else len(plain)][:1600]
+                      pair=re.search(r'\$([\d,]+\.\d{2})\s+\$([\d,]+\.\d{2})\s+(Previous list price|90.day median)\s*·?\s*(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[AP]M)',segment,re.I)
+                      if not pair:continue
+                      raw=pair[4]
+                      try:
+                          local=datetime.strptime(raw,'%m/%d/%y, %I:%M %p')
+                      except ValueError:
+                          try:local=datetime.strptime(raw,'%m/%d/%Y, %I:%M %p')
+                          except ValueError:continue
+                      kind='amazon_uvp' if pair[3].lower().startswith('previous') else 'median_90d'
+                      listing_rows.append((a,pair[1],pair[2],kind,local,url))
+                      f=feed_by_asin.get(a)
+                      if f:
+                          try:
+                              if Decimal(pair[1].replace(',',''))!=Decimal(str(f['price'])) or Decimal(pair[2].replace(',',''))!=Decimal(str(f['referencePrice'])):continue
+                              utc=datetime.fromisoformat(f['lastVerifiedAt'].replace('Z','+00:00')).astimezone(timezone.utc).replace(tzinfo=None,second=0,microsecond=0)
+                              delta=int((local-utc).total_seconds()/60)
+                              if -720<=delta<=840 and delta%15==0:offsets[delta]+=1
+                          except (ValueError,KeyError,InvalidOperation):pass
+                  if not hits:break
+              except Exception as e:print('Listing skipped:',page,str(e),flush=True);break
+              time.sleep(0.75)
+          # If no matching clock calibration exists, retain only explicitly dated ISO feed prices.
+          if offsets:
+              ranked=offsets.most_common()
+              delta,votes=ranked[0]
+              if votes>=3 and (len(ranked)==1 or votes>=3*ranked[1][1]):
+                  zone=timezone(timedelta(minutes=delta))
+                  for a,amount,reference,kind,local,url in listing_rows:
+                      if a not in products:continue
+                      if a in found:continue
+                      checked=local.replace(tzinfo=zone).astimezone(timezone.utc)
+                      add(a,amount,checked,'',url,reference,kind)
+                  print('Listing timezone verified against feed:',delta,'minutes;',votes,'matches',flush=True)
+          print('Total price matches after wider listings:',len(found),flush=True)
           merged={}
           for a,r in old.items():
               try:checked=datetime.fromisoformat(r['checkedAt'].replace('Z','+00:00'))
