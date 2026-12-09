@@ -12,7 +12,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -169,6 +169,68 @@ jobs:
                       add(a,amount,checked,'',url,reference,kind)
                   print('Listing timezone verified against feed:',delta,'minutes;',votes,'matches',flush=True)
           print('Total price matches after wider listings:',len(found),flush=True)
+          # Find remaining ASINs in the source's sitemap, then check individual deal pages.
+          # Never treat an expired deal or a crawl timestamp as a current price.
+          import xml.etree.ElementTree as ET
+          from concurrent.futures import ThreadPoolExecutor
+          missing={a for a in products if a not in found and not (products[a].get('promo') or {}).get('code')}
+          direct={}
+          for a in missing:
+              u=products[a].get('researchSource','')
+              if re.fullmatch(r'https://checkeddealsusa\.com/deal/[^/]+-'+a.lower()+r'/?',u):direct[a]=u
+          try:
+              root=ET.fromstring(fetch(checked_base+'/sitemap.xml'))
+              maps=[x.text for x in root.findall('{*}sitemap/{*}loc') if x.text and urlsplit(x.text).netloc=='checkeddealsusa.com'][:20]
+              for xml in [root]+[ET.fromstring(fetch(u)) for u in maps]:
+                  for loc in xml.findall('{*}url/{*}loc'):
+                      u=loc.text or ''
+                      m=re.fullmatch(r'https://checkeddealsusa\.com/deal/[^/]+-([a-z0-9]{10})/?',u)
+                      if m and m[1].upper() in missing:direct[m[1].upper()]=u
+          except Exception as e:print('Sitemap lookup incomplete:',str(e),flush=True)
+          print('Remaining products with individual source URLs:',len(direct),flush=True)
+          def read_individual(item):
+              a,u=item
+              try:
+                  doc=BeautifulSoup(fetch(u),'html.parser')
+                  plain=' '.join(doc.stripped_strings)
+                  main=plain.split('You might also like',1)[0].split('Related topics',1)[0]
+                  if re.search(r'\bDeal expired\b',main,re.I) or a not in main:return None
+                  pair=re.search(r'Price checked\s*·?\s*(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[AP]M)\s+\$([\d,]+\.\d{2})\s+\$([\d,]+\.\d{2})\s+[-−]\d{1,2}\s*%',main,re.I)
+                  if not pair:return None
+                  ref_label=re.search(r'You save:\s*\$[\d,]+\.\d{2}\s*\((Previous list price|90.day median(?: \(recorded prices\))?)\)',main,re.I)
+                  if not ref_label:return None
+                  local=None
+                  for fmt in ('%m/%d/%y, %I:%M %p','%m/%d/%Y, %I:%M %p'):
+                      try:local=datetime.strptime(pair[1],fmt);break
+                      except ValueError:pass
+                  if local is None:return None
+                  # Use explicit offset timestamps only if they match the visible observation.
+                  checked=None
+                  for tag in doc.select('time[datetime]'):
+                      try:
+                          dt=datetime.fromisoformat(tag['datetime'].replace('Z','+00:00'))
+                          if dt.tzinfo and dt.replace(tzinfo=None,second=0,microsecond=0)==local:
+                              checked=dt.astimezone(timezone.utc);break
+                      except (ValueError,TypeError):pass
+                  if checked is None and offsets:
+                      ranked=offsets.most_common()
+                      delta,votes=ranked[0]
+                      if votes>=3 and (len(ranked)==1 or votes>=3*ranked[1][1]):
+                          checked=local.replace(tzinfo=timezone(timedelta(minutes=delta))).astimezone(timezone.utc)
+                  if checked is None:return None
+                  kind='amazon_uvp' if ref_label[1].lower().startswith('previous') else 'median_90d'
+                  return a,pair[2],checked,'',u,pair[3],kind
+              except Exception:return None
+          # Keep requests bounded and respect the source's robots policy.
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              targets=list(direct.items())
+              for i in range(0,len(targets),18):
+                  for row in pool.map(read_individual,targets[i:i+18]):
+                      if row:add(*row)
+                  if i%90==0:print('Individual pages checked:',min(i+18,len(targets)),'price matches:',len(found),flush=True)
+                  time.sleep(1)
+          print('Total price matches after individual pages:',len(found),flush=True)
+
           merged={}
           for a,r in old.items():
               try:checked=datetime.fromisoformat(r['checkedAt'].replace('Z','+00:00'))
