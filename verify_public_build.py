@@ -127,3 +127,35 @@ with tempfile.TemporaryDirectory() as tmp:
         js.write_text(source,encoding="utf-8")
         subprocess.run([node,"--check",str(js)],check=True)
 print(f"Validated {len(SHOP_PAGES)} commercial routes, price fields, analytics events and {len(p.scripts)} JavaScript blocks")
+
+# Exercise the real generated filter function, not a duplicate implementation.
+main_script=next(s for s in p.scripts if "function filterCatalog(" in s)
+start=main_script.index("const filterPrice=")
+end=main_script.index("const opts=",start)
+active_start=main_script.index("const active=")
+active_end=main_script.index("\n",active_start)
+fixture=r"""
+const assert=require('node:assert/strict');
+const now=Date.parse('2026-12-09T12:00:00Z');
+const iso=ms=>new Date(ms).toISOString();
+function item(asin,cat,title,amount,ref,percent,code='',expired=false){
+ return {asin,cat,t:title,promo:percent?{percent,code,observedAt:iso(now-3600000),hideAfter:iso(now+3600000)}:null,reportedPrice:amount===null?null:{amountCents:amount,referenceCents:ref,code,hideAfter:iso(now+(expired?-1000:3600000))}};
+}
+const rows=[item('A','kitchen','Kitchen blender',2000,5000,60,'SAVE'),item('B','kitchen','Kitchen knife',1000,2000,50),item('C','electronics','Headphones',3000,8000,62,'CODE'),item('D','kitchen','Kitchen spoon',null,null,70,'X'),item('E','kitchen','Kitchen scale',500,1500,65,'X',true),item('F','kitchen','Kitchen bowl',3500,10000,65,'Y')];
+const f=(args)=>filterCatalog(rows,{offer:'all',sort:'new',...args},now).map(d=>d.asin);
+assert.deepEqual(f({cat:'kitchen',offer:'coupons',budget:25,min:50}),['A']);
+assert.deepEqual(f({cat:'kitchen',budget:25,sort:'price-low'}),['B','A']);
+assert.deepEqual(f({cat:'kitchen',priced:true,sort:'price-high'}),['F','A','B']);
+assert.deepEqual(f({sort:'savings'}).slice(0,4),['F','C','A','B']);
+assert.deepEqual(f({q:'kitchen blender'}),['A']);
+assert.equal(f({offer:'coupons'}).length,5);
+assert.equal(f({offer:'all'}).length,6);
+assert.equal(filterPrice(rows[4],now),null);
+console.log('Catalog filter behavior: combined category/coupon/budget/discount, price order, savings, search and expiration passed');
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    test=Path(tmp)/"filter-check.js"
+    test.write_text(main_script[active_start:active_end]+"\n"+main_script[start:end]+"\n"+fixture,encoding="utf-8")
+    subprocess.run([node,str(test)],check=True)
+assert '<nav class="wrap shopnav" aria-label="Shopping categories"><strong>Shop by category</strong>' not in home
+assert '<details class="shopping-guides">' in home
