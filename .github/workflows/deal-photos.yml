@@ -1,0 +1,104 @@
+name: Resolve collected deal photos
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deal-photos.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Resolve photo references
+        run: |
+          python3 - <<'PY'
+          import re, json, urllib.request, urllib.robotparser, time
+          from urllib.parse import urljoin, urlsplit
+          from html.parser import HTMLParser
+          from datetime import datetime, timezone
+          from concurrent.futures import ThreadPoolExecutor
+          BASE='https://checkeddealsusa.com'
+          UA='NewestPicks research/1.0'
+          def fetch(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':UA}),timeout=15) as r:
+                  return r.read(5000000).decode('utf-8','replace')
+          rp=urllib.robotparser.RobotFileParser(BASE+'/robots.txt')
+          try: rp.parse(fetch(BASE+'/robots.txt').splitlines())
+          except Exception as ex: raise SystemExit('Cannot verify robots policy: '+str(ex))
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.links={}
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='a':
+                      u=urljoin(BASE,a.get('href',''))
+                      p=urlsplit(u)
+                      m=re.search(r'-([a-z0-9]{10})/?$',p.path)
+                      if p.hostname=='checkeddealsusa.com' and p.path.startswith('/deal/') and m: self.links[m.group(1).upper()]=u
+          class Product(HTMLParser):
+              def __init__(self): super().__init__(); self.photos=[]; self.meta={}; self.text=[]; self.heading=[]; self.h=False; self.skip=0
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag in ('script','style'): self.skip+=1
+                  if tag=='h1': self.h=True
+                  if tag=='meta': self.meta[a.get('property',a.get('name',''))]=a.get('content','')
+                  if tag=='img':
+                      for k in ('src','data-src'):
+                          u=a.get(k,''); p=urlsplit(u)
+                          if p.scheme=='https' and p.hostname=='m.media-amazon.com' and p.path.startswith('/images/I/'): self.photos.append((u,a.get('alt','')))
+              def handle_endtag(self,tag):
+                  if tag in ('script','style') and self.skip:self.skip-=1
+                  if tag=='h1':self.h=False
+              def handle_data(self,data):
+                  if not self.skip:self.text.append(data)
+                  if self.h:self.heading.append(data)
+          links={}
+          for i in range(1,17):
+              u=BASE+'/deals/deals-today/'+('?page='+str(i) if i>1 else '')
+              if not rp.can_fetch(UA,u):break
+              try:
+                  p=Links();p.feed(fetch(u));links.update(p.links)
+              except Exception as ex: print('Listing unavailable',str(ex));break
+              if len(links)>=700:break
+              time.sleep(1)
+          print('Individual product references:',len(links))
+          def resolve(item):
+              asin,u=item
+              if not rp.can_fetch(UA,u):return None
+              try:
+                  p=Product();p.feed(fetch(u))
+                  t=' '.join(' '.join(p.heading).split())
+                  text=' '.join(p.text)
+                  if not t or asin not in text:return None
+                  # Match the main image to the main heading, never select unrelated recommendations.
+                  photo=next((img for img,alt in p.photos if alt and (alt.strip()==t or alt[:60].lower()==t[:60].lower())),None)
+                  if not photo:
+                      og=p.meta.get('og:image',''); z=urlsplit(og)
+                      if z.scheme=='https' and z.hostname=='m.media-amazon.com' and z.path.startswith('/images/I/'): photo=og
+                  if not photo:return None
+                  # Only use a percentage appearing in the source summary before related products.
+                  main=text.split('At a glance',1)[0]
+                  m=re.search(r'[−-]\s*(\d{1,2})\s*%',main)
+                  if not m:return None
+                  pct=int(m.group(1))
+                  if not 0<pct<100:return None
+                  return {'asin':asin,'title':t,'image_url':photo,'source_url':u,'reported_discount_pct':pct,'source_summary_checked_at':(re.search(r'\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[AP]M',main) or [''])[0],'retrieved_at':datetime.now(timezone.utc).isoformat(),'image_reuse_permission':'not established','amazon_url':'https://www.amazon.com/dp/'+asin}
+              except Exception:return None
+          results=[]
+          # Respect the source's public access policy; stop on a limited number of pages.
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for i in range(0,min(len(links),720),24):
+                  for x in pool.map(resolve,list(links.items())[i:i+24]):
+                      if x:results.append(x)
+                  if len(results)>=600:break
+                  time.sleep(2)
+          results=results[:600]
+          with open('photo-references.json','w',encoding='utf-8') as f:json.dump(results,f,ensure_ascii=False,indent=2)
+          print('Products with matched image reference and reported discount:',len(results))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: photo-references
+          path: photo-references.json
+          retention-days: 7
