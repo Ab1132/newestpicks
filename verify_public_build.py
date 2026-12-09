@@ -60,6 +60,15 @@ assert all(d.get("enabled") is True and (d.get("imageAuthorized") is True or (d.
 snapshot=json.loads((root/"catalogo.json").read_text(encoding="utf-8"))
 assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in snapshot["items"]), "Unapproved capture published"
 assert len({d["asin"] for d in seed})==len(seed), "Duplicate embedded ASIN"
-assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
+# Support a small initial catalog and a complete external JSON snapshot.
+if snapshot.get("fullCatalog") is True:
+    all_items=snapshot["items"]
+    assert len(all_items)==snapshot["totalCount"]==len({d["asin"] for d in all_items}), "External catalog count mismatch"
+    assert {d["asin"] for d in seed}.issubset({d["asin"] for d in all_items}), "Initial catalog not in snapshot"
+    assert all(d.get("img") for d in all_items), "Missing product photo"
+    assert len(home.encode("utf-8"))<80000, "Homepage HTML exceeds 80 KB budget"
+    print(f"Homepage HTML: {len(home.encode('utf-8')):,} bytes; {len(all_items)} products in JSON; {len(seed)} initial products")
+else:
+    assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
