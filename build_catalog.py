@@ -94,7 +94,22 @@ def main():
     embedded.update({d['asin']:d for d in snapshot['items']})
     capture_items=snapshot['items']
     all_items=list(embedded.values())
+    # Independent price observations: never infer a price from discount percentages.
+    price_file=ROOT/'reported-prices.json'
+    price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
+    for d in all_items:
+        p=price_rows.get(d['asin'])
+        if not isinstance(p,dict): continue
+        value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
+        source=urlsplit(str(p.get('source','')))
+        if type(value) is not int or not 0<value<=100000000 or not checked or not now-timedelta(hours=24)<checked<=now: continue
+        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com') or source.username or source.password: continue
+        if code and (not active(d,now) or code!=(d.get('promo') or {}).get('code')): continue
+        end=checked+timedelta(hours=24)
+        if code: end=min(end,parse_date(d['promo']['hideAfter']))
+        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(end),'source':'https://'+source.netloc+source.path,'code':code}
     snapshot['items']=all_items
+    snapshot['reportedPriceCount']=sum('reportedPrice' in d for d in all_items)
     snapshot['fullCatalog']=True
     initial=sorted(all_items,key=lambda d:(active(d,now),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
@@ -176,6 +191,11 @@ def main():
     public_html=public_html.replace('Check on Amazon</a><span class="paid">Paid link</span>','See current price on Amazon</a><span class="paid">Paid link · prices may change</span>')
     public_html=public_html.replace('Reveal code</button>','Show coupon code</button>')
     public_html=public_html.replace('Copy code\';return','Copy code\';return')
+    # Display one recent reported USD amount, with the source and expiration.
+    public_html=public_html.replace('const card=d=>',"const price=d=>{const p=d.reportedPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0||Date.now()>=Date.parse(p.hideAfter)||(p.code&&(!active(d)||d.promo.code!==p.code)))return '';return `<div class=\"price-report\" data-price-expiry=\"${E(p.hideAfter)}\"><strong>${(p.amountCents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}</strong><small>Reported ${p.code?'price with code':'price'} · <a href=\"${E(p.source)}\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · ${E(new Date(p.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} ET. Confirm on Amazon.</small></div>`};setInterval(()=>document.querySelectorAll('[data-price-expiry]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.priceExpiry))el.remove()}),30000);"+'const card=d=>',1)
+    public_html=public_html.replace('${promo(d)}<a class="detailslink"', '${promo(d)}${price(d)}<a class="detailslink"')
+    public_html=public_html.replace('<aside>${promo(d)}','<aside>${promo(d)}${price(d)}')
+    public_html=public_html.replace('</style>','.price-report{margin:8px 0}.price-report strong{font-size:24px;color:#253e32;letter-spacing:-.025em}.price-report small{display:block;font-size:11px;color:#626a63;line-height:1.4}.price-report small a{color:inherit;text-decoration:underline}</style>',1)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
