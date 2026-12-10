@@ -33,7 +33,7 @@ jobs:
           python3 - <<'PY'
           import json, urllib.request, urllib.error, subprocess, time, os, xml.etree.ElementTree as ET
           from urllib.parse import urlsplit
-          host = "newestpicks.com"
+          host = "www.newestpicks.com"
           base = "https://" + host
           key = "6295170a78004cc096d21139b2480e6b"
           key_url = base + "/" + key + ".txt"
