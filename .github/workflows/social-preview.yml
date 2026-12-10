@@ -1,0 +1,66 @@
+name: Social offer previews and approved posts
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, facebook, threads, pinterest, instagram, youtube, x, tiktok]
+        default: all
+      asin:
+        description: Product ASIN (required for publish)
+        type: string
+      image:
+        description: Rights-cleared original JPEG URL (Pinterest/Instagram)
+        type: string
+      rights:
+        description: Confirm rights to reuse all media
+        type: boolean
+        default: false
+      publish:
+        description: Actually publish one reviewed post
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-social
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Check Python syntax
+        run: python3 -m py_compile social/publish.py
+      - name: Preview or publish
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          ASIN: ${{ inputs.asin }}
+          IMAGE: ${{ inputs.image }}
+          RIGHTS: ${{ inputs.rights }}
+          PUBLISH: ${{ inputs.publish }}
+          SOCIAL_PUBLISH_ENABLED: ${{ vars.SOCIAL_PUBLISH_ENABLED }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          PINTEREST_BOARD_ID: ${{ vars.PINTEREST_BOARD_ID }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          args=(--platform "$PLATFORM" --asin "$ASIN" --image "$IMAGE")
+          if [[ "$RIGHTS" == true ]]; then args+=(--rights); fi
+          if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
+          python3 social/publish.py "${args[@]}"
+      - name: Save preview
+        if: inputs.publish == false
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-preview
+          path: social-preview.json
+          if-no-files-found: ignore
+          retention-days: 3
