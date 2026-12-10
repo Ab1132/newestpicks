@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py _site && python3 verify_public_build.py _site",
+  "buildCommand": "SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site && python3 verify_public_build.py _site",
   "outputDirectory": "_site",
   "installCommand": "",
   "trailingSlash": true,
