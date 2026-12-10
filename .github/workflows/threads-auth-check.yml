@@ -1,0 +1,38 @@
+name: Threads authentication check
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/threads-auth-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify identity without publishing
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, re, urllib.request, urllib.error
+          token = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+          expected = os.environ.get("THREADS_USER_ID", "").strip()
+          if not token or not re.fullmatch(r"[0-9]+", expected):
+              sys.exit("Missing token or numeric user ID")
+          if any(c.isspace() for c in token):
+              sys.exit("Token contains whitespace")
+          req = urllib.request.Request("https://graph.threads.net/v1.0/me?fields=id,username", headers={"Authorization":"Bearer "+token})
+          try:
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  data = json.load(response)
+          except urllib.error.HTTPError as exc:
+              sys.exit("Threads API returned HTTP " + str(exc.code))
+          except Exception:
+              sys.exit("Threads API network or response error")
+          if str(data.get("id")) != expected:
+              sys.exit("Token identity does not match configured user ID")
+          print("Authentication OK; configured user ID matches. No posts published.")
+          PY
