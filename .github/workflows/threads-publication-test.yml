@@ -1,0 +1,53 @@
+name: Threads one-time publication test
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/threads-publication-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: threads-one-time-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish one approved introductory post
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request, urllib.parse, urllib.error
+          token = os.environ.get("THREADS_ACCESS_TOKEN","").strip()
+          uid = os.environ.get("THREADS_USER_ID","").strip()
+          if not token or not re.fullmatch(r"[0-9]+",uid):
+              sys.exit("Missing configuration")
+          base = "https://graph.threads.net/v1.0/"
+          def call(path, data=None):
+              req = urllib.request.Request(base+path, data=urllib.parse.urlencode(data).encode() if data is not None else None, headers={"Authorization":"Bearer "+token})
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as res:
+                      return json.load(res)
+              except urllib.error.HTTPError as e:
+                  sys.exit("Threads HTTP "+str(e.code)+"; inspect account before retrying.")
+              except Exception:
+                  sys.exit("Request failed; inspect account before retrying.")
+          me = call("me?fields=id,username")
+          if str(me.get("id")) != uid:
+              sys.exit("Identity mismatch")
+          msg = "Welcome to NewestPicks! Discover Amazon US shopping finds, reported deals, coupon research and buying guides. Check current prices and offer terms before buying. https://www.newestpicks.com/?utm_source=threads&utm_medium=social&utm_campaign=launch\nAs an Amazon Associate I earn from qualifying purchases."
+          c = call(uid+"/threads", {"media_type":"TEXT","text":msg}).get("id")
+          if not isinstance(c,str) or not c.isdigit():
+              sys.exit("No valid container ID")
+          p = call(uid+"/threads_publish", {"creation_id":c}).get("id")
+          if not isinstance(p,str) or not p.isdigit():
+              sys.exit("No publication ID; inspect account before retrying.")
+          print("Published Threads post ID: "+p)
+          item = call(p+"?fields=id,permalink")
+          link = item.get("permalink","")
+          if isinstance(link,str) and link.startswith(("https://www.threads.net/","https://www.threads.com/","https://threads.net/","https://threads.com/")):
+              print("Permalink: "+link)
+          PY
