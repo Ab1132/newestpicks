@@ -19,7 +19,8 @@ SHOP_PAGES={
 }
 def e(s):return escape(str(s or ""),quote=True)
 def base_url():
-    s=(os.getenv("SITE_BASE_URL") or "https://newestpicks.com").strip().rstrip("/")
+    s=(os.getenv("SITE_BASE_URL") or "https://www.newestpicks.com").strip().rstrip("/")
+    if s=="https://newestpicks.com":s="https://www.newestpicks.com"
     u=urlsplit(s)
     if u.scheme!="https" or not u.hostname or u.query or u.fragment or u.username or u.password:raise ValueError("Invalid SITE_BASE_URL")
     return s
