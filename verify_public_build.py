@@ -17,7 +17,7 @@ urls = ET.parse(root / "sitemap.xml").findall("{*}url/{*}loc")
 assert urls, "Empty sitemap"
 for loc in urls:
     u = urlsplit(loc.text)
-    assert u.scheme == "https" and u.netloc == "newestpicks.com", loc.text
+    assert u.scheme == "https" and u.netloc == "www.newestpicks.com", loc.text
     page = root / u.path.strip("/") / "index.html"
     assert page.is_file(), f"Missing sitemap page: {loc.text}"
     assert '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8"), loc.text
@@ -47,7 +47,7 @@ for loc in urls:
     for href in p.links:
         if href.startswith("#/"): continue
         target=urlsplit(urljoin(loc.text,href))
-        if target.netloc!="newestpicks.com" or target.scheme!="https": continue
+        if target.netloc!="www.newestpicks.com" or target.scheme!="https": continue
         if href.startswith("#"):
             assert unquote(target.fragment) in p.ids, f"Broken anchor {href} on {loc.text}"
             continue
@@ -70,7 +70,7 @@ if snapshot.get("fullCatalog") is True:
     print(f"Homepage HTML: {len(home.encode('utf-8')):,} bytes; {len(all_items)} products in JSON; {len(seed)} initial products")
 else:
     assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
-assert "Sitemap: https://newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
+assert "Sitemap: https://www.newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
 # Verify metadata for every generated content and admin page, excluding verification tokens.
@@ -94,7 +94,7 @@ print(f"Metadata validated: {metadata_count} HTML pages, titles up to 60 charact
 from build_seo import SHOP_PAGES
 import shutil, subprocess, tempfile
 for path in SHOP_PAGES:
-    assert "https://newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
+    assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
@@ -159,3 +159,8 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([node,str(test)],check=True)
 assert '<nav class="wrap shopnav" aria-label="Shopping categories"><strong>Shop by category</strong>' not in home
 assert '<details class="shopping-guides">' in home
+
+# Do not publish canonical or sitemap targets that redirect to another host.
+for loc in urls:
+    raw=(root/urlsplit(loc.text).path.strip('/')/'index.html').read_text(encoding='utf-8')
+    assert 'https://newestpicks.com/' not in raw.split('</head>',1)[0], f'Redirecting URL in metadata: {loc.text}'
