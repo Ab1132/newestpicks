@@ -190,9 +190,9 @@ def main():
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
     # Describe the actual site, not unverified prices, ratings or offers.
     schema={"@context":"https://schema.org","@graph":[
-        {"@type":"Organization","@id":"https://newestpicks.com/#organization","name":"NewestPicks","url":"https://newestpicks.com/"},
-        {"@type":"WebSite","@id":"https://newestpicks.com/#website","name":"NewestPicks","url":"https://newestpicks.com/","inLanguage":"en-US","publisher":{"@id":"https://newestpicks.com/#organization"}},
-        {"@type":"WebPage","@id":"https://newestpicks.com/#webpage","url":"https://newestpicks.com/","name":"Newest Amazon deals & coupon finds","description":"Independent Amazon US shopping research, reported promotions and buying guides.","isPartOf":{"@id":"https://newestpicks.com/#website"},"inLanguage":"en-US"}
+        {"@type":"Organization","@id":"https://www.newestpicks.com/#organization","name":"NewestPicks","url":"https://www.newestpicks.com/"},
+        {"@type":"WebSite","@id":"https://www.newestpicks.com/#website","name":"NewestPicks","url":"https://www.newestpicks.com/","inLanguage":"en-US","publisher":{"@id":"https://www.newestpicks.com/#organization"}},
+        {"@type":"WebPage","@id":"https://www.newestpicks.com/#webpage","url":"https://www.newestpicks.com/","name":"Newest Amazon deals & coupon finds","description":"Independent Amazon US shopping research, reported promotions and buying guides.","isPartOf":{"@id":"https://www.newestpicks.com/#website"},"inLanguage":"en-US"}
     ]}
     markup='<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')+'</script>'
     public_html=public_html.replace('</head>',markup+'</head>',1)
