@@ -1,0 +1,52 @@
+name: Facebook and Instagram authentication check
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/meta-auth-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify accounts and granted tasks without publishing
+        env:
+          FB_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_ID: ${{ vars.FB_PAGE_ID }}
+          IG_ID: ${{ vars.IG_USER_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, json, re, urllib.request, urllib.error, sys
+          def get(token, path, label):
+              req = urllib.request.Request("https://graph.facebook.com/v27.0/"+path, headers={"Authorization":"Bearer "+token})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      x=json.load(e).get("error",{})
+                      print(label,"HTTP",e.code,"code",x.get("code"),"subcode",x.get("error_subcode"))
+                  except Exception: print(label,"HTTP",e.code)
+              except Exception: print(label,"network or response error")
+              return {}
+          fb=os.environ.get("FB_TOKEN","").strip()
+          ig=os.environ.get("IG_TOKEN","").strip()
+          fid=os.environ.get("FB_ID","").strip()
+          iid=os.environ.get("IG_ID","").strip()
+          if not all([fb,ig,re.fullmatch(r"[0-9]+",fid),re.fullmatch(r"[0-9]+",iid)]):
+              sys.exit("Missing token or numeric account ID")
+          p=get(fb,"me?fields=id,name,instagram_business_account","Facebook")
+          a=get(ig,iid+"?fields=id,username","Instagram")
+          okfb=str(p.get("id"))==fid
+          okig=str(a.get("id"))==iid
+          linked=str((p.get("instagram_business_account") or {}).get("id"))==iid
+          print("Facebook identity matched:",okfb)
+          print("Instagram identity matched:",okig)
+          print("Instagram linked to Facebook:",linked)
+          for token,path,label in [(fb,fid+"/feed?fields=id&limit=1","Facebook feed"),(ig,iid+"/media?fields=id&limit=1","Instagram media"),(ig,iid+"/content_publishing_limit?fields=config,quota_usage","Instagram publishing quota")]:
+              print(label,"readable:","data" in get(token,path,label))
+          if not (okfb and okig and linked): sys.exit("Account verification incomplete")
+          print("No posts published.")
+          PY
