@@ -35,6 +35,10 @@ jobs:
           ig=os.environ.get("IG_TOKEN","").strip()
           fid=os.environ.get("FB_ID","").strip()
           iid=os.environ.get("IG_ID","").strip()
+          print("FB_PAGE_TOKEN present:",bool(fb))
+          print("IG_ACCESS_TOKEN present:",bool(ig))
+          print("FB_PAGE_ID numeric:",bool(re.fullmatch(r"[0-9]+",fid)))
+          print("IG_USER_ID numeric:",bool(re.fullmatch(r"[0-9]+",iid)))
           if not all([fb,ig,re.fullmatch(r"[0-9]+",fid),re.fullmatch(r"[0-9]+",iid)]):
               sys.exit("Missing token or numeric account ID")
           p=get(fb,"me?fields=id,name,instagram_business_account","Facebook")
