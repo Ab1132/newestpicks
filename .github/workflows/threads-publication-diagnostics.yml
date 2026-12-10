@@ -1,0 +1,37 @@
+name: Threads publication diagnostics
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/threads-publication-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check permissions and recent posts without publishing
+        env:
+          TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,re
+          t=os.environ["TOKEN"].strip()
+          def read(path):
+              req=urllib.request.Request("https://graph.threads.net/v1.0/"+path,headers={"Authorization":"Bearer "+t})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      x=json.load(e).get("error",{})
+                      print("HTTP",e.code,"code",x.get("code"),"subcode",x.get("error_subcode"))
+                  except Exception: print("HTTP",e.code)
+                  return {}
+          p=read("me/permissions")
+          print("Permissions:",[(x.get("permission"),x.get("status")) for x in p.get("data",[]) if x.get("permission") in ("threads_basic","threads_content_publish")])
+          items=read("me/threads?fields=id,text,permalink,timestamp&limit=10")
+          print("Recent posts readable:", "data" in items)
+          for x in items.get("data",[]):
+              if x.get("text","").startswith("Welcome to NewestPicks!"):
+                  print("Launch post exists:",x.get("id"))
+          PY
