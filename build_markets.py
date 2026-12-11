@@ -407,11 +407,12 @@ def price_controls(d):
 def generate(dest):
  import_curated()
  restore_observed_prices()
- collect_public_ml_listings() # New distinct public pages, one pass only, no retries.
+ # Research batches consolidated in catalog_br_curated.json; no network collection during deploy.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
  PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product']
+ assert len(PRODUCTS)>=1500, 'Brazil catalog must retain at least 1500 verified product-image records'
  assert all(d.get('img') for d in PRODUCTS)
  assert len({(d['store'],d.get('catalogId',d['id'])) for d in PRODUCTS})==len(PRODUCTS)
  from urllib.parse import urlsplit
