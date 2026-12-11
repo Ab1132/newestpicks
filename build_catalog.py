@@ -382,6 +382,22 @@ def main():
     public_html=public_html.replace("Historical price and discount reports · verify on Amazon","Previous deals · check current prices on Amazon")
     public_html=public_html.replace("Featured picks & deal history","Featured picks")
     public_html=public_html.replace("Product picks · current offers first","Shop product picks")
+    # Compact catalog introduction with a single visible disclosure.
+    intro_start=public_html.index('function intro(title,text){')
+    intro_end=public_html.index('\n',intro_start)
+    assert public_html[intro_start:intro_end].rstrip().endswith('}')
+    public_html=public_html[:intro_start]+"function intro(title,text){return `<header class=\"intro catalog-intro\"><h1>${E(title)}</h1><span>${products.length.toLocaleString('en-US')} products</span></header>`}"+public_html[intro_end:]
+    notice_start=public_html.index('const notice=')
+    notice_end=public_html.index('\n',notice_start)
+    public_html=public_html[:notice_start]+"const notice='<p class=\"reviewnote compact-disclosure\">Past offers and reported prices are not current guarantees. Check Amazon for price and coupon eligibility.</p>';"+public_html[notice_end:]
+    avail_start=public_html.index('+notice+(!deals.length')
+    avail_end=public_html.index('+filterControls(filters,path,p)',avail_start)
+    public_html=public_html[:avail_start]+'+notice'+public_html[avail_end:]
+    public_html=public_html.replace("<p>Combine filters to narrow the catalog.</p>","",1)
+    public_html=public_html.replace("<span>Budget filters exclude unknown prices.</span>","",1)
+    public_html=public_html.replace("Only products with a recent reported price","Only recently confirmed prices",1)
+    public_html=public_html.replace("All Amazon picks","Explore Amazon picks",1)
+    public_html=public_html.replace("</style>",".intro.catalog-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;border:0;box-shadow:none;padding:0;margin:16px 0 4px}.catalog-intro h1{margin:0;font-size:24px}.catalog-intro>span{color:var(--muted);font-size:12px;white-space:nowrap}.reviewnote.compact-disclosure{background:transparent;border:0;padding:0;margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.45}.filterpanel{margin:10px 0 12px;padding:12px 16px}.filtertop{margin-bottom:8px}.filtertop h2{font-size:15px}.filterbottom{margin-top:8px}.filterfields select{min-height:38px}.resultshead{margin-top:8px}@media(max-width:540px){.catalog-intro h1{font-size:19px}.filterpanel{padding:10px}.filterfields select{min-height:44px}}</style>",1)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
