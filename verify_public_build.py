@@ -34,7 +34,9 @@ class Page(HTMLParser):
         if tag=="h1": self.h1+=1
         if tag=="a" and "tag=" in a.get("href","") and "amazon.com" in a.get("href",""):
             assert "sponsored" in a.get("rel","").split(), "Unlabeled affiliate link"
-            assert parse_qs(urlsplit(a["href"]).query).get("tag")==["newestpicks20-20"], "Incorrect affiliate tracking ID"
+            host=urlsplit(a["href"]).hostname
+            expected="newestpicks-20" if host in ("amazon.com.br","www.amazon.com.br") else "newestpicks20-20"
+            assert parse_qs(urlsplit(a["href"]).query).get("tag")==[expected], "Incorrect affiliate tracking ID"
 seen=set()
 for loc in urls:
     assert loc.text not in seen, "Duplicate sitemap URL"
