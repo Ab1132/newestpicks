@@ -1,0 +1,90 @@
+name: Complete December 11 social batch
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-batch-2026-12-11.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-social-2026-12-11
+  cancel-in-progress: false
+jobs:
+  batch:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: feat/social-official-apis
+      - name: Check prior daily history
+        run: |
+          python3 - <<'PY'
+          import json
+          h=json.load(open('social/history/2026-12-11.json'))
+          assert h['date']=='2026-12-11'
+          assert h['dailyCap']==1
+          assert all(h['posts'][n]['status'] in ('published','uploaded_public') for n in ('facebook','threads','instagram','youtube'))
+          assert 'additionalPosts' not in h
+          PY
+      - name: Create illustrated graphics and animated shorts
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow imageio-ffmpeg
+          python3 -m py_compile social/batch_2026_12_11.py
+          python3 social/batch_2026_12_11.py generate
+      - name: Host original images
+        run: |
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          git add social-assets/2026-12-11-{headphones,bottles,coffee,chopper}.jpg
+          git diff --cached --quiet || git commit -m 'Host four original shopping guide graphics'
+          git push origin HEAD:feat/social-official-apis
+          echo "ASSET_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Publish four additional unique posts per authorized network
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          set -o pipefail
+          python3 social/batch_2026_12_11.py publish | tee batch-results.log
+      - name: Persist actual confirmed results to daily history
+        if: always()
+        run: |
+          if [ ! -f batch-results.log ]; then exit 0; fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('social/history/2026-12-11.json')
+          h=json.loads(p.read_text())
+          rows=Path('batch-results.log').read_text().splitlines()
+          h['dailyCap']=5
+          h['additionalPosts']=[json.loads(x.removeprefix('CONFIRMED ')) for x in rows if x.startswith('CONFIRMED ')]
+          h['batchNetworkResults']=[x for x in rows if x.startswith(('NETWORK COMPLETE ','NETWORK STOPPED '))]
+          p.write_text(json.dumps(h,indent=2)+'\n')
+          print('Confirmed additional posts:',len(h['additionalPosts']))
+          PY
+          git add social/history/2026-12-11.json
+          git diff --cached --quiet || git commit -m 'Record confirmed additional December 11 publications'
+          git push origin HEAD:feat/social-official-apis
+      - name: Save report and generated media
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: december-11-social-batch
+          path: |
+            batch-results.log
+            batch-media/headphones.mp4
+            batch-media/bottles.mp4
+            batch-media/coffee.mp4
+            batch-media/chopper.mp4
+            social-assets/2026-12-11-headphones.jpg
+            social-assets/2026-12-11-bottles.jpg
+            social-assets/2026-12-11-coffee.jpg
+            social-assets/2026-12-11-chopper.jpg
+          if-no-files-found: warn
+          retention-days: 3
