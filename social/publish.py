@@ -83,35 +83,51 @@ def returned_id(result):
         raise RuntimeError("No valid provider ID; inspect provider before retry.")
     return val
 
+def check_image(image, rights):
+    u=urlsplit(image)
+    valid=(u.scheme=="https" and not u.query and not u.fragment and (
+        (u.netloc=="www.newestpicks.com" and re.fullmatch(r"/social-assets/[A-Za-z0-9_-]+\.jpg",u.path)) or
+        (u.netloc=="raw.githubusercontent.com" and re.fullmatch(r"/Ab1132/newestpicks/[0-9a-f]{40}/social-assets/[A-Za-z0-9_-]+\.jpg",u.path))
+    ))
+    if not rights or not valid:
+        raise RuntimeError("Visual post required: original rights-cleared public JPEG; do not fall back to text.")
+    with build_opener(NoRedirect()).open(Request(image,headers={"User-Agent":"NewestPicks-social/1.0"}),timeout=20) as response:
+        if response.status!=200 or response.read(3)!=b"\xff\xd8\xff":
+            raise RuntimeError("Image unavailable or not JPEG; skip post.")
+
+def wait_ready(root,container,token,field):
+    for _ in range(12):
+        state=api(root+container+"?fields="+field,token).get(field)
+        if state=="FINISHED": return
+        if state in ("ERROR","EXPIRED","PUBLISHED"): raise RuntimeError("Container not publishable: "+state)
+        time.sleep(5)
+    raise RuntimeError("Container not ready. No text fallback and no blind retry.")
+
 def publish(p,image,rights):
     n=p["platform"]
     text=p["text"]
     link=p["url"]
+    check_image(image,rights)
     if n=="facebook":
         base="https://graph.facebook.com/v27.0/"+env("FB_PAGE_ID",True)
-        return returned_id(api(base+"/feed",env("FB_PAGE_TOKEN"),{"message":text,"link":link},True))
+        t=env("FB_PAGE_TOKEN")
+        result=api(base+"/photos",t,{"url":image,"caption":text+"\n"+link,"published":"true"},True)
+        if "post_id" in result: return returned_id({"id":result["post_id"]})
+        return returned_id(result)
     if n=="threads":
-        base="https://graph.threads.net/v1.0/"+env("THREADS_USER_ID",True)
+        root="https://graph.threads.net/v1.0/"
+        base=root+env("THREADS_USER_ID",True)
         t=env("THREADS_ACCESS_TOKEN")
-        c=returned_id(api(base+"/threads",t,{"media_type":"TEXT","text":text+"\n"+link},True))
+        c=returned_id(api(base+"/threads",t,{"media_type":"IMAGE","image_url":image,"text":text+"\n"+link},True))
+        wait_ready(root,c,t,"status")
         return returned_id(api(base+"/threads_publish",t,{"creation_id":c},True))
-    u=urlsplit(image)
-    if not rights or u.scheme!="https" or u.netloc!="www.newestpicks.com" or u.path!="/social-assets/"+p["asin"]+".jpg" or u.query or u.fragment:
-        raise RuntimeError("Use original, rights-cleared JPEG at /social-assets/<ASIN>.jpg and confirm rights.")
     if n=="instagram":
-        # This account uses Instagram API with Facebook Login and a Page access token.
         root="https://graph.facebook.com/v27.0/"
         base=root+env("IG_USER_ID",True)
         t=env("IG_ACCESS_TOKEN")
-        c=returned_id(api(base+"/media",t,{"image_url":image,"caption":text+"\nVisit NewestPicks through the link in our bio."},True))
-        for _ in range(10):
-            status=api(root+c+"?fields=status_code",t).get("status_code")
-            if status=="FINISHED":
-                return returned_id(api(base+"/media_publish",t,{"creation_id":c},True))
-            if status in ("ERROR","EXPIRED","PUBLISHED"):
-                raise RuntimeError("Instagram container not publishable.")
-            time.sleep(5)
-        raise RuntimeError("Container not ready. Check provider before retrying.")
+        c=returned_id(api(base+"/media",t,{"image_url":image,"caption":text+"\nnewestpicks.com"},True))
+        wait_ready(root,c,t,"status_code")
+        return returned_id(api(base+"/media_publish",t,{"creation_id":c},True))
     raise RuntimeError("Manual platform")
 
 def main():
