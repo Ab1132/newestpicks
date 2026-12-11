@@ -377,8 +377,8 @@ def main():
     public_html=public_html[:price_start]+price_fn+public_html[price_end:]
     # Conversion-oriented storefront styling; keep dates next to historic figures.
     public_html=public_html.replace("See current price on Amazon","Check price on Amazon →")
-    public_html=public_html.replace("Historical prices and discounts below are dated; check the current price and eligibility on Amazon.","Recent price history is shown below. Confirm today's offer on Amazon.")
-    public_html=public_html.replace("No recently confirmed deals in our catalog.","Explore price history while new deals are checked.")
+    public_html=public_html.replace("Historical prices and discounts below are dated; check the current price and eligibility on Amazon.","Recent price history is shown below. Confirm the current offer on Amazon.")
+    public_html=public_html.replace("No recently confirmed deals in our catalog.","Explore recent price history.")
     public_html=public_html.replace("Historical price and discount reports · verify on Amazon","Previous deals · check current prices on Amazon")
     public_html=public_html.replace("Featured picks & deal history","Featured picks")
     public_html=public_html.replace("Product picks · current offers first","Shop product picks")
