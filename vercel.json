@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site && python3 verify_public_build.py _site",
+  "buildCommand": "SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site && python3 build_markets.py _site && python3 verify_public_build.py _site",
   "outputDirectory": "_site",
   "installCommand": "",
   "trailingSlash": true,
@@ -52,6 +52,32 @@
           "value": "noindex"
         }
       ]
+    },
+    {
+      "source": "/market-region.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Vary",
+          "value": "X-Vercel-IP-Country"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/market-region.json",
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "BR"
+        }
+      ],
+      "destination": "/br/market-region.json"
     }
   ]
 }
