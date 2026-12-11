@@ -1,0 +1,93 @@
+name: Social connections read-only verification
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-connections-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify account access without publishing
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          PINTEREST_BOARD_ID: ${{ vars.PINTEREST_BOARD_ID }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.parse,urllib.error
+          def env(k): return os.environ.get(k,'').strip()
+          def req(label,url,token='',form=None):
+              try:
+                  headers={'Accept':'application/json'}
+                  if token: headers['Authorization']='Bearer '+token
+                  data=urllib.parse.urlencode(form).encode() if form is not None else None
+                  if data: headers['Content-Type']='application/x-www-form-urlencoded'
+                  with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers),timeout=20) as res:
+                      obj=json.load(res)
+                  err=obj.get('error')
+                  if err and (not isinstance(err,dict) or err.get('code') not in (None,'ok',0)):
+                      print(label,'provider error',err.get('code') if isinstance(err,dict) else 'error',flush=True)
+                      return {}
+                  print(label,'HTTP 200',flush=True)
+                  return obj
+              except urllib.error.HTTPError as exc:
+                  try:
+                      err=json.load(exc).get('error',{})
+                      code=err.get('code') if isinstance(err,dict) else err
+                      sub=err.get('error_subcode') if isinstance(err,dict) else None
+                  except Exception: code=sub=None
+                  print(label,'HTTP',exc.code,'provider code',code,'subcode',sub,flush=True)
+              except Exception as exc: print(label,type(exc).__name__,flush=True)
+              return {}
+          graph='https://graph.facebook.com/v27.0/'
+          fb,fp=env('FB_PAGE_ID'),env('FB_PAGE_TOKEN')
+          if fb and fp:
+              page=req('Facebook page identity',graph+fb+'?fields=id,name,instagram_business_account',fp)
+              print('Facebook identity matches:',page.get('id')==fb)
+              print('Instagram linked identity matches:',page.get('instagram_business_account',{}).get('id')==env('IG_USER_ID'))
+              req('Facebook feed read',graph+fb+'/feed?fields=id&limit=1',fp)
+          else: print('Facebook missing credentials')
+          ig,it=env('IG_USER_ID'),env('IG_ACCESS_TOKEN')
+          if ig and it:
+              req('Instagram account',graph+ig+'?fields=id,username',it)
+              req('Instagram media read',graph+ig+'/media?fields=id&limit=1',it)
+              req('Instagram publishing quota',graph+ig+'/content_publishing_limit?fields=quota_usage,config',it)
+          else: print('Instagram missing credentials')
+          th,tt=env('THREADS_USER_ID'),env('THREADS_ACCESS_TOKEN')
+          if th and tt:
+              root='https://graph.threads.net/v1.0/'
+              req('Threads identity',root+'me?fields=id,username',tt)
+              req('Threads media read',root+th+'/threads?fields=id&limit=1',tt)
+              req('Threads publishing quota',root+th+'/threads_publishing_limit?fields=quota_usage,config',tt)
+          else: print('Threads missing credentials')
+          if env('YOUTUBE_TOKEN_JSON'):
+              try:
+                  c=json.loads(env('YOUTUBE_TOKEN_JSON'))
+                  a=req('YouTube OAuth refresh','https://oauth2.googleapis.com/token',form={'client_id':c['client_id'],'client_secret':c['client_secret'],'refresh_token':c['refresh_token'],'grant_type':'refresh_token'})
+                  if a.get('access_token'):
+                      print('YouTube upload scope present:', 'https://www.googleapis.com/auth/youtube.upload' in str(a.get('scope',c.get('scopes',''))))
+                      ch=req('YouTube channel identity','https://www.googleapis.com/youtube/v3/channels?part=id&mine=true',a['access_token'])
+                      print('YouTube expected channel:',any(i.get('id')=='UCJVCc6oO3Pz_GEqMB2XctXg' for i in ch.get('items',[])))
+              except Exception as exc: print('YouTube credentials',type(exc).__name__)
+          else: print('YouTube missing credentials')
+          pt=env('PINTEREST_ACCESS_TOKEN')
+          if pt:
+              req('Pinterest account','https://api.pinterest.com/v5/user_account',pt)
+              if env('PINTEREST_BOARD_ID'): req('Pinterest board','https://api.pinterest.com/v5/boards/'+env('PINTEREST_BOARD_ID'),pt)
+          else: print('Pinterest missing token')
+          for n in ('TIKTOK','X'):
+              print(n,'token configured' if env(n+'_ACCESS_TOKEN') else 'missing token')
+          print('No posts, uploads or media containers created.')
+          PY
