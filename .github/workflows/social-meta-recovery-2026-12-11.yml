@@ -1,0 +1,85 @@
+name: Publish remaining illustrated Meta posts 2026-12-11
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-meta-recovery-2026-12-11.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-meta-recovery-20261211
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Publish remaining illustrated posts
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          ASSET_SHA: ${{ github.sha }}
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow imageio-ffmpeg
+          PYTHONPATH=social python3 - <<'PY'
+          import json, pathlib, datetime as dt, time, concurrent.futures as cf
+          from batch_2026_12_11 import TOPICS, caption, link, asset, validate, finish, required, request, assert_id, record
+          assert dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).date().isoformat()=="2026-12-11"
+          history=json.loads(pathlib.Path("social/history/2026-12-11.json").read_text())
+          assert history["dailyCap"]==5
+          validate()
+          images={t["slug"]:asset(t) for t in TOPICS}
+          def remaining(network):
+              done={x["slug"] for x in history.get("additionalPosts",[]) if x.get("network")==network and x.get("status")=="published"}
+              return [t for t in TOPICS if t["slug"] not in done][:max(0,4-len(done))]
+          def fb():
+              token=required("FB_PAGE_TOKEN"); uid=required("FB_PAGE_ID"); assert uid=="1451697621368544"
+              root="https://graph.facebook.com/v27.0/"+uid
+              assert request(root+"?fields=id",token).get("id")==uid
+              # Original prior batch failed at identity authentication, before any writes.
+              assert any("NETWORK STOPPED facebook HTTP 401; code=190" in x for x in history.get("batchNetworkResults",[]))
+              for t in remaining("facebook"):
+                  result=request(root+"/photos",token,form={"url":images[t["slug"]],"caption":caption(t)+"\n\n"+link(t,"facebook"),"published":"true"})
+                  if result.get("post_id"):
+                      pid=assert_id({"id":result["post_id"]})
+                      url="https://www.facebook.com/"+uid+"/posts/"+pid.split("_")[-1]
+                  else:
+                      pid=assert_id(result);url="https://www.facebook.com/photo/?fbid="+pid
+                  record("facebook",t,pid,url)
+                  time.sleep(2)
+          def ig():
+              token=required("IG_ACCESS_TOKEN");uid=required("IG_USER_ID");assert uid=="17841450512860348"
+              root="https://graph.facebook.com/v27.0/";base=root+uid
+              ident=request(base+"?fields=id,website",token);assert ident.get("id")==uid
+              recent=request(base+"/media?fields=id,caption,permalink,timestamp&limit=50",token);assert "data" in recent
+              todays=[p for p in recent["data"] if dt.datetime.fromisoformat(p["timestamp"].replace("Z","+00:00")).astimezone(dt.timezone(dt.timedelta(hours=-3))).date().isoformat()=="2026-12-11"]
+              todo=[t for t in remaining("instagram") if not any((p.get("caption") or "").startswith(t["hook"]) for p in recent["data"])][:max(0,5-len(todays))]
+              quota=request(base+"/content_publishing_limit?fields=quota_usage,config",token)
+              for q in quota.get("data",[]):
+                  total=q.get("config",{}).get("quota_total",0)
+                  if total and total-q.get("quota_usage",0)<len(todo): raise RuntimeError("Insufficient publishing quota")
+              for t in todo:
+                  cap=caption(t)+"\n\nExplore more at newestpicks.com."
+                  if "newestpicks.com" in str(ident.get("website","")): cap+=" Link in bio."
+                  c=assert_id(request(base+"/media",token,form={"image_url":images[t["slug"]],"caption":cap}))
+                  finish(c,root,token,"status_code")
+                  pid=assert_id(request(base+"/media_publish",token,form={"creation_id":c}))
+                  try:
+                      p=request(root+pid+"?fields=permalink,media_type",token)
+                      url=p.get("permalink")
+                      print("IG MEDIA TYPE",p.get("media_type"),flush=True)
+                  except RuntimeError: url=None
+                  record("instagram",t,pid,url)
+                  time.sleep(2)
+          def safe(n,fn):
+              try: fn(); print("NETWORK COMPLETE",n,flush=True)
+              except Exception as e: print("NETWORK STOPPED",n,str(e) if isinstance(e,RuntimeError) else type(e).__name__,flush=True)
+          with cf.ThreadPoolExecutor(max_workers=2) as pool:
+              fs=[pool.submit(safe,n,fn) for n,fn in [("facebook",fb),("instagram",ig)]]
+              for f in fs:f.result()
+          PY
