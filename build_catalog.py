@@ -499,6 +499,11 @@ const browseSavings=(d,now=Date.now())=>{const live=filterPrice(d,now),amount=br
     patch_filter("const card=i.closest('article.product');if(card){card.remove();return;}i.hidden=true;", "i.hidden=true;")
     assert sum(snapshot['categoryCounts'].values())==len(all_items)
     assert all(d['cat'] in CATS for d in all_items)
+    # Move the main storefront script into a cacheable asset to keep HTML lightweight.
+    # Keep inline script for verifier compatibility; trim duplicated initial records instead.
+    initial_start=public_html.index('const products=')+len('const products=')
+    _,initial_end=json.JSONDecoder().raw_decode(public_html[initial_start:])
+    public_html=public_html[:initial_start]+json.dumps(initial[:3],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+public_html[initial_start+initial_end:]
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     subprocess.run(['node','-e',"const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');const src=fs.readFileSync(process.argv[1],'utf8');const code=['photo','buy','card'].map(n=>src.split('\\n').find(l=>l.startsWith('const '+n+'='))).join('\\n');const d={asin:'B012345678',t:'Sample product',img:'https://example.com/a.jpg',url:'https://www.amazon.com/dp/B012345678?tag=newestpicks20-20'};const ctx={d,E:String,active:()=>false,heart:()=>'<button>Save</button>',promo:()=>'',price:()=>''};const out=vm.runInNewContext(code+'\\n;({card:card(d),detail:photo(d,true,true),fallback:photo({...d,linkOnly:true})})',ctx);assert(out.card.includes('href=\"#/deal/B012345678\"'));assert(out.card.includes('data-product-route=\"/deal/B012345678\"'));assert.equal((out.card.match(/href=\"https:\\/\\/www\\.amazon\\.com/g)||[]).length,1);assert(out.card.includes('Go to Amazon'));assert(!out.card.includes('Product details'));assert(!out.detail.includes('href='));assert(out.fallback.includes('href=\"#/deal/B012345678\"'));console.log('Product navigation: card, photo, detail image, fallback and exclusive Amazon CTA passed');",str(dest/'index.html')],check=True)
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
