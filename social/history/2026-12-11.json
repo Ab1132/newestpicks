@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
   "timezone": "America/Sao_Paulo",
-  "dailyCap": 1,
+  "dailyCap": 5,
   "posts": {
     "facebook": {
       "status": "published",
@@ -36,5 +36,69 @@
     48817207741,
     48817416920,
     48819231319
+  ],
+  "additionalPosts": [
+    {
+      "network": "youtube",
+      "slug": "headphones",
+      "id": "v_rJoLvA8gw",
+      "url": "https://www.youtube.com/shorts/v_rJoLvA8gw",
+      "status": "public_uploaded"
+    },
+    {
+      "network": "youtube",
+      "slug": "bottles",
+      "id": "TKafP7FTLbc",
+      "url": "https://www.youtube.com/shorts/TKafP7FTLbc",
+      "status": "public_uploaded"
+    },
+    {
+      "network": "youtube",
+      "slug": "coffee",
+      "id": "EwhvpjM76p8",
+      "url": "https://www.youtube.com/shorts/EwhvpjM76p8",
+      "status": "public_uploaded"
+    },
+    {
+      "network": "threads",
+      "slug": "headphones",
+      "id": "17869018410696331",
+      "url": "https://www.threads.com/@newestpicks/post/Dg0K5vFG5Dt",
+      "status": "published"
+    },
+    {
+      "network": "youtube",
+      "slug": "chopper",
+      "id": "Qw29yY7-WlU",
+      "url": "https://www.youtube.com/shorts/Qw29yY7-WlU",
+      "status": "public_uploaded"
+    },
+    {
+      "network": "threads",
+      "slug": "bottles",
+      "id": "18125931151943604",
+      "url": "https://www.threads.com/@newestpicks/post/Dg0K6-rGxFP",
+      "status": "published"
+    },
+    {
+      "network": "threads",
+      "slug": "coffee",
+      "id": "18104173262437313",
+      "url": "https://www.threads.com/@newestpicks/post/Dg0K8I1m2KJ",
+      "status": "published"
+    },
+    {
+      "network": "threads",
+      "slug": "chopper",
+      "id": "18075926375784461",
+      "url": "https://www.threads.com/@newestpicks/post/Dg0K9gdG75d",
+      "status": "published"
+    }
+  ],
+  "batchNetworkResults": [
+    "NETWORK STOPPED instagram HTTP 401; code=190; subcode=463; reason=None",
+    "NETWORK STOPPED facebook HTTP 401; code=190; subcode=463; reason=None",
+    "NETWORK COMPLETE youtube",
+    "NETWORK COMPLETE threads"
   ]
 }
