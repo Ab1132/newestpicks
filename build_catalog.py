@@ -7,7 +7,36 @@ from html import escape
 ROOT = Path(__file__).resolve().parent
 ASIN = re.compile(r'^[A-Z0-9]{10}$')
 IMG = re.compile(r'^(m\.media-amazon\.com|images(?:-na|-eu)?\.ssl-images-amazon\.com|images-amazon\.com)$', re.I)
-CATS = set('home kitchen beauty tools electronics toys fashion pets auto sports other'.split())
+CATS = set('home kitchen beauty tools electronics toys fashion pets auto sports other baby office grocery'.split())
+
+# Match actual product type, preferring early and specific title evidence.
+CATEGORY_RULES = (
+    ('auto', re.compile(r"""\b(?:tire inflator|windshield|dash ?cam|automotive|carplay|jump starter|snow brush|ice scraper|key fob|truck bed|car (?:seat cover|neck pillow|camera|charger|mount|vacuum|mat|cover|organizer|phone holder)|motorcycle helmet|obd2)\b""", re.I)),
+    ('toys', re.compile(r"""\b(?:(?:board|card|family|party|video) games?|playstation|nintendo switch|xbox|lego|playmobil|toys?|dollhouse|doll house|action figures?|fidget|squish(?:y|ies)|montessori|marble run|magnetic tiles|remote control (?:car|truck|plane|drift)|rc (?:cars?|planes?|truck)|puzzles?|building blocks|race tracks?|train set|sensory play|science kit|pokemon|drawing board for kids|writing practice books|paint by number|stuffed animals?|plush toy)\b""", re.I)),
+    ('beauty', re.compile(r"""\b(?:make[ -]?up|cosmetics?|tooth(?:brush|paste)|brush heads|water flosser|teeth whitening|oral care|shampoo|conditioner|skin[ -]?care|face (?:cream|mask|serum|wash|cleanser)|eye (?:patch|mask|cream|serum|brightener|shadow)|eyeshadow|eyelash|lip (?:mask|balm|gloss|stick)|lipstick|mascara|eyeliner|foundation stick|moisturi[sz][a-z]*|retinol|retinal|hyaluronic|peptides|snail mucin|sunscreen|hair (?:dryer|clipper|straightener|brush|growth|oil|mask|curler|extensions)|curling iron|shaver|razor|beard trimmer|grooming kit|shower (?:cap|steamer)|perfume|cologne|deodorant|body wash|body lotion|nail (?:polish|kit|file|drill)|manicure|pedicure|vitamins?|supplements?|gummies|magnesium|probiotic|protein powder|creatine|fish oil|blood pressure|thermometer|heating pad|massager|massage gun|pain relief|scar (?:sheets|tape)|first aid kit|light therapy|gua sha|facial|spa gift|compression socks|medicine lock box|pill organizer|glucose monitor|blood sugar|scale for body weight|beef tallow for skin|body fat)\b""", re.I)),
+    ('baby', re.compile(r"""\b(?:diapers?|diaper bag|baby (?:monitor|carrier|bottle|wipes|crib|bassinet|stroller|walker|swing|bath|food|gate|blanket|breast pump|seat|bouncer|play gym)|breast pump|pacifier|changing pad|nursing pillow|infant car seat|toddler car seat|tummy time mat|stroller|high chair|swaddle)\b""", re.I)),
+    ('pets', re.compile(r"""\b(?:(?:dog|cat|pet|puppy|kitten) (?:food|treats?|bed|carrier|crate|collar|leash|harness|litter|toy|water fountain|fountain|feeding|feeder|bowl|mat|grooming|brush|shampoo|coat|jacket|puffer|allergy|chews?|cage|door|tree|scratcher|desk bed|purifier|calming|pheromones|training|scratch)|cat litter|litter box|pet supplies|feliway|fancy feast|blue buffalo|purina|nutrish|bird feeder|aquarium|for (?:small |medium |large )?(?:dogs|cats))\b""", re.I)),
+    ('kitchen', re.compile(r"""\b(?:kitchen (?:knife|knives|tool|utensil|gadgets?|scale|appliance|timer|organizer|sink)|chef (?:knife|knives|apron)|knife (?:set|block|sharpener)|knives|cookware|pots and pans|frying pans?|skillet|saucepan|stockpot|wok|dutch oven|cutting boards?|chopping boards?|air fryer|espresso machine|coffee (?:maker|machine|grinder|mug|filter)|milk frother|blender|food processor|stand mixer|kitchenaid|toaster|microwave|rice cooker|pressure cooker|slow cooker|waffle maker|ice maker|electric kettle|food warmer|warming mat for food|vegetable chopper|spiralizer|cooking utensils|spatula|wooden spoon|bakeware|baking sheet|oven mitt|dish rack|dishwasher|refrigerator|dinnerware|flatware|silverware|drinkware|water bottle|travel (?:mug|bottle)|tumbler|thermos|(?:wine|whiskey) glasses|food storage|meal prep|lunch box|grill brush|bbq grill|griddle|chopsticks|can opener|bottle opener|ice cube tray|coffee cups|food scale|table runner)\b""", re.I)),
+    ('tools', re.compile(r"""\b(?:pressure washer|power washer|chainsaw|chain saw|cordless drill|drill set|drill bit|impact driver|socket set|wrench|mechanics? tool|tool (?:set|kit|box|bag)|screwdriver|pliers|ratchet straps|tie down straps|soldering|multimeter|workbench|circular saw|jigsaw saw|nail gun|stud finder|laser level|tape measure|saw blades|angle grinder|rotary tool|heat gun|air compressor|shower ?head|faucet|door lock|door knob|hinges|garage door opener|extension cord|surge protector|power strip|electrical outlet|flashlights?|work light|ladder|leaf blower|lawn mower|hedge trimmer)\b""", re.I)),
+    ('electronics', re.compile(r"""\b(?:headphones?|earbuds?|airpods|smartphone|iphone|galaxy s[0-9]+|google pixel|tablet|ipad|macbook|laptop|chromebook|computer|gaming monitor|portable monitor|displayport|hdmi|projector|proyector|bluetooth (?:speaker|headset|earphone)|soundbar|speakers?|smart tv|roku tv|television|digital camera|security camera|trail camera|webcam|video camera|camera glasses|smart glasses|doorbell camera|keyboard|(?:computer|gaming|wireless|vertical) mouse|printer|label maker|scanner|usb[ -]*c|charging cable|wireless charger|power bank|portable charger|power station|ssd|nvme|memory card|sd card|hard drive|router|wi-?fi extender|smartwatch|smart watch|fitness tracker|phone (?:case|stand|holder|screen protector)|screen protector|translation pen|digital wall calendar|digital photo frame|microphone|game console|gaming headset|pc case|graphics card|ram memory|aa batteries|aaa batteries|tv backlight|kindle|page turner)\b""", re.I)),
+    ('sports', re.compile(r"""\b(?:vibration plate|exercise machine|treadmill|exercise bike|stationary bike|dumbbells?|kettlebell|resistance bands|weight bench|yoga mat|pilates|rowing machine|punching bag|boxing gloves|fitness equipment|bike helmet|bicycle helmet|cycling helmet|bicycle|skateboard|camping (?:tent|stool|chair|lantern|gear|sleeping bag)|hiking backpack|sleeping bag|headlamp|hand warmers|fishing rod|fishing reel|golf (?:club|balls|bag|rangefinder)|basketball hoop|soccer ball|pickleball|tennis racket|kayak|snorkel|ski goggles|sports equipment|jump rope)\b""", re.I)),
+    ('fashion', re.compile(r"""\b(?:sneakers?|loafers?|moccasins?|slip[- ]ons?|slippers?|sandals?|oxford shoes|running shoes|water shoes|dress shoes|boots|pajamas?|sleepwear|lounge (?:set|wear)|loungewear|hoodies?|sweatshirts?|sweaters?|sweaterpants|cardigan|pullover|t[- ]?shirts?|shirts?|henley|blouse|leggings|trousers|cargo pants|jeans|shorts|jackets?|peacoat|trench coat|heated vest|puffer vest|winter coat|outfits?|clothing|socks|underwear|bra|swimsuit|bikini|handbags?|purse|crossbody|satchel|tote bag|wallet|sunglasses|eyeglasses|jewelry|jewellery|necklace|earrings|bracelets?|watch band|wristwatch|belt|beanie|scarf|gloves|backpack|luggage|suitcase|wearable blanket|midi dress|maxi dress|floral dress)\b""", re.I)),
+    ('office', re.compile(r"""\b(?:stapler|stationery|daily planner|gratitude journal|notebook|notepads?|office supplies|desk organizer|file folders|whiteboard|dry erase|bullet journal|ballpoint pen|gel pens|pens|highlighters|calendar|wrapping paper|gift bags|greeting cards|money holder cards|ink cartridges|printer paper|bookmarks|craft supplies|sewing kit|yarn|crochet|ribbon)\b""", re.I)),
+    ('grocery', re.compile(r"""\b(?:lemonade|coffee beans|ground coffee|mushroom coffee|tea bags|snack packs?|chocolate candy|protein bars?|beef jerky|olive oil|cereal|granola|instant noodles|sparkling water|energy drink|soda|honey|sauce|seasoning|spices|candy|cookies|pistachio cream)\b""", re.I)),
+    ('home', re.compile(r"""\b(?:vacuum|steam cleaner|spot cleaner|carpet cleaner|garment steamer|clothes steamer|ironing board|cleaning wipes|cleaner wipes|laundry|mop|broom|duster|air purifier|humidifier|dehumidifier|space heater|tower fan|ceiling fan|air conditioner|curtains?|drapes|blinds|comforter|bedding|duvet|bed sheets|pillows?|mattress|blankets?|sofa|couch|recliner|armchair|gaming chair|office chair|desk|bookshelf|bookcase|dresser|nightstand|side table|coffee table|dining table|storage (?:baskets?|bins?|box|rack|shelf|container)|shelving|shoe rack|closet organizer|bath mat|bathroom rugs?|doormat|door mat|area rug|towels?|shower curtain|bathroom (?:tray|organizer|accessories)|toilet|vanity tray|candle|wax warmer|christmas tree|christmas (?:lights|decor|ornaments|stockings|inflatables)|ornaments?|wreath|garland|artificial (?:tree|plant|christmas)|fake tree|faux plants|wind chimes|outdoor lights|strip lights|string lights|led lights|solar lights|flood lights|wall sconces|lamp|light fixture|light bulbs|garden|planter|plant pot|patio furniture|home decor|wall art|picture frame|mirror|trash can|recycling bin|storage organizer|door cover|tree collar|tree skirt|seat cushion|hair bow holder)\b""", re.I)),
+)
+def classify_category(title, previous='other'):
+    title = str(title or '').lower().replace('’', "'").replace('‘', "'")
+    best = (-1, previous if previous in CATS else 'other')
+    for category, pattern in CATEGORY_RULES:
+        match = pattern.search(title)
+        if match:
+            score = 100 - min(match.start(), 180) * .55 + min(len(match.group()), 35) * .6 + (7 if category == previous else 0)
+            if score > best[0]:
+                best = (score, category)
+    return best[1]
+
+
 def parse_date(v):
     try:
         d = datetime.fromisoformat(str(v).replace('Z','+00:00'))
@@ -164,6 +193,9 @@ def main():
     embedded.update({d['asin']:d for d in snapshot['items']})
     capture_items=snapshot['items']
     all_items=list(embedded.values())
+    for d in all_items:
+        d['cat']=classify_category(d['t'],d.get('cat','other'))
+    snapshot['categoryCounts']={cat:sum(d['cat']==cat for d in all_items) for cat in sorted(CATS)}
     # Third-party historical prices remain research, not current retail prices.
     for d in all_items:
         d.pop('reportedPrice',None)
@@ -431,6 +463,42 @@ def main():
     with (dest/'storefront-carousel-v2.css').open('a',encoding='utf-8') as styles:
         styles.write('\n.product[data-product-route]{cursor:pointer}.cardbody .name:hover{color:var(--green)}.detailgrid .photo{cursor:default}.product .photo:focus-visible{outline:3px solid var(--green);outline-offset:-3px}')
     assert 'Product details ›' not in public_html and 'data-product-route' in public_html
+    # Full-catalog filters: historical values are included only outside strict live modes.
+    def patch_filter(old,new):
+        nonlocal public_html
+        assert old in public_html, 'Missing filter patch anchor: '+old[:100]
+        public_html=public_html.replace(old,new,1)
+    patch_filter('"sports":"Sports & Outdoors"}', '"sports":"Sports & Outdoors","baby":"Baby & Kids","office":"Office & Crafts","grocery":"Grocery & Food"}')
+    patch_filter("const discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;", """const discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;
+const browsePrice=(d,now=Date.now())=>{const live=filterPrice(d,now),p=d.historicalPrice;return live!==null?live:p&&Number.isInteger(p.amountCents)&&p.amountCents>0?p.amountCents:null};
+const browseDiscount=(d,now=Date.now())=>discountOf(d,now)||Number(d.historicalPromo?.percent)||0;
+const browseSavings=(d,now=Date.now())=>{const live=filterPrice(d,now),amount=browsePrice(d,now),ref=(live!==null?d.reportedPrice:d.historicalPrice)?.referenceCents;return amount!==null&&Number.isInteger(ref)&&ref>amount?ref-amount:null};""")
+    patch_filter("const amount=filterPrice(d,now),on=active(d,now),code=on&&!!d.promo.code;", "const on=active(d,now),code=on&&!!d.promo.code,strict=f.priced||f.offer==='deals'||f.offer==='coupons',amount=strict?filterPrice(d,now):browsePrice(d,now),discount=strict?discountOf(d,now):browseDiscount(d,now);")
+    patch_filter("(!min||discountOf(d,now)>=min)", "(!min||discount>=min)")
+    patch_filter("(!f.priced||amount!==null)", "(!f.priced||filterPrice(d,now)!==null)")
+    patch_filter("(f.offer!=='history'||!!d.historicalPromo);", "(f.offer!=='history'||!!d.historicalPromo)&&(f.offer!=='reported'||on||!!d.historicalPromo);")
+    patch_filter("const pa=filterPrice(a,now),pb=filterPrice(b,now),sa=savingsOf(a,now),sb=savingsOf(b,now);", "const strict=f.priced||f.offer==='deals'||f.offer==='coupons',priceFor=strict?filterPrice:browsePrice,savingFor=strict?savingsOf:browseSavings,pa=priceFor(a,now),pb=priceFor(b,now),sa=savingFor(a,now),sb=savingFor(b,now);")
+    patch_filter("if(f.sort==='off')return discountOf(b,now)-discountOf(a,now);", "if(f.sort==='off')return (strict?discountOf(b,now)-discountOf(a,now):browseDiscount(b,now)-browseDiscount(a,now));")
+    patch_filter("return ds.sort(cmp);","return f.countOnly?ds:ds.sort(cmp);")
+    patch_filter("path==='/coupons'?'coupons':path==='/'&&p.get('sort')==='off'?'deals':'all'", "path==='/coupons'?'coupons':'all'")
+    patch_filter("const reset=path==='/saved'?'#/saved':'#/all';", """const reset=path==='/saved'?'#/saved':'#/all';
+ const pool=path==='/saved'?products.filter(d=>saved.has(d.asin)):products;
+ const count=(changes)=>filterCatalog(pool,{...f,...changes,countOnly:true}).length;
+ const named=(rows,field)=>rows.map(([v,t])=>[v,t+' ('+(catalogReady?count({[field]:v}):'…')+')']);
+ const catRows=named([['','All categories'],...Object.entries(cats).filter(([k])=>k!=='other'),['other',cats.other]],'cat');""")
+    patch_filter("opts([['','All categories'],...Object.entries(cats)],f.cat)", "opts(catRows,f.cat)")
+    patch_filter("opts([['all','All products'],['deals','Active deals'],['coupons','With active coupon code'],['history','Previously reported deals']],f.offer)", "opts(named([['all','All products'],['reported','Reported deals (incl. past)'],['deals','Active deals only'],['coupons','Active coupon codes'],['history','Previously reported deals']],'offer'),f.offer)")
+    patch_filter("opts([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],f.budget||0)", "opts(named([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],'budget'),f.budget||0)")
+    patch_filter("opts([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],f.min||0)", "opts(named([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],'min'),f.min||0)")
+    patch_filter("Only recently confirmed prices</label>", "Only recently confirmed prices</label><span>Price and discount filters include last reported figures unless active/current only is selected. Unknown prices are excluded from budgets.</span>")
+    patch_filter("let catalogObserver=null,catalogRoute=null,catalogLimit=48,", "let catalogReady=false,catalogFailed=false,catalogObserver=null,catalogRoute=null,catalogLimit=48,")
+    patch_filter("${Math.min(catalogLimit,ds.length)} of ${ds.length} products", "${catalogReady?Math.min(catalogLimit,ds.length)+' of '+ds.length+' products':catalogFailed?'Full catalog unavailable — retrying':'Loading full catalog…'}")
+    patch_filter("grid(ds.slice(0,catalogLimit))", """(ds.length?grid(ds.slice(0,catalogLimit)):!catalogReady?'<p class="empty">'+(catalogFailed?'Full catalog unavailable. Reload to retry.':'Loading the complete product catalog…')+'</p>':'<p class="empty">No products match these combined filters. <a data-filter-nav href="'+(isSaved?'#/saved':'#/all')+'">Clear filters</a> or choose a category with results.</p>')""")
+    patch_filter("captureCount=Number.isInteger(snap.capturedCount)?snap.capturedCount:0;lastSnapshot=snap.generatedAt;render();", "captureCount=Number.isInteger(snap.capturedCount)?snap.capturedCount:0;lastSnapshot=snap.generatedAt;catalogReady=true;catalogFailed=false;render();")
+    patch_filter("}catch(e){updateSyncLabel(lastSnapshot?", "}catch(e){if(!catalogReady){catalogFailed=true;render();setTimeout(syncCatalog,15000);}updateSyncLabel(lastSnapshot?")
+    patch_filter("const card=i.closest('article.product');if(card){card.remove();return;}i.hidden=true;", "i.hidden=true;")
+    assert sum(snapshot['categoryCounts'].values())==len(all_items)
+    assert all(d['cat'] in CATS for d in all_items)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     subprocess.run(['node','-e',"const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');const src=fs.readFileSync(process.argv[1],'utf8');const code=['photo','buy','card'].map(n=>src.split('\\n').find(l=>l.startsWith('const '+n+'='))).join('\\n');const d={asin:'B012345678',t:'Sample product',img:'https://example.com/a.jpg',url:'https://www.amazon.com/dp/B012345678?tag=newestpicks20-20'};const ctx={d,E:String,active:()=>false,heart:()=>'<button>Save</button>',promo:()=>'',price:()=>''};const out=vm.runInNewContext(code+'\\n;({card:card(d),detail:photo(d,true,true),fallback:photo({...d,linkOnly:true})})',ctx);assert(out.card.includes('href=\"#/deal/B012345678\"'));assert(out.card.includes('data-product-route=\"/deal/B012345678\"'));assert.equal((out.card.match(/href=\"https:\\/\\/www\\.amazon\\.com/g)||[]).length,1);assert(out.card.includes('Go to Amazon'));assert(!out.card.includes('Product details'));assert(!out.detail.includes('href='));assert(out.fallback.includes('href=\"#/deal/B012345678\"'));console.log('Product navigation: card, photo, detail image, fallback and exclusive Amazon CTA passed');",str(dest/'index.html')],check=True)
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
