@@ -53,7 +53,21 @@ jobs:
               return {}
           graph='https://graph.facebook.com/v27.0/'
           fb,fp=env('FB_PAGE_ID'),env('FB_PAGE_TOKEN')
+          print('Facebook and Instagram use same credential:', bool(fp and env('IG_ACCESS_TOKEN')==fp))
           if fb and fp:
+              who=req('Token subject',graph+'me?fields=id',fp)
+              print('Token subject is expected Facebook Page:',who.get('id')==fb)
+              # This endpoint may require an app or same-app user token; do not expose input token or raw response.
+              debug=req('Token metadata',graph+'debug_token?'+urllib.parse.urlencode({'input_token':fp}),fp)
+              meta=debug.get('data',{})
+              if meta:
+                  print('Token type:',meta.get('type'))
+                  print('Token valid:',meta.get('is_valid'))
+                  print('Token expires_at:',meta.get('expires_at'))
+                  print('Token data_access_expires_at:',meta.get('data_access_expires_at'))
+                  print('Expected app:',str(meta.get('app_id'))=='3336313293228068')
+                  print('Publishing scopes:',{k:k in meta.get('scopes',[]) for k in ('pages_manage_posts','pages_read_engagement','instagram_basic','instagram_content_publish')})
+              else: print('Token expiry metadata unavailable using Page credential; cannot confirm lifetime.')
               page=req('Facebook page identity',graph+fb+'?fields=id,name,instagram_business_account',fp)
               print('Facebook identity matches:',page.get('id')==fb)
               print('Instagram linked identity matches:',page.get('instagram_business_account',{}).get('id')==env('IG_USER_ID'))
@@ -93,3 +107,5 @@ jobs:
           PY
 
 # Recheck renewed Meta credentials
+
+# Verify updated Page credentials and expiration metadata
