@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-11",
+  "timezone": "America/Sao_Paulo",
+  "dailyCap": 1,
+  "posts": {
+    "facebook": {
+      "status": "published",
+      "id": "1451697621368544_122103442899574818",
+      "url": "https://www.facebook.com/1451697621368544/posts/122103442899574818",
+      "topic": "Compare exact model, final price and return terms"
+    },
+    "threads": {
+      "status": "published",
+      "id": "18424213249152686",
+      "url": "https://www.threads.com/@newestpicks/post/Dg0FYd5IPl2",
+      "topic": "Compare exact model and return policy"
+    },
+    "instagram": {
+      "status": "published",
+      "id": "18238022269322568",
+      "url": "https://www.instagram.com/p/Dg0GgO4CVy-/",
+      "topic": "Three kitchen gadget shopping checks"
+    },
+    "youtube": {
+      "status": "uploaded_public",
+      "id": "p5aoM3yHKhM",
+      "url": "https://www.youtube.com/shorts/p5aoM3yHKhM",
+      "topic": "3 Checks Before Buying a Kitchen Gadget",
+      "processing": "uploaded; final processing not verified"
+    },
+    "pinterest": {
+      "status": "awaiting_approval"
+    }
+  },
+  "workflowRunIds": [
+    48817207741,
+    48817416920,
+    48819231319
+  ]
+}
