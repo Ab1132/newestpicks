@@ -79,6 +79,20 @@ def import_curated():
    d.update(img=img,source=source);PRODUCTS.append(d);byid[(store,id)]=d
 
 
+
+def observed_price(d,amount,reference=None):
+ from datetime import datetime,timezone,timedelta
+ if not isinstance(amount,int) or not 0<amount<=100000000:return
+ d["price"]=amount
+ d["reference"]=reference if isinstance(reference,int) and amount<reference<=100000000 else None
+ d["discount"]=int(100*(d["reference"]-amount)/d["reference"]) if d["reference"] else 0
+ d["date"]=datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y")
+def money_cents(s):
+ s=s.replace("\xa0"," ").strip()
+ m=re.fullmatch(r"(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?",s)
+ if not m:return None
+ return int(m[1].replace(".",""))*100+int(m[2] or 0)
+
 def collect_public_ml_listings():
  """One-time collection of product cards from specific publicly indexed ML storefronts.
  No authentication, API, retries, or attempts to bypass verification pages.
@@ -101,15 +115,25 @@ def collect_public_ml_listings():
  class Cards(HTMLParser):
   def __init__(self,cat):
    super().__init__(convert_charrefs=True)
-   self.cat=cat;self.active=None;self.depth=0;self.rows=[];self.title_depth=0
+   self.cat=cat;self.active=None;self.depth=0;self.rows=[];self.title_depth=0;self.stack=[]
   def handle_starttag(self,tag,attrs):
    a=dict(attrs);classes=set(a.get("class","").split())
    void=tag in {"img","input","meta","br","hr","link","source","wbr","area","base","col","embed","param","track"}
    if self.active is None:
     if tag in ("div","li","article") and classes.intersection({"poly-card","ui-search-layout__item"}):
-     self.active={"links":{},"images":[],"titles":[],"alt":[]};self.depth=1
+     self.active={"links":{},"images":[],"titles":[],"alt":[],"prices":[]};self.depth=1;self.stack=[(tag,classes,None)]
     return
-   if not void:self.depth+=1
+   if not void:
+    self.depth+=1
+    mode=next((x[2] for x in reversed(self.stack) if x[2]),None)
+    if classes.intersection({"poly-price__current","ui-search-price__second-line"}):mode="current"
+    if tag=="s" or classes.intersection({"andes-money-amount--previous","poly-price__original","ui-search-price__original"}):mode="previous"
+    self.stack.append((tag,classes,mode))
+    if "andes-money-amount" in classes and mode:
+     label=a.get("aria-label","")
+     m=re.fullmatch(r"(\d+)\s+reais?(?:\s+(?:com|e)\s+(\d+)\s+centavos?)?",label.strip(),re.I)
+     value=int(m[1])*100+int(m[2] or 0) if m else money_cents(label)
+     self.active["prices"].append({"mode":mode,"depth":self.depth,"amount":value,"fraction":"","cents":""})
    if tag=="a":
     link=product_link(a.get("href",""))
     if link:self.active["links"][link[0]]=link[1]
@@ -123,11 +147,16 @@ def collect_public_ml_listings():
     if a.get("alt"):self.active["alt"].append(a["alt"])
   def handle_data(self,data):
    if self.active and self.title_depth and data.strip():self.active["titles"].append(data.strip())
+   if self.active and self.active["prices"] and self.stack:
+    p=self.active["prices"][-1];classes=self.stack[-1][1]
+    if self.depth>=p["depth"] and "andes-money-amount__fraction" in classes:p["fraction"]+=data.strip()
+    if self.depth>=p["depth"] and "andes-money-amount__cents" in classes:p["cents"]+=data.strip()
   def handle_endtag(self,tag):
    if self.active is None:return
    if tag in {"img","input","meta","br","hr","link","source","wbr","area","base","col","embed","param","track"}:return
    if self.title_depth==self.depth:self.title_depth=0
    self.depth-=1
+   if self.stack:self.stack.pop()
    if self.depth>0:return
    a=self.active;self.active=None;self.title_depth=0
    if len(a["links"])!=1 or not a["images"]:return
@@ -135,7 +164,16 @@ def collect_public_ml_listings():
    title=" ".join(a["titles"]).strip() or (a["alt"][0] if a["alt"] else "")
    if len(title)<8 or len(title)>240:return
    if re.search(r"(?i)\b(?:arma de fogo|muniç|cigarro|vape|whisky|vodka|cerveja|vinho|sildenafil|seringa)\b",title):return
-   self.rows.append(dict(id=id,catalogId=id,t=title,store="ml",cat=self.cat,url=url,affiliate=False,kind="product",img=a["images"][0]))
+   row=dict(id=id,catalogId=id,t=title,store="ml",cat=self.cat,url=url,affiliate=False,kind="product",img=a["images"][0])
+   prices={"current":set(),"previous":set()}
+   for p in a["prices"]:
+    amount=p["amount"]
+    if amount is None and p["fraction"]:
+     amount=money_cents(p["fraction"]+(","+p["cents"] if p["cents"] else ""))
+    if amount:prices[p["mode"]].add(amount)
+   if len(prices["current"])==1:
+    observed_price(row,next(iter(prices["current"])),next(iter(prices["previous"])) if len(prices["previous"])==1 else None)
+   self.rows.append(row)
  def fetch(source):
   cat,url=source
   try:
@@ -149,13 +187,68 @@ def collect_public_ml_listings():
    print("BR public ML listing:",cat,len(parser.rows));return parser.rows
   except Exception as exc:
    print("BR public ML listing error:",cat,type(exc).__name__,getattr(exc,"code",""));return []
- known={d.get("catalogId",d["id"]) for d in PRODUCTS if d["store"]=="ml"}
+ known={d.get("catalogId",d["id"]):d for d in PRODUCTS if d["store"]=="ml"}
  with ThreadPoolExecutor(max_workers=3) as pool:
   for rows in pool.map(fetch,sources):
    for row in rows:
-    if row["id"] in known:continue
-    known.add(row["id"]);PRODUCTS.append(row)
-    print("BR ML public card:",json.dumps(row,ensure_ascii=False,separators=(",",":")))
+    if row["id"] in known:
+     prior=known[row["id"]]
+     if row.get("price"):prior.update({k:row[k] for k in ("price","reference","discount","date")})
+     if not prior.get("img"):prior["img"]=row["img"]
+    else:
+     known[row["id"]]=row;PRODUCTS.append(row)
+    if row.get("price"):print("BR PRICE",row["id"],row["price"],row.get("reference") or 0,row["date"])
+
+
+def collect_amazon_prices():
+ """Read the main offer price from the already identified public product pages.
+ Never accept installment amounts, other sellers' prices or mismatched ASINs."""
+ from urllib.request import Request,urlopen
+ from urllib.parse import urlsplit
+ from html.parser import HTMLParser
+ from concurrent.futures import ThreadPoolExecutor
+ class MainPrice(HTMLParser):
+  def __init__(self):
+   super().__init__(convert_charrefs=True);self.stack=[];self.current=[];self.previous=[];self.canonical="";self.asin=""
+  def handle_starttag(self,tag,attrs):
+   a=dict(attrs);cl=set(a.get("class","").split());id=a.get("id","")
+   if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
+   if tag=="input" and id=="ASIN":self.asin=a.get("value","")
+   if tag in {"img","input","meta","br","hr","link","source","wbr","area","base","col","embed","param","track"}:return
+   main=any(x[1] for x in self.stack) or id in {"corePrice_feature_div","corePriceDisplay_desktop_feature_div","corePrice_desktop","apex_desktop"}
+   mode=next((x[2] for x in reversed(self.stack) if x[2]),None)
+   if main and cl.intersection({"priceToPay","apexPriceToPay"}):mode="current"
+   if main and cl.intersection({"basisPrice","a-text-price"}):mode="previous"
+   self.stack.append((tag,main,mode,"a-offscreen" in cl,""))
+  def handle_data(self,data):
+   if self.stack and self.stack[-1][3]:
+    tag,main,mode,off,buf=self.stack[-1];self.stack[-1]=(tag,main,mode,off,buf+data)
+  def handle_endtag(self,tag):
+   pos=next((i for i in range(len(self.stack)-1,-1,-1) if self.stack[i][0]==tag),None)
+   if pos is None:return
+   for _,main,mode,off,buf in self.stack[pos:]:
+    if main and mode and off and "R$" in buf:
+     amount=money_cents(buf)
+     if amount:(self.current if mode=="current" else self.previous).append(amount)
+   del self.stack[pos:]
+ def fetch(d):
+  id=d["id"];url="https://www.amazon.com.br/dp/"+id
+  try:
+   req=Request(url,headers={"Accept":"text/html","Accept-Language":"pt-BR,pt;q=0.9","User-Agent":"NewestPicks/1.0 (public product reference)"})
+   with urlopen(req,timeout=8) as res:
+    final=urlsplit(res.geturl())
+    if final.hostname not in ("www.amazon.com.br","amazon.com.br") or id not in final.path:return
+    raw=res.read(8000000).decode("utf-8","replace")
+   p=MainPrice();p.feed(raw)
+   if p.canonical and id not in urlsplit(p.canonical).path:return
+   if p.asin and p.asin!=id:return
+   current=set(p.current);previous=set(p.previous)
+   if len(current)==1:
+    observed_price(d,next(iter(current)),next(iter(previous)) if len(previous)==1 else None)
+    print("BR PRICE",id,d["price"],d.get("reference") or 0,d["date"])
+  except Exception as exc:print("BR Amazon price unavailable:",id,type(exc).__name__,getattr(exc,"code",""))
+ with ThreadPoolExecutor(max_workers=4) as pool:
+  list(pool.map(fetch,[d for d in PRODUCTS if d["store"]=="amazon" and d.get("img")]))
 
 def refresh_images():
  """Read public product pages individually; no API or account credentials."""
@@ -259,8 +352,14 @@ def photo(d):
  return f'<div class="photo"><img src="{e(d["img"])}" alt="{e(d["t"])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"{expiry}><span class="missing" hidden>Foto não disponível</span></div>'
 def price(d):
  if d.get("price"):
-  return f'<div class="price-history"><span class="history-label">Preço encontrado em {e(d["date"])}</span><div class="price-line"><strong>{brl(d["price"])}</strong><span class="price-before"><s>{brl(d["reference"])}</s></span></div><small>Listagem consultada · confirme na loja</small></div>'
- return '<div class="price-fallback"><small>Consulte o preço atual na loja.</small></div>'
+  ref=d.get("reference")
+  was=f'<span class="price-before">De <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
+  saving=f'<span class="price-savings">Economia de {brl(ref-d["price"])}</span>' if ref and ref>d["price"] else ""
+  return f'<div class="price-history"><span class="history-label">Último preço encontrado</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div>{saving}<small>{e(d["date"])} · confirme na loja</small></div>'
+ return '<div class="price-fallback"><small>Veja o preço atualizado na loja.</small></div>'
+def promo(d):
+ pct=d.get("discount",0)
+ return f'<div class="history-promo"><strong>{pct}% OFF</strong><span>Oferta registrada · {e(d["date"])}</span></div>' if pct>0 else '<span class="timestamp">Desconto não confirmado</span>'
 def buy(d):
  rel="sponsored nofollow noopener" if d["affiliate"] else "nofollow noopener"
  label=("Buscar produto no "+merchant(d)) if d["kind"]=="listing" else ("Ir para "+merchant(d))
@@ -268,13 +367,14 @@ def buy(d):
 def card(d):
  badge=f'<span class="tag">{"Amazon Brasil" if d["store"]=="amazon" else "Mercado Livre"}</span>'
  route="#/produto/"+d["id"]
- return f'<article class="product" data-id="{e(d["id"])}" data-store="{d["store"]}" data-cat="{e(d["cat"])}"><div class="imagewrap"><a href="{route}" aria-label="{e(d["t"])}">{photo(d)}</a><button class="save" data-save="{e(d["id"])}" type="button" aria-label="Salvar produto" aria-pressed="false">♡</button></div><div class="cardbody">{badge}<a class="name" href="{route}">{e(d["t"])}</a>{price(d)}{buy(d)}</div></article>'
-JS=r"""(function(){const $=id=>document.getElementById(id);let rows=JSON.parse($('br-data').textContent),limit=48;const grid=$('br-grid'),track=$('strip-track'),detail=$('br-detail'),catalog=$('br-catalog');let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'))}catch(e){}let onlySaved=false;const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function refreshSaved(){document.querySelectorAll('[data-save]').forEach(b=>{let on=saved.has(b.dataset.save);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(on));});}function buttons(){ $('strip-prev').disabled=track.scrollLeft<=2;$('strip-next').disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;}function filter(){let q=norm($('q').value.trim()),s=$('store').value,c=$('cat').value,p=Number($('budget').value),sort=$('sort').value;let ds=rows.filter(d=>(!q||norm(d.t+' '+d.cat).includes(q))&&(!s||d.store===s)&&(!c||d.cat===c)&&(!p||(d.price&&d.price<=p*100))&&(!onlySaved||saved.has(d.id)));if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));grid.innerHTML=ds.slice(0,limit).map(d=>d.card).join('');$('count').textContent=Math.min(limit,ds.length)+' de '+ds.length+' produtos';$('load-more').hidden=ds.length<=limit;$('empty').hidden=!!ds.length;refreshSaved();}function route(){let id=location.hash.startsWith('#/produto/')?location.hash.slice(10):null;let d=rows.find(x=>x.id===id);catalog.hidden=!!d;$('brand-hero').hidden=!!d;$('featured-strip').hidden=!!d;detail.hidden=!d;if(d){detail.innerHTML=d.detail;window.scrollTo(0,0);}else{onlySaved=location.hash==='#/salvos';filter();buttons();}}track.innerHTML=rows.slice(0,15).map(d=>d.card).join('');$('load-more').onclick=()=>{limit+=48;filter();};fetch('/br/catalogo.json').then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(ds=>{if(Array.isArray(ds)){rows=ds;route();}}).catch(()=>{});$('strip-prev').onclick=()=>window.npAnimateStrip(-1);$('strip-next').onclick=()=>window.npAnimateStrip(1);track.addEventListener('scroll',buttons,{passive:true});window.addEventListener('resize',buttons);for(const id of ['q','store','cat','budget','sort'])$(id).addEventListener('input',()=>{limit=48;if(!detail.hidden)location.hash='#/';filter();});$('reset').onclick=()=>{limit=48;for(const id of ['q','store','cat','budget','sort'])$(id).value='';onlySaved=false;location.hash='#/';filter();};document.addEventListener('click',ev=>{const b=ev.target.closest('[data-save]');if(b){const id=b.dataset.save;if(saved.has(id))saved.delete(id);else saved.add(id);try{localStorage.setItem('np_saved_br',JSON.stringify([...saved]))}catch(e){}refreshSaved();if(onlySaved)filter();return;}const a=ev.target.closest('a.merchant');if(a){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:a.dataset.affiliate==='true'?'affiliate_click':'merchant_click',market:'BR',merchant:a.dataset.store,destination_url:a.href});return;}if(!ev.target.closest('a,button,input,select,label')){const c=ev.target.closest('article.product');if(c)location.hash='/produto/'+c.dataset.id;}});window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
+ return f'<article class="product" data-id="{e(d["id"])}" data-store="{d["store"]}" data-cat="{e(d["cat"])}"><div class="imagewrap"><a href="{route}" aria-label="{e(d["t"])}">{photo(d)}</a><button class="save" data-save="{e(d["id"])}" type="button" aria-label="Salvar produto" aria-pressed="false">♡</button></div><div class="cardbody">{badge}<a class="name" href="{route}">{e(d["t"])}</a>{promo(d)}{price(d)}{buy(d)}</div></article>'
+JS=r"""(function(){const $=id=>document.getElementById(id);let rows=JSON.parse($('br-data').textContent),limit=48;const grid=$('br-grid'),track=$('strip-track'),detail=$('br-detail'),catalog=$('br-catalog');let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'))}catch(e){}let onlySaved=false;const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function refreshSaved(){document.querySelectorAll('[data-save]').forEach(b=>{let on=saved.has(b.dataset.save);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(on));});}function buttons(){ $('strip-prev').disabled=track.scrollLeft<=2;$('strip-next').disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;}function filter(){let q=norm($('q').value.trim()),s=$('store').value,c=$('cat').value,p=Number($('budget').value),sort=$('sort').value,min=Number($('min').value),priced=$('priced').checked;let ds=rows.filter(d=>(!q||norm(d.t+' '+d.cat).includes(q))&&(!s||d.store===s)&&(!c||d.cat===c)&&(!p||(d.price&&d.price<=p*100))&&(!min||(d.discount||0)>=min)&&(!priced||!!d.price)&&(!onlySaved||saved.has(d.id)));if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));if(sort==='price-high')ds.sort((a,b)=>(b.price||0)-(a.price||0));if(sort==='off')ds.sort((a,b)=>(b.discount||0)-(a.discount||0));if(sort==='savings')ds.sort((a,b)=>((b.reference||b.price||0)-(b.price||0))-((a.reference||a.price||0)-(a.price||0)));if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));grid.innerHTML=ds.slice(0,limit).map(d=>d.card).join('');$('count').textContent=Math.min(limit,ds.length)+' de '+ds.length+' produtos';$('load-more').hidden=ds.length<=limit;$('empty').hidden=!!ds.length;refreshSaved();}function route(){let id=location.hash.startsWith('#/produto/')?location.hash.slice(10):null;let d=rows.find(x=>x.id===id);catalog.hidden=!!d;$('brand-hero').hidden=!!d;$('featured-strip').hidden=!!d;detail.hidden=!d;if(d){detail.innerHTML=d.detail;window.scrollTo(0,0);}else{onlySaved=location.hash==='#/salvos';filter();buttons();}}track.innerHTML=rows.slice(0,15).map(d=>d.card).join('');$('load-more').onclick=()=>{limit+=48;filter();};fetch('/br/catalogo.json').then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(ds=>{if(Array.isArray(ds)){rows=ds;route();}}).catch(()=>{});$('strip-prev').onclick=()=>window.npAnimateStrip(-1);$('strip-next').onclick=()=>window.npAnimateStrip(1);track.addEventListener('scroll',buttons,{passive:true});window.addEventListener('resize',buttons);for(const id of ['q','store','cat','budget','sort','min','priced'])$(id).addEventListener('input',()=>{limit=48;if(!detail.hidden)location.hash='#/';filter();});$('reset').onclick=()=>{limit=48;for(const id of ['q','store','cat','budget','sort','min','priced'])if(id==='priced')$(id).checked=false;else $(id).value='';onlySaved=false;location.hash='#/';filter();};document.addEventListener('click',ev=>{const b=ev.target.closest('[data-save]');if(b){const id=b.dataset.save;if(saved.has(id))saved.delete(id);else saved.add(id);try{localStorage.setItem('np_saved_br',JSON.stringify([...saved]))}catch(e){}refreshSaved();if(onlySaved)filter();return;}const a=ev.target.closest('a.merchant');if(a){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:a.dataset.affiliate==='true'?'affiliate_click':'merchant_click',market:'BR',merchant:a.dataset.store,destination_url:a.href});return;}if(!ev.target.closest('a,button,input,select,label')){const c=ev.target.closest('article.product');if(c)location.hash='/produto/'+c.dataset.id;}});window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
 def details(d):
- return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{price(d)}{buy(d)}</aside></section>'
+ return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{promo(d)}{price(d)}{buy(d)}</aside></section>'
 def generate(dest):
  import_curated()
  collect_public_ml_listings()
+ collect_amazon_prices()
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
@@ -296,12 +396,14 @@ def generate(dest):
  (dest/'market-region.json').write_text('{"market":"us"}',encoding='utf-8')
  (br/'market-region.json').write_text('{"market":"br"}',encoding='utf-8')
  (dest/'market-selector.js').write_text(US_JS,encoding='utf-8')
+ PRODUCTS.sort(key=lambda d:(not bool(d.get('discount')),not bool(d.get('price'))))
+ print('BR price coverage:',sum(bool(d.get('price')) for d in PRODUCTS),'discounts:',sum(bool(d.get('discount')) for d in PRODUCTS))
  cards=''.join(map(card,PRODUCTS[:48]))
  rows=[dict(d,card=card(d),detail=details(d)) for d in PRODUCTS]
  (br/'catalogo.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
  data=json.dumps(rows[:48],ensure_ascii=False).replace('<','\\u003c')
  cats=''.join(f'<option>{e(c)}</option>' for c in sorted({d['cat'] for d in PRODUCTS}))
- page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script></head><body><div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Produtos em destaque</h2><p>Descobertas das duas lojas · confira as condições atuais</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de produtos"></div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog"><header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços encontrados em listagens não garantem o preço atual. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="az">Nome A–Z</option></select></label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
+ page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script></head><body><div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Produtos em destaque</h2><p>Descobertas das duas lojas · confira as condições atuais</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de produtos"></div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog"><header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços e descontos registrados na data indicada; confirme o valor atual na loja. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Desconto mínimo<select id="min"><option value="">Qualquer desconto</option><option value="10">10% ou mais</option><option value="25">25% ou mais</option><option value="50">50% ou mais</option><option value="70">70% ou mais</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="price-high">Maior preço encontrado</option><option value="off">Maior desconto</option><option value="savings">Maior economia</option><option value="az">Nome A–Z</option></select></label></div><div class="filterbottom"><label><input type="checkbox" id="priced"> Apenas produtos com preço encontrado</label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
  (br/'index.html').write_text(page,encoding='utf-8')
  html=html.replace('</head>',alternates()+'<script src="/market-selector.js" defer></script></head>',1)
  link='<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="display:block;text-align:center;padding:5px 12px;background:#e5f6e9;color:#075740;font-size:12px;font-weight:700">🇧🇷 Brasil · Português · Ofertas em R$ →</a>'
