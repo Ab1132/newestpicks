@@ -405,7 +405,7 @@ def price_controls(d):
 def generate(dest):
  import_curated()
  restore_observed_prices()
- collect_public_ml_listings() # Single research batch; blocked pages are skipped without retry.
+ # Public research batch consolidated in catalog_br_curated.json; do not re-request it.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
