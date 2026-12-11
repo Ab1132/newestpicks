@@ -6,8 +6,9 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 
 BASE = "https://www.newestpicks.com"
-NETWORKS = ("facebook", "threads", "pinterest", "instagram", "youtube", "x", "tiktok")
-LIVE = NETWORKS[:4]
+NETWORKS = ("facebook", "threads", "instagram", "youtube", "pinterest")
+ACTIVE_NETWORKS = NETWORKS[:4]
+LIVE = ("facebook", "threads", "instagram")
 UTC = dt.timezone.utc
 
 class NoRedirect(HTTPRedirectHandler):
@@ -40,7 +41,7 @@ def stamp(v):
     except (ValueError,TypeError):
         return None
 
-def eligible(i,now):
+def eligible_pick(i):
     if not isinstance(i,dict) or i.get("enabled") is not True:
         return False
     if not re.fullmatch("[A-Z0-9]{10}",str(i.get("asin",""))):
@@ -49,22 +50,26 @@ def eligible(i,now):
         return False
     if i.get("cat") not in ("home","kitchen","electronics","tools","pets","fashion"):
         return False
+    return True
+
+def eligible(i,now):
+    if not eligible_pick(i): return False
     p=i.get("promo")
     if not isinstance(p,dict): return False
     o,s,e=(stamp(p.get(k)) for k in ("observedAt","reportedStart","hideAfter"))
     return bool(type(p.get("percent")) is int and 0<p["percent"]<100 and o and e and o<=now<min(e,o+dt.timedelta(hours=24)) and (not s or s<=now))
 
-def select(catalog,now,asin=""):
+def select(catalog,now,asin="",allow_picks=False):
     if catalog.get("fullCatalog") is not True or not isinstance(catalog.get("items"),list):
         raise RuntimeError("Unexpected catalog schema")
-    return sorted((i for i in catalog["items"] if eligible(i,now) and (not asin or i["asin"]==asin)),
-                  key=lambda i:(i["promo"]["percent"],i["asin"]),reverse=True)
+    return sorted((i for i in catalog["items"] if (eligible(i,now) or (allow_picks and eligible_pick(i))) and (not asin or i["asin"]==asin)),
+                  key=lambda i:(eligible(i,now),bool(i.get("reportedPrice")),bool(i.get("historicalPrice")),i["asin"]),reverse=True)
 
 def draft(i,network):
     title=" ".join(i["t"].split())[:105]
     url=BASE+"/?"+urlencode({"utm_source":network,"utm_medium":"social","utm_campaign":"daily_picks"})+"#/deal/"+i["asin"]
-    text=f"Shopping find: {title}\nCheck current availability and offer terms via NewestPicks.\nAffiliate site: we may earn from qualifying purchases."
-    return {"platform":network,"asin":i["asin"],"title":title,"text":text,"url":url,"expires":i["promo"]["hideAfter"]}
+    text=f"Shopping find: {title}\nExplore the product details and check the current price on Amazon via NewestPicks.\nAffiliate site: we may earn from qualifying purchases."
+    return {"platform":network,"asin":i["asin"],"title":title,"text":text,"url":url,"expires":(i.get("promo") or {}).get("hideAfter")}
 
 def env(name, numeric=False):
     val=os.environ.get(name,"").strip()
@@ -93,8 +98,6 @@ def publish(p,image,rights):
     u=urlsplit(image)
     if not rights or u.scheme!="https" or u.netloc!="www.newestpicks.com" or u.path!="/social-assets/"+p["asin"]+".jpg" or u.query or u.fragment:
         raise RuntimeError("Use original, rights-cleared JPEG at /social-assets/<ASIN>.jpg and confirm rights.")
-    if n=="pinterest":
-        return returned_id(api("https://api.pinterest.com/v5/pins",env("PINTEREST_ACCESS_TOKEN"),{"board_id":env("PINTEREST_BOARD_ID",True),"title":p["title"][:100],"description":text,"link":link,"media_source":{"source_type":"image_url","url":image}}))
     if n=="instagram":
         # This account uses Instagram API with Facebook Login and a Page access token.
         root="https://graph.facebook.com/v27.0/"
@@ -123,15 +126,15 @@ def main():
     if args.publish and (args.platform not in LIVE or not args.asin or args.catalog or os.getenv("SOCIAL_PUBLISH_ENABLED")!="true"):
         raise RuntimeError("Live publishing disabled or missing explicit platform/ASIN.")
     cat=json.loads(args.catalog.read_text()) if args.catalog else api(BASE+"/catalogo.json")
-    rows=select(cat,dt.datetime.now(UTC),args.asin)
+    rows=select(cat,dt.datetime.now(UTC),args.asin,allow_picks=True)
     if not rows:
-        if args.publish: raise RuntimeError("No current eligible offer.")
+        if args.publish: raise RuntimeError("No eligible product.")
         print("No eligible offers; no posts.")
         return
-    networks=NETWORKS if args.platform=="all" else (args.platform,)
+    networks=ACTIVE_NETWORKS if args.platform=="all" else (args.platform,)
     posts=[draft(i,n) for i in rows[:1 if args.asin else 3] for n in networks]
     if args.publish:
-        if not eligible(rows[0],dt.datetime.now(UTC)): raise RuntimeError("Offer expired.")
+        if not eligible_pick(rows[0]): raise RuntimeError("Product unavailable.")
         print("Provider ID:",publish(posts[0],args.image,args.rights))
     else:
         Path("social-preview.json").write_text(json.dumps(posts,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
