@@ -1,10 +1,13 @@
 name: Social offer previews and approved posts
 on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-preview.yml']
   workflow_dispatch:
     inputs:
       platform:
         type: choice
-        options: [all, facebook, threads, pinterest, instagram, youtube, x, tiktok]
+        options: [all, facebook, threads, instagram, youtube]
         default: all
       asin:
         description: Product ASIN (required for publish)
@@ -37,7 +40,7 @@ jobs:
         run: python3 -m py_compile social/publish.py
       - name: Preview or publish
         env:
-          PLATFORM: ${{ inputs.platform }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
           ASIN: ${{ inputs.asin }}
           IMAGE: ${{ inputs.image }}
           RIGHTS: ${{ inputs.rights }}
@@ -47,8 +50,6 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-          PINTEREST_BOARD_ID: ${{ vars.PINTEREST_BOARD_ID }}
-          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
           IG_USER_ID: ${{ vars.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: |
@@ -56,11 +57,31 @@ jobs:
           if [[ "$RIGHTS" == true ]]; then args+=(--rights); fi
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
           python3 social/publish.py "${args[@]}"
+      - name: Generate original media drafts
+        if: github.event_name == 'push' || inputs.publish == false
+        run: |
+          if [ -f social-preview.json ]; then
+            python3 -m pip install Pillow
+            python3 social/preview_media.py
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          posts=json.loads(Path('social-preview.json').read_text())
+          assert all(p['platform'] in ('facebook','threads','instagram','youtube') for p in posts)
+          for p in posts:
+              assert 'Affiliate site' in p['text'] and 'utm_source='+p['platform'] in p['url']
+              if p['platform']=='instagram': assert Path('social-preview-assets',p['asin']+'.jpg').is_file()
+              if p['platform']=='youtube': assert Path('social-preview-assets',p['asin']+'.mp4').is_file()
+          print('Verified',len(posts),'drafts and expected media files')
+          PY
+          fi
       - name: Save preview
-        if: inputs.publish == false
+        if: github.event_name == 'push' || inputs.publish == false
         uses: actions/upload-artifact@v4
         with:
           name: social-preview
-          path: social-preview.json
+          path: |
+            social-preview.json
+            social-preview-assets/
           if-no-files-found: ignore
           retention-days: 3
