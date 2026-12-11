@@ -91,3 +91,5 @@ jobs:
               print(n,'token configured' if env(n+'_ACCESS_TOKEN') else 'missing token')
           print('No posts, uploads or media containers created.')
           PY
+
+# Recheck renewed Meta credentials
