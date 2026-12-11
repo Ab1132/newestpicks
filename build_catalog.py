@@ -70,6 +70,76 @@ def build(seed,raw,now):
         combined[a]=d; added.append(d)
     offers=[d for d in combined.values() if active(d,now)]
     return {'version':1,'generatedAt':iso(now),'baseCount':len(base),'capturedCount':len(accepted),'newFromCaptures':len(set(accepted)-set(base)),'totalCount':len(combined),'activeOffers':len(offers),'activeCodes':len({d['promo']['code'] for d in offers if d['promo'].get('code')}),'rejectedCount':rejected,'items':added}
+
+def refresh_amazon_offers(items):
+    """Load current US offers from the official Creators API, never commit its responses."""
+    import os, time, urllib.request, urllib.error
+    from decimal import Decimal, InvalidOperation
+    cid=os.getenv('AMAZON_CREATORS_CLIENT_ID','').strip()
+    secret=os.getenv('AMAZON_CREATORS_CLIENT_SECRET','').strip()
+    if not cid or not secret:
+        print('Amazon Creators API credentials not configured.')
+        return {'status':'not_configured','checked':0,'priced':0}
+    host={'3.1':'api.amazon.com','3.2':'api.amazon.co.uk','3.3':'api.amazon.co.jp'}.get(os.getenv('AMAZON_CREATORS_VERSION','3.1'))
+    if not host: return {'status':'unsupported_version','checked':0,'priced':0}
+    def post(url,payload,headers=None):
+        req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json',**(headers or {})},method='POST')
+        with urllib.request.urlopen(req,timeout=15) as response: return json.load(response)
+    def cents(obj):
+        try:
+            if obj.get('currency')!='USD': return None
+            n=Decimal(str(obj.get('amount')))*100
+            return int(n) if n.is_finite() and n==n.to_integral_value() and 0<n<=100000000 else None
+        except (AttributeError,TypeError,ValueError,InvalidOperation): return None
+    try:
+        token=post('https://'+host+'/auth/o2/token',{'grant_type':'client_credentials','client_id':cid,'client_secret':secret,'scope':'creatorsapi::default'})['access_token']
+    except Exception:
+        print('Amazon Creators API authentication failed.')
+        return {'status':'auth_failed','checked':0,'priced':0}
+    ordered=sorted(items,key=lambda d:stamp(d),reverse=True)[:2500]
+    checked_count=priced=0; status='ok'
+    for offset in range(0,len(ordered),10):
+        batch={d['asin']:d for d in ordered[offset:offset+10]}
+        try:
+            res=post('https://creatorsapi.amazon/catalog/v1/getItems',{'itemIds':list(batch),'itemIdType':'ASIN','marketplace':'www.amazon.com','partnerTag':'newestpicks20-20','resources':['offersV2.listings.price','offersV2.listings.availability','offersV2.listings.condition','offersV2.listings.dealDetails','offersV2.listings.isBuyBoxWinner','offersV2.listings.type']},{'Authorization':'Bearer '+token,'x-marketplace':'www.amazon.com'})
+            checked_count+=len(batch)
+            checked=datetime.now(timezone.utc)
+            for row in (res.get('itemsResult') or {}).get('items') or []:
+                if not isinstance(row,dict) or row.get('asin') not in batch: continue
+                d=batch[row['asin']]
+                for listing in (row.get('offersV2') or {}).get('listings') or []:
+                    if listing.get('isBuyBoxWinner') is not True or listing.get('violatesMAP') is not False: continue
+                    if (listing.get('condition') or {}).get('value','').lower()!='new': continue
+                    if (listing.get('availability') or {}).get('type')!='IN_STOCK': continue
+                    if listing.get('type') not in (None,'','LIGHTNINGDEAL'): continue
+                    deal=listing.get('dealDetails') or {}
+                    if deal and deal.get('accessType')!='ALL': continue
+                    end=parse_date(deal.get('endTime')); start=parse_date(deal.get('startTime'))
+                    if (end and end<=checked) or (start and start>checked): continue
+                    p=listing.get('price') or {}
+                    amount=cents(p.get('money') or {})
+                    if not amount: continue
+                    basis=p.get('savingBasis') or {}; ref=cents(basis.get('money') or {})
+                    pct=(p.get('savings') or {}).get('percentage')
+                    expiry=min(checked+timedelta(hours=12),end) if end else checked+timedelta(hours=12)
+                    record={'amountCents':amount,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(expiry),'source':'https://www.amazon.com/dp/'+row['asin'],'code':'','sourceType':'amazon_creators_api'}
+                    d['promo']=None
+                    if ref and ref>amount:
+                        kind=str(basis.get('savingBasisType','')).replace('_','').upper()
+                        record.update(referenceCents=ref,referenceType='amazon_uvp' if kind=='LISTPRICE' else 'source_reference')
+                        if type(pct) is int and 0<pct<100:
+                            d['promo']=dict(percent=pct,headlinePercent=pct,code='',reportedStart=iso(checked),reportedEnd=iso(end) if end else '',hideAfter=iso(expiry),observedAt=iso(checked),terms='Amazon reported savings; price and availability may change.',source=record['source'],status='amazon_creators_api',discountBasis='amazon_api')
+                    d['reportedPrice']=record; priced+=1
+                    break
+            time.sleep(1.1)
+        except urllib.error.HTTPError as ex:
+            print('Amazon Creators API request stopped at HTTP',ex.code)
+            status='partial' if checked_count else 'request_failed'; break
+        except Exception:
+            print('Amazon Creators API request failed.')
+            status='partial' if checked_count else 'request_failed'; break
+    return {'status':status,'checked':checked_count,'priced':priced}
+
 def main():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
     marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
@@ -94,48 +164,19 @@ def main():
     embedded.update({d['asin']:d for d in snapshot['items']})
     capture_items=snapshot['items']
     all_items=list(embedded.values())
-    # Independent price observations: never infer a price from discount percentages.
-    price_file=ROOT/'reported-prices.json'
-    price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
-    supplement=ROOT/'supplemental-prices.json'
-    if supplement.exists():
-        for a,p in json.loads(supplement.read_text(encoding='utf-8')).items():
-            if not isinstance(p,dict): continue
-            old=price_rows.get(a) or {}
-            checked=parse_date(p.get('checkedAt'))
-            previous=parse_date(old.get('checkedAt'))
-            if checked and (not previous or checked>previous):
-                price_rows[a]=p
-    bird=ROOT/'bird-prices.json'
-    if bird.exists():
-        for a,p in json.loads(bird.read_text(encoding='utf-8')).items():
-            if not isinstance(p,dict): continue
-            checked=parse_date(p.get('checkedAt'))
-            old=parse_date((price_rows.get(a) or {}).get('checkedAt'))
-            if checked and (not old or checked>old): price_rows[a]=p
+    # Third-party historical prices remain research, not current retail prices.
     for d in all_items:
-        p=price_rows.get(d['asin'])
-        if not isinstance(p,dict): continue
-        value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
-        source=urlsplit(str(p.get('source','')))
-        if type(value) is not int or not 0<value<=100000000 or not checked or not now-timedelta(hours=24)<checked<=now: continue
-        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co','www.birdxdeal.com') or source.username or source.password: continue
-        if source.netloc=='www.birdxdeal.com' and (source.path!='/p.php' or not re.fullmatch(r'id=\d+',source.query) or (d.get('promo') or {}).get('code')): continue
-        if source.netloc=='trackpin.co' and source.path.rstrip('/')!='/p/'+d['asin']: continue
-        if source.netloc=='trackpin.co' and (d.get('promo') or {}).get('code'): continue
-        if code and (not active(d,now) or code!=(d.get('promo') or {}).get('code')): continue
-        price_end=checked+timedelta(hours=24)
-        if code: price_end=min(price_end,parse_date(d['promo']['hideAfter']))
-        d['reportedPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc=='www.birdxdeal.com' else ''),'code':code}
-        reference=p.get('referenceCents')
-        kind=p.get('referenceType')
-        if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):
-            d['reportedPrice'].update(referenceCents=reference,referenceType=kind)
+        d.pop('reportedPrice',None)
+    snapshot['amazonPriceRefresh']=refresh_amazon_offers(all_items)
+    now=datetime.now(timezone.utc)
+    live=[d for d in all_items if active(d,now)]
+    snapshot['activeOffers']=len(live)
+    snapshot['activeCodes']=len({d['promo']['code'] for d in live if d['promo'].get('code')})
     snapshot['comparisonPriceCount']=sum('referenceCents' in d.get('reportedPrice',{}) for d in all_items)
     snapshot['items']=all_items
     snapshot['reportedPriceCount']=sum('reportedPrice' in d for d in all_items)
     snapshot['fullCatalog']=True
-    initial=sorted(all_items,key=lambda d:(active(d,now),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
+    initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
@@ -216,7 +257,7 @@ def main():
     public_html=public_html.replace('Reveal code</button>','Show coupon code</button>')
     public_html=public_html.replace('Copy code\';return','Copy code\';return')
     # Display one recent reported USD amount, with the source and expiration.
-    public_html=public_html.replace('const card=d=>',"const usd=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});const priceFallback=()=>`<div class=\"price-fallback\"><strong>Check price on Amazon</strong><small>See the latest price using the button below.</small></div>`;const price=d=>{const p=d.reportedPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0||!Number.isFinite(Date.parse(p.hideAfter))||Date.now()>=Date.parse(p.hideAfter)||(p.code&&(!active(d)||d.promo.code!==p.code)))return priceFallback();const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;const label=p.referenceType==='amazon_uvp'?'List price':p.referenceType==='median_90d'||p.referenceType==='median90d'?'90-day median':'Reference price';return `<div class=\"price-report\" data-price-expiry=\"${E(p.hideAfter)}\">${ref?`<div class=\"price-before\">${label}: <s>${usd(p.referenceCents)}</s></div>`:''}<strong>${usd(p.amountCents)}</strong>${p.code?' <span class=\"price-with-code\">with code</span>':''}${ref?`<span class=\"price-savings\">Save ${usd(p.referenceCents-p.amountCents)} vs. reference</span>`:''}<small>Third-party reported · <a href=\"${E(p.source)}\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · ${E(new Date(p.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} ET. Confirm at checkout.</small></div>`};setInterval(()=>document.querySelectorAll('[data-price-expiry]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.priceExpiry))el.outerHTML=priceFallback()}),30000);"+'const card=d=>',1)
+    public_html=public_html.replace('const card=d=>',"const usd=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});const priceFallback=()=>`<div class=\"price-fallback\"><small>See the latest price using the button below.</small></div>`;const price=d=>{const p=d.reportedPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0||!Number.isFinite(Date.parse(p.hideAfter))||Date.now()>=Date.parse(p.hideAfter)||(p.code&&(!active(d)||d.promo.code!==p.code)))return priceFallback();const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;const label=p.referenceType==='amazon_uvp'?'List price':p.referenceType==='median_90d'||p.referenceType==='median90d'?'90-day median':'Reference price';return `<div class=\"price-report\" data-price-expiry=\"${E(p.hideAfter)}\">${ref?`<div class=\"price-before\">${label}: <s>${usd(p.referenceCents)}</s></div>`:''}<strong>${usd(p.amountCents)}</strong>${p.code?' <span class=\"price-with-code\">with code</span>':''}${ref?`<span class=\"price-savings\">Save ${usd(p.referenceCents-p.amountCents)} vs. reference</span>`:''}<small>Amazon price data · <a href=\"${E(p.source)}\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · ${E(new Date(p.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} ET. Price and availability on Amazon at purchase apply.</small></div>`};setInterval(()=>document.querySelectorAll('[data-price-expiry]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.priceExpiry))el.outerHTML=priceFallback()}),30000);"+'const card=d=>',1)
     public_html=public_html.replace('${promo(d)}<a class="detailslink"', '${promo(d)}${price(d)}<a class="detailslink"')
     public_html=public_html.replace('<aside>${promo(d)}','<aside>${promo(d)}${price(d)}')
     public_html=public_html.replace('</style>','.price-report{margin:8px 0}.price-fallback{margin:8px 0;padding:10px 11px;border:1px solid #e2e8e3;border-radius:8px;background:#f7f9f7;line-height:1.4}.price-fallback strong{display:block;font-size:13px;color:#253e32}.price-fallback small{display:block;font-size:11px;color:#626a63;margin-top:3px}.price-report strong{font-size:24px;color:#253e32;letter-spacing:-.025em}.price-before{font-size:12px;color:#626a63}.price-with-code{font-size:11px;color:#626a63}.price-savings{display:block;font-size:12px;color:#245449;font-weight:700}.price-report small{display:block;font-size:11px;color:#626a63;line-height:1.4}.price-report small a{color:inherit;text-decoration:underline}</style>',1)
@@ -240,7 +281,7 @@ def main():
     public_html=public_html.replace('</body>',metrics+'</body>',1)
 
     # Replace the original disconnected filters with a single composable catalog query.
-    public_html=public_html.replace('const card=d=>',"const filterPrice=(d,now=Date.now())=>{const p=d.reportedPrice;return p&&Number.isInteger(p.amountCents)&&p.amountCents>0&&Number.isFinite(Date.parse(p.hideAfter))&&now<Date.parse(p.hideAfter)&&(!p.code||(active(d,now)&&d.promo.code===p.code))?p.amountCents:null};\nconst discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;\nconst savingsOf=(d,now=Date.now())=>{const amount=filterPrice(d,now),ref=d.reportedPrice?.referenceCents;return amount!==null&&Number.isInteger(ref)&&ref>amount?ref-amount:null};\nfunction filterCatalog(items,f,now=Date.now()){\n const q=String(f.q||'').toLowerCase().trim().split(/\\s+/).filter(Boolean);\n const max=Number(f.budget)||0,min=Number(f.min)||0;\n const ds=items.filter(d=>{\n  const amount=filterPrice(d,now),on=active(d,now),code=on&&!!d.promo.code;\n  return (!f.cat||d.cat===f.cat)&&q.every(t=>(d.t+' '+d.asin).toLowerCase().includes(t))&&(!min||discountOf(d,now)>=min)&&(!max||(amount!==null&&amount<=max*100))&&(!f.priced||amount!==null)&&(f.offer!=='deals'||on)&&(f.offer!=='coupons'||code);\n });\n const cmp=(a,b)=>{const pa=filterPrice(a,now),pb=filterPrice(b,now),sa=savingsOf(a,now),sb=savingsOf(b,now);\n  if(f.sort==='price-low'||f.sort==='price-high'){if(pa===null||pb===null)return Number(pa===null)-Number(pb===null);return f.sort==='price-low'?pa-pb:pb-pa;}\n  if(f.sort==='savings'){if(sa===null||sb===null)return Number(sa===null)-Number(sb===null);return sb-sa;}\n  if(f.sort==='off')return discountOf(b,now)-discountOf(a,now);\n  if(f.sort==='end')return (active(a,now)?Date.parse(a.promo.hideAfter):Infinity)-(active(b,now)?Date.parse(b.promo.hideAfter):Infinity)||0;\n  if(f.sort==='az')return a.t.localeCompare(b.t);\n  return Number(active(b,now))-Number(active(a,now))||((Date.parse(b.promo?.observedAt||b.observedAt||b.observedOn)||0)-(Date.parse(a.promo?.observedAt||a.observedAt||a.observedOn)||0))||discountOf(b,now)-discountOf(a,now);\n };\n return ds.sort(cmp);\n}\nconst opts=(values,chosen)=>values.map(([v,t])=>'<option value=\"'+E(v)+'\"'+(String(v)===String(chosen)?' selected':'')+'>'+E(t)+'</option>').join('');\nfunction filterControls(f,path,p){\n const reset=path==='/saved'?'#/saved':'#/all';\n const filters=!!(f.cat||f.offer!=='all'||f.budget||f.min||f.priced||f.q||f.sort!=='new');\n return '<section class=\"filterpanel\" id=\"catalog-filters\" aria-label=\"Filter products\"><div class=\"filtertop\"><div><h2>Find your next deal</h2><p>Combine filters to narrow the catalog.</p></div>'+(filters?'<a class=\"filterreset\" href=\"'+reset+'\" data-filter-nav>Clear all</a>':'')+'</div><div class=\"filterfields\"><label>Category<select id=\"cat\">'+opts([['','All categories'],...Object.entries(cats)],f.cat)+'</select></label><label>Offer type<select id=\"offer\">'+opts([['all','All products'],['deals','Active deals'],['coupons','With coupon code']],f.offer)+'</select></label><label>Price range<select id=\"budget\">'+opts([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],f.budget||0)+'</select></label><label>Discount<select id=\"min\">'+opts([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],f.min||0)+'</select></label><label>Sort by<select id=\"sort\">'+opts([['new','Newest first'],['off','Biggest discount'],['price-low','Price: low to high'],['price-high','Price: high to low'],['savings','Most dollars saved'],['end','Ending soon'],['az','Name A–Z']],f.sort)+'</select></label></div><div class=\"filterbottom\"><label><input id=\"priced\" type=\"checkbox\" '+(f.priced?'checked':'')+'> Only products with a recent reported price</label><span>Budget filters exclude unknown prices.</span></div>'+(f.q?'<p class=\"filtersearch\">Search: <b>'+E(f.q)+'</b> <a data-filter-nav href=\"'+E(link(path,p,{q:null}))+'\">Clear search</a></p>':'')+'</section>';\n}\n"+'const card=d=>',1)
+    public_html=public_html.replace('const card=d=>',"const filterPrice=(d,now=Date.now())=>{const p=d.reportedPrice;return p&&Number.isInteger(p.amountCents)&&p.amountCents>0&&Number.isFinite(Date.parse(p.hideAfter))&&now<Date.parse(p.hideAfter)&&(!p.code||(active(d,now)&&d.promo.code===p.code))?p.amountCents:null};\nconst discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;\nconst savingsOf=(d,now=Date.now())=>{const amount=filterPrice(d,now),ref=d.reportedPrice?.referenceCents;return amount!==null&&Number.isInteger(ref)&&ref>amount?ref-amount:null};\nfunction filterCatalog(items,f,now=Date.now()){\n const q=String(f.q||'').toLowerCase().trim().split(/\\s+/).filter(Boolean);\n const max=Number(f.budget)||0,min=Number(f.min)||0;\n const ds=items.filter(d=>{\n  const amount=filterPrice(d,now),on=active(d,now),code=on&&!!d.promo.code;\n  return (!f.cat||d.cat===f.cat)&&q.every(t=>(d.t+' '+d.asin).toLowerCase().includes(t))&&(!min||discountOf(d,now)>=min)&&(!max||(amount!==null&&amount<=max*100))&&(!f.priced||amount!==null)&&(f.offer!=='deals'||on)&&(f.offer!=='coupons'||code);\n });\n const cmp=(a,b)=>{const pa=filterPrice(a,now),pb=filterPrice(b,now),sa=savingsOf(a,now),sb=savingsOf(b,now);\n  if(f.sort==='price-low'||f.sort==='price-high'){if(pa===null||pb===null)return Number(pa===null)-Number(pb===null);return f.sort==='price-low'?pa-pb:pb-pa;}\n  if(f.sort==='savings'){if(sa===null||sb===null)return Number(sa===null)-Number(sb===null);return sb-sa;}\n  if(f.sort==='off')return discountOf(b,now)-discountOf(a,now);\n  if(f.sort==='end')return (active(a,now)?Date.parse(a.promo.hideAfter):Infinity)-(active(b,now)?Date.parse(b.promo.hideAfter):Infinity)||0;\n  if(f.sort==='az')return a.t.localeCompare(b.t);\n  return Number(active(b,now))-Number(active(a,now))||Number(filterPrice(b,now)!==null)-Number(filterPrice(a,now)!==null)||((Date.parse(b.promo?.observedAt||b.observedAt||b.observedOn)||0)-(Date.parse(a.promo?.observedAt||a.observedAt||a.observedOn)||0))||discountOf(b,now)-discountOf(a,now);\n };\n return ds.sort(cmp);\n}\nconst opts=(values,chosen)=>values.map(([v,t])=>'<option value=\"'+E(v)+'\"'+(String(v)===String(chosen)?' selected':'')+'>'+E(t)+'</option>').join('');\nfunction filterControls(f,path,p){\n const reset=path==='/saved'?'#/saved':'#/all';\n const filters=!!(f.cat||f.offer!=='all'||f.budget||f.min||f.priced||f.q||f.sort!=='new');\n return '<section class=\"filterpanel\" id=\"catalog-filters\" aria-label=\"Filter products\"><div class=\"filtertop\"><div><h2>Find your next deal</h2><p>Combine filters to narrow the catalog.</p></div>'+(filters?'<a class=\"filterreset\" href=\"'+reset+'\" data-filter-nav>Clear all</a>':'')+'</div><div class=\"filterfields\"><label>Category<select id=\"cat\">'+opts([['','All categories'],...Object.entries(cats)],f.cat)+'</select></label><label>Offer type<select id=\"offer\">'+opts([['all','All products'],['deals','Active deals'],['coupons','With coupon code']],f.offer)+'</select></label><label>Price range<select id=\"budget\">'+opts([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],f.budget||0)+'</select></label><label>Discount<select id=\"min\">'+opts([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],f.min||0)+'</select></label><label>Sort by<select id=\"sort\">'+opts([['new','Newest first'],['off','Biggest discount'],['price-low','Price: low to high'],['price-high','Price: high to low'],['savings','Most dollars saved'],['end','Ending soon'],['az','Name A–Z']],f.sort)+'</select></label></div><div class=\"filterbottom\"><label><input id=\"priced\" type=\"checkbox\" '+(f.priced?'checked':'')+'> Only products with a recent reported price</label><span>Budget filters exclude unknown prices.</span></div>'+(f.q?'<p class=\"filtersearch\">Search: <b>'+E(f.q)+'</b> <a data-filter-nav href=\"'+E(link(path,p,{q:null}))+'\">Clear search</a></p>':'')+'</section>';\n}\n"+'const card=d=>',1)
     start=public_html.index("const isSaved=path==='/saved';")
     finish=public_html.index('const pages=Math.max',start)
     public_html=public_html[:start]+"""const isSaved=path==='/saved';const isAll=true;const cat=path.startsWith('/category/')?path.split('/')[2]:(p.get('cat')||'');const q=p.get('q')||'';const min=Number(p.get('min')||0);const sort=p.get('sort')||'new';const offer=p.get('offer')|| (path==='/coupons'?'coupons':'all');const budget=Number(p.get('budget')||0);const priced=p.get('priced')==='1';const filters={cat,q,min,sort,offer,budget,priced};const ds=filterCatalog(isSaved?products.filter(d=>saved.has(d.asin)):products,filters);"""+public_html[finish:]
@@ -267,6 +308,14 @@ def main():
     public_html=public_html.replace("location.hash='/all?q='+encodeURIComponent(e.target.q.value)", """const [route,query='']=(location.hash.slice(1)||'/').split('?');const next=new URLSearchParams(query);if(route.startsWith('/category/'))next.set('cat',route.split('/')[2]);if(route==='/coupons'&&!next.has('offer'))next.set('offer','coupons');const q=e.target.q.value.trim();if(q)next.set('q',q);else next.delete('q');next.delete('page');filterScroll=true;location.hash=(route==='/saved'?'/saved':'/all')+(next.size?'?'+next:'')""",1)
     public_html=public_html.replace("const k=current().map(d=>d.asin+':'+d.promo.percent+':'+d.promo.code).join('|');", """const q=new URLSearchParams(location.hash.split('?')[1]||'');const priceSensitive=q.has('budget')||q.has('priced')||['price-low','price-high','savings'].includes(q.get('sort'));const k=current().map(d=>d.asin+':'+d.promo.percent+':'+d.promo.code).join('|')+(priceSensitive?'|'+products.filter(d=>filterPrice(d)!==null).map(d=>d.asin).join(','):'');""",1)
     assert 'id="catalog-filters"' in public_html and '<div class="chips">${chips}</div>' not in public_html
+    # Make unavailable offers explicit instead of presenting ordinary picks as deals.
+    public_html=public_html.replace("Find the latest Amazon deals.","Amazon deals & product picks.")
+    public_html=public_html.replace("Browse recently reported discounts. Check current prices and eligibility on Amazon.","Explore current reported deals when available, or check prices directly on Amazon.")
+    public_html=public_html.replace("const offer=p.get('offer')|| (path==='/coupons'?'coupons':'all');","const offer=p.get('offer')|| (path==='/coupons'?'coupons':path==='/'&&p.get('sort')==='off'?'deals':'all');")
+    public_html=public_html.replace("offer==='deals'?'Active deals':'Browse products'","offer==='deals'?'Active deals':path==='/'?'Product picks · current offers first':'Browse products'")
+    public_html=public_html.replace('</style>','.price-fallback{padding:0;border:0;background:transparent;margin:3px 0}.price-fallback small{font-size:11px;margin:0;color:var(--muted)}.cardbody .buy{margin-top:6px}.catalog-availability{background:#eef3ed;border:1px solid #dce5dc;border-radius:7px;padding:14px 18px;margin:12px 0;color:var(--ink);font-size:13px}.catalog-availability a{font-weight:700;color:var(--green)}</style>',1)
+    public_html=public_html.replace('+notice+filterControls(filters,path,p)', '''+notice+(!deals.length&&(path==='/'||offer==='deals'||offer==='coupons')?'<div class="catalog-availability"><strong>No recently confirmed deals in our catalog.</strong> <a href="https://www.amazon.com/deals?tag=newestpicks20-20" target="_blank" rel="sponsored nofollow noopener">Browse live Amazon deals (paid link)</a>. Product picks below are not advertised as discounted.</div>':'')+filterControls(filters,path,p)''',1)
+    public_html=public_html.replace('<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a> · <a href="/terms/">Terms of Service</a></p>',1)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
