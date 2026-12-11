@@ -1,0 +1,44 @@
+name: Verify redesigned editorial destinations
+on:
+  push:
+    branches: [test/carousel-browser]
+    paths: ['.github/workflows/editorial-browser-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+      - name: Verify desktop and mobile production routes
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import json, urllib.request, xml.etree.ElementTree as ET
+          base='https://www.newestpicks.com'
+          tree=ET.fromstring(urllib.request.urlopen(base+'/sitemap.xml',timeout=15).read())
+          routes=[n.text for n in tree.findall('{*}url/{*}loc') if any(n.text.startswith(base+'/'+p+'/') and n.text!=base+'/'+p+'/' for p in ('blog','comparisons','reviews'))]
+          assert len(routes)==19,len(routes)
+          with sync_playwright() as p:
+              b=p.chromium.launch(headless=True)
+              for width in (390,1440):
+                  page=b.new_page(viewport={'width':width,'height':900})
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.fulfill(status=200,content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"/>') if r.request.resource_type=='image' else r.abort())
+                  for url in routes:
+                      res=page.goto(url,wait_until='domcontentloaded',timeout=25000)
+                      assert res.status==200,url
+                      page.locator('.ed-hero-art img').evaluate('(e)=>e.decode()')
+                      info=page.evaluate("""()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,hero:!!document.querySelector('.ed-hero'),products:document.querySelectorAll('.ed-product').length,paid:document.querySelectorAll('.ed-product a[rel~="sponsored"]').length,related:document.querySelectorAll('.ed-related .ed-tile').length,headings:document.querySelectorAll('h1').length,topics:document.querySelectorAll('.ed-article section').length,heroImage:document.querySelector('.ed-hero-art img').naturalWidth})""")
+                      assert info['scroll']<=width+2,(url,info)
+                      assert info['hero'] and info['heroImage']>0 and info['related']==3 and info['headings']==1 and info['topics']>=3 and info['paid']==info['products'],(url,info)
+                      print(width,url,info,flush=True)
+                  assert not errors,errors
+                  page.close()
+              b.close()
+          print('PASS: 19 editorial pages at 390px and 1440px; local illustrations loaded, no horizontal overflow; external images mocked.')
+          PY
