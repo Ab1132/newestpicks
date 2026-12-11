@@ -37,49 +37,48 @@ for d in PRODUCTS:
   # Old search-list prices cannot be attributed to these exact catalog IDs.
   d["price"]=d["reference"]=d["date"]=None
 def refresh_images():
- """Use store product APIs; never substitute an unrelated image."""
- import os, urllib.request, urllib.parse
- from datetime import datetime,timezone,timedelta
+ """Read public product pages individually; no API or account credentials."""
+ from html.parser import HTMLParser
+ from urllib.parse import urlsplit
+ import urllib.request
  from concurrent.futures import ThreadPoolExecutor
- def request_json(url,headers=None,data=None):
-  req=urllib.request.Request(url,headers={"Accept":"application/json",**(headers or {})},data=data)
-  with urllib.request.urlopen(req,timeout=10) as res: return json.load(res)
- def valid(url,store):
-  if not isinstance(url,str):return False
-  u=urllib.parse.urlsplit(url)
-  hosts={"amazon":{"m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com"},"ml":{"http2.mlstatic.com","http2.mlstatic.com.br"}} 
-  return u.scheme=="https" and u.hostname in hosts[store] and not u.username and not u.password
- def amazon_images():
-  rows={d["id"]:d for d in PRODUCTS if d["store"]=="amazon"}
-  cid=os.getenv("AMAZON_BR_CREATORS_CLIENT_ID") or os.getenv("AMAZON_CREATORS_CLIENT_ID")
-  sec=os.getenv("AMAZON_BR_CREATORS_CLIENT_SECRET") or os.getenv("AMAZON_CREATORS_CLIENT_SECRET")
-  if not cid or not sec:
-   print("BR Amazon images: Creators API credentials not configured");return
+ class ProductPage(HTMLParser):
+  def __init__(self):
+   super().__init__(convert_charrefs=True);self.main=[];self.og=[];self.canonical="";self.asin=""
+  def handle_starttag(self,tag,attrs):
+   a=dict(attrs)
+   if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
+   if tag=="input" and a.get("id")=="ASIN":self.asin=a.get("value","")
+   if tag=="meta" and a.get("property") in ("og:image","og:image:secure_url"):self.og.append(a.get("content",""))
+   if tag=="img" and a.get("id") in ("landingImage","imgBlkFront"):
+    self.main.extend([a.get("data-old-hires",""),a.get("src","")])
+ def valid(u,store):
+  if not isinstance(u,str):return False
+  p=urlsplit(u)
+  hosts={"amazon":{"m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com"},"ml":{"http2.mlstatic.com","http2.mlstatic.com.br"}}
+  return p.scheme=="https" and p.hostname in hosts[store] and not p.username and not p.password and (p.path.startswith("/images/I/") if store=="amazon" else p.path.startswith("/D_"))
+ def fetch(d):
+  if d["kind"]!="product":
+   print("BR image skipped: unidentified destination",d["id"]);return
+  ident=d["id"] if d["store"]=="amazon" else d.get("catalogId")
+  if not ident:return
+  url=d["url"].split("?")[0]
   try:
-   token=request_json("https://api.amazon.com/auth/o2/token",{"Content-Type":"application/json"},json.dumps({"grant_type":"client_credentials","client_id":cid,"client_secret":sec,"scope":"creatorsapi::default"}).encode())["access_token"]
-   res=request_json("https://creatorsapi.amazon/catalog/v1/getItems",{"Content-Type":"application/json","Authorization":"Bearer "+token,"x-marketplace":"www.amazon.com.br"},json.dumps({"itemIds":list(rows),"itemIdType":"ASIN","marketplace":"www.amazon.com.br","partnerTag":TAG,"resources":["images.primary.large","images.primary.medium"]}).encode())
-   expiry=(datetime.now(timezone.utc)+timedelta(hours=23)).isoformat()
-   for item in (res.get("itemsResult") or {}).get("items",[]):
-    d=rows.get(item.get("asin"))
-    primary=(item.get("images") or {}).get("primary") or {}
-    url=(primary.get("large") or primary.get("medium") or {}).get("url")
-    if d and valid(url,"amazon"):d.update(img=url,imgExpiry=expiry)
-  except Exception as exc: print("BR Amazon image retrieval unavailable:",type(exc).__name__,getattr(exc,"code",""))
- def ml_image(d):
-  if not d.get("catalogId"):return
-  token=os.getenv("MERCADOLIVRE_ACCESS_TOKEN") or os.getenv("MELI_ACCESS_TOKEN")
-  headers={"Authorization":"Bearer "+token} if token else {}
-  try:
-   p=request_json("https://api.mercadolibre.com/products/"+d["catalogId"],headers)
-   if p.get("id")!=d["catalogId"]:return
-   pics=p.get("pictures") or []
-   for pic in pics:
-    url=pic.get("secure_url") or pic.get("url")
-    if valid(url,"ml"):d["img"]=url;return
-  except Exception as exc:print("ML image unavailable:",d["catalogId"],type(exc).__name__,getattr(exc,"code",""))
- with ThreadPoolExecutor(max_workers=6) as pool:
-  jobs=[pool.submit(amazon_images)]+[pool.submit(ml_image,d) for d in PRODUCTS if d.get("catalogId")]
-  for job in jobs:job.result()
+   req=urllib.request.Request(url,headers={"Accept":"text/html","Accept-Language":"pt-BR,pt;q=0.9","User-Agent":"NewestPicks/1.0 (product image reference)"})
+   with urllib.request.urlopen(req,timeout=12) as res:
+    final=res.geturl();raw=res.read(8000000).decode("utf-8","replace")
+   page=ProductPage();page.feed(raw)
+   if ident.lower() not in urlsplit(final).path.lower():return
+   if page.canonical and ident.lower() not in urlsplit(page.canonical).path.lower():return
+   if d["store"]=="amazon" and page.asin and page.asin!=ident:return
+   candidates=page.main+page.og if d["store"]=="amazon" else page.og
+   for pic in candidates:
+    if valid(pic,d["store"]):
+     d["img"]=pic;print("BR image matched:",d["id"],pic);return
+   print("BR image not found:",d["id"])
+  except Exception as exc:
+   print("BR public product page unavailable:",d["id"],type(exc).__name__,getattr(exc,"code",""))
+ with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(fetch,PRODUCTS))
  print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
 
 GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
