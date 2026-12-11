@@ -1,0 +1,63 @@
+name: Daily social test 2026-12-11
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-daily-2026-12-11.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-social-2026-12-11
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: feat/social-official-apis
+      - name: Respect daily cap
+        run: |
+          echo 'Facebook: already published today; post 1451697621368544_122103442899574818'
+          echo 'Threads: already published today; post 18424213249152686'
+          echo 'Pinterest: paused pending approval; TikTok and X excluded.'
+      - name: Generate original media and validate
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow imageio-ffmpeg
+          python3 -m py_compile social/daily_media.py social/daily_publish_media.py
+          python3 social/daily_media.py
+      - name: Host original JPEG in public project
+        id: host
+        continue-on-error: true
+        run: |
+          mkdir -p social-assets
+          cp daily-media/kitchen-checklist.jpg social-assets/2026-12-11-kitchen-checklist.jpg
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          git add social-assets/2026-12-11-kitchen-checklist.jpg
+          git diff --cached --quiet || git commit -m 'Host original kitchen shopping checklist for Instagram'
+          git push origin HEAD:feat/social-official-apis
+          echo "IG_IMAGE_URL=https://raw.githubusercontent.com/Ab1132/newestpicks/$(git rev-parse HEAD)/social-assets/2026-12-11-kitchen-checklist.jpg" >> "$GITHUB_ENV"
+      - name: Publish Instagram original image
+        if: steps.host.outcome == 'success'
+        continue-on-error: true
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 social/daily_publish_media.py instagram
+      - name: Publish YouTube original video
+        continue-on-error: true
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/daily_publish_media.py youtube
+      - name: Save original media
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-original-media
+          path: |
+            daily-media/kitchen-checklist.jpg
+            daily-media/kitchen-shopping-checklist.mp4
+          if-no-files-found: warn
+          retention-days: 3
