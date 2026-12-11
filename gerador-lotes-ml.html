@@ -2,7 +2,7 @@
  const fail=message=>({ok:false,message});
  const isLink=x=>/^https:\/\/meli\.la\/[A-Za-z0-9]+$/.test(x);
  const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
- const rejection=s=>/^(?:este produto nao cumpre com os requisitos do programa|este producto no cumple con los requisitos del programa)[.!]?$/.test(normalized(s));
+ const rejection=s=>/^(?:este produto nao cumpre com os requisitos do programa|este producto no cumple con los requisitos del programa)[.!]?$/.test(normalized(s).replace(/^[\s\u26A0\uFE0E\uFE0F\u200B-\u200F\u202A-\u202E\u2060\uFEFF]+/u,'').trim());
  const active=group.map((_,i)=>i).filter(i=>!excluded.has(i));
  let lines=String(raw||'').split(/\r\n|\n|\r/).map(x=>x.trim()).filter(Boolean);
  if(!lines.length)return active.length?fail('Cole o resultado completo do gerador.'): {ok:true,values:group.map(()=>null),rejected:group.map((_,i)=>i)};
@@ -17,7 +17,7 @@
   if(rejection(value))return {n,id,value:null};
   return null;
  });
- if(parsed.some(x=>!x))return fail('Resultado contém texto não reconhecido. Cole somente as linhas de links e as mensagens de rejeição, sem cabeçalhos.');
+ const unknown=parsed.findIndex(x=>!x);if(unknown>=0)return fail('Linha '+(unknown+1)+' não reconhecida: '+lines[unknown].slice(0,180)+'. Confira se corresponde a um link ou à mensagem de rejeição.');
  const hasIds=parsed.some(x=>x.id!==null);
  const hasNumbers=parsed.some(x=>x.n!==null);
  let positions;
