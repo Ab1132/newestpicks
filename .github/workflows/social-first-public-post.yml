@@ -1,0 +1,88 @@
+name: First authorized social posts
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-first-public-post.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-first-public-post
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish one original introduction per network
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse, urllib.error, re, time
+          from datetime import datetime, timezone
+          BASE='https://www.newestpicks.com'
+          def call(url,token='',payload=None):
+              headers={'Accept':'application/json','User-Agent':'NewestPicks-social/1.0'}
+              if token: headers['Authorization']='Bearer '+token
+              data=urllib.parse.urlencode(payload).encode() if payload is not None else None
+              if data is not None: headers['Content-Type']='application/x-www-form-urlencoded'
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers),timeout=25) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as exc:
+                  try:
+                      err=json.load(exc).get('error',{})
+                      code=err.get('code') if isinstance(err,dict) else None
+                      sub=err.get('error_subcode') if isinstance(err,dict) else None
+                  except Exception: code=sub=None
+                  raise RuntimeError(f'HTTP {exc.code}, provider code {code}, subcode {sub}') from None
+          def id_of(result):
+              value=result.get('id')
+              if not isinstance(value,str) or not re.fullmatch(r'[0-9_]+',value): raise RuntimeError('No valid provider ID')
+              return value
+          def link(network,route):
+              return BASE+route+'?'+urllib.parse.urlencode({'utm_source':network,'utm_medium':'social','utm_campaign':'launch_shopping_guide'})
+          # Verify the landing page before sending any public post.
+          route='/blog/how-to-compare-amazon-deals/'
+          with urllib.request.urlopen(urllib.request.Request(BASE+route,headers={'User-Agent':'Mozilla/5.0'}),timeout=20) as r:
+              assert r.status==200 and 'NewestPicks' in r.read().decode('utf-8')
+          # Original educational copy, not a claim of an active offer.
+          messages={
+              'facebook':"Shopping on Amazon? A bigger discount doesn't always mean a better deal. Compare the exact model, check the final price and read the return terms before buying. NewestPicks is an independent shopping discovery site with product picks and buying guides for US shoppers. Explore our guide below. As an Amazon Associate we earn from qualifying purchases.",
+              'threads':"A quick Amazon shopping tip: compare the exact model, not just the discount percentage. Check the final price and return terms. NewestPicks helps you discover products and shopping guides. As an Amazon Associate we earn from qualifying purchases."
+          }
+          results={}
+          for n in ('facebook','threads'):
+              try:
+                  u=link(n,route)
+                  if n=='facebook':
+                      t=os.environ['FB_PAGE_TOKEN']; page=os.environ['FB_PAGE_ID']
+                      assert t and page.isdigit()
+                      root='https://graph.facebook.com/v27.0/'+page
+                      identity=call(root+'?fields=id,name',t)
+                      assert identity.get('id')==page
+                      result=call(root+'/feed',t,{'message':messages[n],'link':u})
+                      results[n]={'status':'published','id':id_of(result)}
+                  else:
+                      t=os.environ['THREADS_ACCESS_TOKEN']; user=os.environ['THREADS_USER_ID']
+                      assert t and user.isdigit()
+                      root='https://graph.threads.net/v1.0/'
+                      identity=call(root+'me?fields=id,username',t)
+                      assert identity.get('id')==user
+                      c=id_of(call(root+user+'/threads',t,{'media_type':'TEXT','text':messages[n]+'\n'+u}))
+                      print('Threads container created:',c,flush=True)
+                      # Allow the provider a brief processing interval.
+                      time.sleep(3)
+                      result=call(root+user+'/threads_publish',t,{'creation_id':c})
+                      results[n]={'status':'published','id':id_of(result)}
+                  print(n, json.dumps(results[n]),flush=True)
+              except Exception as exc:
+                  results[n]={'status':'unconfirmed','error':str(exc) if isinstance(exc,RuntimeError) else type(exc).__name__}
+                  print(n,json.dumps(results[n]),flush=True)
+          print('Publication result:',json.dumps(results),flush=True)
+          if not any(v['status']=='published' for v in results.values()): raise SystemExit(1)
+          PY
