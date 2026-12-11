@@ -101,7 +101,7 @@ def collect_public_ml_listings():
  from urllib.parse import urlsplit, urljoin
  from html.parser import HTMLParser
  from concurrent.futures import ThreadPoolExecutor
- sources=[["Informática","https://www.mercadolivre.com.br/loja/logitech"],["Eletrônicos","https://www.mercadolivre.com.br/loja/samsung"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/tramontina?category_id=MLB30220&client=recoview-selleritems&item_id=MLB5061637758&official_store_id=4611&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/bosch"],["Ferramentas","https://www.mercadolivre.com.br/loja/cabe-ferramentas"],["Moda","https://www.mercadolivre.com.br/loja/adidas"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB50495&client=recoview-selleritems&item_id=MLB6288090152&official_store_id=2707&recos_listing=true"],["Brinquedos","https://www.mercadolivre.com.br/loja/mattel?category_id=MLB1132&client=recoview-selleritems&item_id=MLB4533263997&official_store_id=5736&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/wap?category_id=MLB189008&client=recoview-selleritems&item_id=MLB2108492489&official_store_id=2629&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB263532&client=recoview-selleritems&item_id=MLB4755476838&official_store_id=2707&recos_listing=true"],["Informática","https://www.mercadolivre.com.br/loja/logitech?category_id=MLB1648&client=recoview-selleritems&item_id=MLB7062417490&official_store_id=4635&recos_listing=true"],["Brinquedos","https://www.mercadolivre.com.br/loja/mattel?category_id=MLB1839&client=recoview-selleritems&item_id=MLB4138879365&official_store_id=5736&recos_listing=true"]]
+ sources=[["Informática","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB1652&client=recoview-selleritems&item_id=MLB4268306121&official_store_id=2707&recos_listing=true"],["Brinquedos","https://www.mercadolivre.com.br/loja/hasbro"],["Beleza","https://www.mercadolivre.com.br/loja/beleza-na-web?category_id=MLB29871&client=recoview-selleritems&item_id=MLB4979245182&official_store_id=15&recos_listing=true"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB73055&client=recoview-selleritems&item_id=MLB5520792316&official_store_id=2707&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/club-do-comprador?category_id=MLB189008&client=recoview-selleritems&item_id=MLB5488064059&official_store_id=299884&recos_listing=true"],["Beleza","https://www.mercadolivre.com.br/loja/beleza-na-web?category_id=MLB8252&client=recoview-selleritems&item_id=MLB1553673394&official_store_id=15&recos_listing=true"],["Informática","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB99889&client=recoview-selleritems&item_id=MLB4026319093&official_store_id=2707&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/ferramentas-gerais?category_id=MLB433459&client=recoview-selleritems&item_id=MLB6222516484&official_store_id=5203&recos_listing=true"],["Papelaria","https://www.mercadolivre.com.br/loja/vicenza-papelaria"],["Papelaria","https://www.mercadolivre.com.br/loja/amor-de-papelaria"],["Papelaria","https://www.mercadolivre.com.br/loja/sw-papelaria?category_id=MLB1368&client=recoview-selleritems&item_id=MLB4284057058&official_store_id=358466&recos_listing=true"],["Pets","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB1071&client=recoview-selleritems&item_id=MLB6143417232&official_store_id=2707&recos_listing=true"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB29907&client=recoview-selleritems&item_id=MLB6182167500&official_store_id=2707&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/club-do-comprador?category_id=MLB49068&client=recoview-selleritems&item_id=MLB5162257251&official_store_id=299884&recos_listing=true"],["Beleza","https://www.mercadolivre.com.br/loja/beleza-na-web?category_id=MLB1246&client=recoview-selleritems&item_id=MLB3652404503&official_store_id=15&recos_listing=true"],["Informática","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB63262&client=recoview-selleritems&item_id=MLB5341488880&official_store_id=2707&recos_listing=true"]]
  allowed={"www.mercadolivre.com.br","produto.mercadolivre.com.br","mercadolivre.com.br"}
  def product_link(url):
   p=urlsplit(url)
@@ -197,7 +197,7 @@ def collect_public_ml_listings():
      if not prior.get("img"):prior["img"]=row["img"]
     else:
      known[row["id"]]=row;PRODUCTS.append(row)
-    if row.get("price"):print("BR PRICE",row["id"],row["price"],row.get("reference") or 0,row["date"])
+     print("BR NEW",json.dumps([row["id"],row["t"],row["cat"],row["url"],row["img"],row.get("price"),row.get("reference"),row.get("date")],ensure_ascii=False,separators=(",",":")))
 
 
 def collect_amazon_prices():
@@ -405,6 +405,7 @@ def price_controls(d):
 def generate(dest):
  import_curated()
  restore_observed_prices()
+ collect_public_ml_listings() # Single research batch; blocked pages are skipped without retry.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
@@ -448,5 +449,7 @@ def generate(dest):
  assert len({d['id'] for d in PRODUCTS})==len(PRODUCTS)
  assert page.count('<h1>')==1 and "storefront-carousel-v2.css" in page and "storefront-motion-v3.js" in page
  subprocess.run(['node','--check',str(br/'market.js')],check=True)
+ subprocess.run(['node','--check','api/br-prices.js'],check=True)
+ subprocess.run(['node','-e',"const a=require('./api/br-prices.js'), assert=require('node:assert/strict');assert.equal(a.parseML({amount:49.9,regular_amount:79.9,currency_id:'BRL'}).price,4990);assert.equal(a.parseML({amount:49.9,currency_id:'USD'}),null);assert.equal(a.parseAmazon({offersV2:{listings:[]}}),null);assert.equal(a.known.get('amazon:B0DGLXRFXB'),'asin');assert.equal(a.known.get('ml:MLB15826088'),'catalog');console.log('BR live price validation fixtures passed')"],check=True)
  print(f"Brazil storefront: {len(PRODUCTS)} mixed catalog records, shared US stylesheet and carousel; JavaScript syntax verified")
 if __name__=='__main__':generate(Path(sys.argv[1]))
