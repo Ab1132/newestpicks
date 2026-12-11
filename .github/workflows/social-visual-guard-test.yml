@@ -1,0 +1,47 @@
+name: Visual post guard tests
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-visual-guard-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Test visual-only publishing without credentials or network calls
+        run: |
+          python3 -m py_compile social/publish.py
+          python3 - <<'PY'
+          import sys
+          from unittest.mock import patch
+          sys.path.insert(0,'social')
+          import publish as p
+          sample={'platform':'threads','text':'Illustrated shopping comparison','url':'https://www.newestpicks.com/'}
+          for network in ('threads','facebook','instagram'):
+              with patch.object(p,'api') as api:
+                  try: p.publish(dict(sample,platform=network),'',False)
+                  except RuntimeError as e: assert 'Visual post required' in str(e)
+                  else: raise AssertionError('Missing media accepted')
+                  api.assert_not_called()
+          print('PASS: all three networks block missing visual media before provider request')
+          with patch.object(p,'check_image'),patch.object(p,'env',return_value='123'),patch.object(p,'api',side_effect=[{'id':'456'},{'status':'FINISHED'},{'id':'789'}]) as api:
+              assert p.publish(sample,'https://example.invalid/image.jpg',True)=='789'
+              first=api.call_args_list[0].args[2]
+              assert first['media_type']=='IMAGE' and first['image_url']
+              assert 'fields=status' in api.call_args_list[1].args[0]
+              assert api.call_args_list[2].args[0].endswith('/threads_publish')
+          print('PASS: Threads requires IMAGE and FINISHED status before publish')
+          with patch.object(p,'check_image'),patch.object(p,'env',return_value='123'),patch.object(p,'api',return_value={'id':'456','post_id':'123_456'}) as api:
+              assert p.publish(dict(sample,platform='facebook'),'https://example.invalid/image.jpg',True)=='123_456'
+              assert api.call_args.args[0].endswith('/photos')
+          print('PASS: Facebook uses photo publishing')
+          with patch.object(p,'check_image'),patch.object(p,'env',return_value='123'),patch.object(p,'api',side_effect=[{'id':'456'},{'status_code':'FINISHED'},{'id':'789'}]) as api:
+              assert p.publish(dict(sample,platform='instagram'),'https://example.invalid/image.jpg',True)=='789'
+              assert api.call_args_list[0].args[2]['image_url']
+          print('PASS: Instagram uses image publishing')
+          PY
