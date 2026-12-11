@@ -74,7 +74,9 @@ def import_curated():
    if isinstance(link,str) and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link):
     d.update(url=link,affiliate=True)
   prior=byid.get((store,id))
-  if prior:prior.update(img=img)
+  if prior:
+   prior.update(img=img)
+   if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
   else:
    d.update(img=img,source=source);PRODUCTS.append(d);byid[(store,id)]=d
 
@@ -421,6 +423,8 @@ def generate(dest):
  print('BR publishable products:',len(PRODUCTS),'Amazon:',sum(d['store']=='amazon' for d in PRODUCTS),'ML:',sum(d['store']=='ml' for d in PRODUCTS))
  home=dest/'index.html';html=home.read_text(encoding='utf-8')
  br=dest/'br';br.mkdir(exist_ok=True)
+ helper=Path(__file__).resolve().parent/'gerador-lotes-ml.html'
+ if helper.is_file():(br/'gerador-lotes-ml.html').write_bytes(helper.read_bytes())
  for offset in range(0,len(NEW_RESEARCH),25):
   items=NEW_RESEARCH[offset:offset+25]
   (br/f'batch-research-{offset//25}.json').write_text(json.dumps(items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
