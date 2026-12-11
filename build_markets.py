@@ -406,6 +406,52 @@ def live_key(d):
 def price_controls(d):
  return f'<div class="br-price-slot" data-live-id="{e(live_key(d))}" data-live-store="{e(d["store"])}">{promo(d)}{price(d)}</div><button type="button" class="chip br-refresh" data-refresh-id="{e(live_key(d))}" data-refresh-store="{e(d["store"])}" hidden>Atualizar preço</button>'
 
+def apply_affiliate_results():
+ path=Path(__file__).resolve().parent/"catalog_br_affiliate_results.json"
+ records=json.loads(path.read_text(encoding="utf-8"))
+ original_file=Path(__file__).resolve().parent/"mercado-livre-links-originais.txt"
+ originals={}
+ for u in original_file.read_text(encoding="utf-8").splitlines():
+  if not u.strip():continue
+  ident=re.findall(r"MLB-?\d+",u)[-1].replace("-","")
+  assert ident not in originals
+  originals[ident]=u
+ results={}
+ links=set()
+ for x in records:
+  ident=x["id"]
+  assert ident not in results and x["original"]==originals[ident]
+  status=x["status"]
+  assert status in ("generated","ineligible")
+  if status=="generated":
+   link=x["affiliateUrl"]
+   assert re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link) and link not in links
+   links.add(link)
+  else:
+   assert not x.get("affiliateUrl")
+  results[ident]=x
+ assert set(results)==set(originals)
+ catalog_ids={d.get("catalogId",d["id"]) for d in PRODUCTS if d["store"]=="ml"}
+ assert catalog_ids==set(results), "Affiliate export does not match published Mercado Livre products"
+ kept=[]
+ rejected=0
+ for d in PRODUCTS:
+  if d["store"]!="ml":
+   kept.append(d)
+   continue
+  ident=d.get("catalogId",d["id"])
+  x=results[ident]
+  if x["status"]=="ineligible":
+   rejected+=1
+   continue
+  # Preserve the original product destination as metadata; all commercial CTAs use the generated link.
+  d.update(source=x["original"],url=x["affiliateUrl"],affiliate=True)
+  kept.append(d)
+ PRODUCTS[:]=kept
+ assert sum(d["store"]=="ml" for d in PRODUCTS)==len(links)
+ assert all(d.get("affiliate") and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",d["url"]) for d in PRODUCTS if d["store"]=="ml")
+ print(f"BR affiliate import: {len(links)} unique links applied; {rejected} rejected products excluded")
+
 def generate(dest):
  import_curated()
  restore_observed_prices()
@@ -414,6 +460,7 @@ def generate(dest):
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
  PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product']
+ apply_affiliate_results()
  assert len(PRODUCTS)>=1500, 'Brazil catalog must retain at least 1500 verified product-image records'
  assert all(d.get('img') for d in PRODUCTS)
  assert len({(d['store'],d.get('catalogId',d['id'])) for d in PRODUCTS})==len(PRODUCTS)
