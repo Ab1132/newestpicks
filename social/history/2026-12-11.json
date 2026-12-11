@@ -35,7 +35,8 @@
   "workflowRunIds": [
     48817207741,
     48817416920,
-    48819231319
+    48819231319,
+    48844144685
   ],
   "additionalPosts": [
     {
@@ -93,6 +94,70 @@
       "id": "18075926375784461",
       "url": "https://www.threads.com/@newestpicks/post/Dg0K9gdG75d",
       "status": "published"
+    },
+    {
+      "network": "facebook",
+      "slug": "headphones",
+      "id": "1451697621368544_122103545667574818",
+      "url": "https://www.facebook.com/1451697621368544/posts/122103545667574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "headphones",
+      "id": "17942115975126426",
+      "url": "https://www.instagram.com/p/Dg0Vt6ODNbF/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "bottles",
+      "id": "1451697621368544_122103545841574818",
+      "url": "https://www.facebook.com/1451697621368544/posts/122103545841574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "coffee",
+      "id": "1451697621368544_122103546009574818",
+      "url": "https://www.facebook.com/1451697621368544/posts/122103546009574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "bottles",
+      "id": "18140047894825987",
+      "url": "https://www.instagram.com/p/Dg0VvSRDL1B/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "chopper",
+      "id": "1451697621368544_122103546147574818",
+      "url": "https://www.facebook.com/1451697621368544/posts/122103546147574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "coffee",
+      "id": "18003474408012071",
+      "url": "https://www.instagram.com/p/Dg0VwrnDCO7/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "chopper",
+      "id": "17904253137391571",
+      "url": "https://www.instagram.com/p/Dg0VyCVDNJF/",
+      "status": "published",
+      "mediaType": "IMAGE"
     }
   ],
   "batchNetworkResults": [
@@ -100,5 +165,11 @@
     "NETWORK STOPPED facebook HTTP 401; code=190; subcode=463; reason=None",
     "NETWORK COMPLETE youtube",
     "NETWORK COMPLETE threads"
-  ]
+  ],
+  "metaRecovery": {
+    "runId": 48844144685,
+    "result": "8 confirmed image publications",
+    "facebook": 4,
+    "instagram": 4
+  }
 }
