@@ -4518,5 +4518,885 @@
     "price": 11544,
     "reference": null,
     "date": "11/12/2026"
+  },
+  "MLB24511520": {
+    "price": 19990,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5112332858": {
+    "price": 3143072,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB17450009": {
+    "price": 81290,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB24767605": {
+    "price": 5390,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB53769483": {
+    "price": 88690,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB49706917": {
+    "price": 43990,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB28397335": {
+    "price": 99490,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB36133365": {
+    "price": 5490,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB44865726": {
+    "price": 24690,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB34116109": {
+    "price": 10890,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB29586807": {
+    "price": 399200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB19750516": {
+    "price": 128600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB23974519": {
+    "price": 53190,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB59394068": {
+    "price": 2490,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB72182574": {
+    "price": 24999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB62786425": {
+    "price": 8999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB72889501": {
+    "price": 3999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB60711761": {
+    "price": 27999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB75225298": {
+    "price": 30359,
+    "reference": 32999,
+    "date": "11/12/2026"
+  },
+  "MLB75224809": {
+    "price": 16999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB44895109": {
+    "price": 22999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB73122182": {
+    "price": 12999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB62786454": {
+    "price": 27999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB66536591": {
+    "price": 6999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB80139594": {
+    "price": 219900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB57385293": {
+    "price": 234700,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB43554858": {
+    "price": 234400,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB43552375": {
+    "price": 258800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4006250429": {
+    "price": 5999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5687143196": {
+    "price": 5999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB3423344383": {
+    "price": 7999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB75225118": {
+    "price": 19999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB44895505": {
+    "price": 25499,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB73829417": {
+    "price": 29999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB62786284": {
+    "price": 8999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB72189682": {
+    "price": 24999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB81599102": {
+    "price": 1699,
+    "reference": 1888,
+    "date": "11/12/2026"
+  },
+  "MLB79256305": {
+    "price": 1110,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB53248130": {
+    "price": 946,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB32625279": {
+    "price": 6999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB36476927": {
+    "price": 70999,
+    "reference": 78888,
+    "date": "11/12/2026"
+  },
+  "MLB47070699": {
+    "price": 30999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB22649400": {
+    "price": 42221,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB15248175": {
+    "price": 11764,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB61082491": {
+    "price": 26999,
+    "reference": 29999,
+    "date": "11/12/2026"
+  },
+  "MLB32947978": {
+    "price": 68234,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB67915520": {
+    "price": 26999,
+    "reference": 29999,
+    "date": "11/12/2026"
+  },
+  "MLB39766120": {
+    "price": 121700,
+    "reference": 135200,
+    "date": "11/12/2026"
+  },
+  "MLB2084438742": {
+    "price": 122100,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB67925970": {
+    "price": 62489,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB54218564": {
+    "price": 96469,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB27701019": {
+    "price": 28635,
+    "reference": 31817,
+    "date": "11/12/2026"
+  },
+  "MLB41229862": {
+    "price": 54999,
+    "reference": 61110,
+    "date": "11/12/2026"
+  },
+  "MLB18605864": {
+    "price": 397700,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB80187690": {
+    "price": 71999,
+    "reference": 79999,
+    "date": "11/12/2026"
+  },
+  "MLB24526678": {
+    "price": 32150,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB24456876": {
+    "price": 43332,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB34229008": {
+    "price": 152800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB64253730": {
+    "price": 31999,
+    "reference": 35554,
+    "date": "11/12/2026"
+  },
+  "MLB38075103": {
+    "price": 35999,
+    "reference": 39999,
+    "date": "11/12/2026"
+  },
+  "MLB54816947": {
+    "price": 60299,
+    "reference": 66999,
+    "date": "11/12/2026"
+  },
+  "MLB49653023": {
+    "price": 50946,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB58623212": {
+    "price": 189900,
+    "reference": 199900,
+    "date": "11/12/2026"
+  },
+  "MLB51884839": {
+    "price": 673600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB16211422": {
+    "price": 11764,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB26693625": {
+    "price": 322200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB79374958": {
+    "price": 47699,
+    "reference": 52999,
+    "date": "11/12/2026"
+  },
+  "MLB16033356": {
+    "price": 30681,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB46056908": {
+    "price": 347300,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB63552752": {
+    "price": 855500,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB63327791": {
+    "price": 78460,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB51438483": {
+    "price": 266600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB20639418": {
+    "price": 239400,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB77855489": {
+    "price": 1239400,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB38650483": {
+    "price": 149900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB45759318": {
+    "price": 136800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB19465107": {
+    "price": 199900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB55213759": {
+    "price": 1141100,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB45711162": {
+    "price": 588200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB61988909": {
+    "price": 82104,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB19971612": {
+    "price": 473600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB53014256": {
+    "price": 255500,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB78705953": {
+    "price": 205500,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB82279815": {
+    "price": 85226,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB46518046": {
+    "price": 299900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB41792628": {
+    "price": 62390,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB23915996": {
+    "price": 28090,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB46509124": {
+    "price": 39290,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB47627809": {
+    "price": 77890,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB60239158": {
+    "price": 7299,
+    "reference": 11890,
+    "date": "11/12/2026"
+  },
+  "MLB5792483094": {
+    "price": 38253,
+    "reference": 49043,
+    "date": "11/12/2026"
+  },
+  "MLB3710104321": {
+    "price": 36264,
+    "reference": 38399,
+    "date": "11/12/2026"
+  },
+  "MLB5389850262": {
+    "price": 32322,
+    "reference": 38479,
+    "date": "11/12/2026"
+  },
+  "MLB5406562224": {
+    "price": 48312,
+    "reference": 54900,
+    "date": "11/12/2026"
+  },
+  "MLB3692087069": {
+    "price": 30001,
+    "reference": 31580,
+    "date": "11/12/2026"
+  },
+  "MLB6007180246": {
+    "price": 37259,
+    "reference": 41399,
+    "date": "11/12/2026"
+  },
+  "MLB3852571285": {
+    "price": 39999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5148980838": {
+    "price": 3995700,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5774501356": {
+    "price": 43999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB3974741309": {
+    "price": 54999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4660425062": {
+    "price": 50879,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5724834346": {
+    "price": 60192,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4085473915": {
+    "price": 50879,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5370263032": {
+    "price": 50879,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5388121518": {
+    "price": 50879,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5391624390": {
+    "price": 42999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4154630671": {
+    "price": 42999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4084527653": {
+    "price": 55999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5068957080": {
+    "price": 39999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5830370832": {
+    "price": 38384,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5724366290": {
+    "price": 49999,
+    "reference": 52631,
+    "date": "11/12/2026"
+  },
+  "MLB5466659842": {
+    "price": 49999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB3887880109": {
+    "price": 49999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB3171612864": {
+    "price": 47999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4159265533": {
+    "price": 28499,
+    "reference": 29999,
+    "date": "11/12/2026"
+  },
+  "MLB3907213186": {
+    "price": 2043402,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB23420190": {
+    "price": 2874899,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB25151590": {
+    "price": 2213799,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB62092574": {
+    "price": 1323300,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB69330040": {
+    "price": 17999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB5115261816": {
+    "price": 2514299,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4298279273": {
+    "price": 27999,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB4298377951": {
+    "price": 2093599,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB36507711": {
+    "price": 433200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB77106360": {
+    "price": 372600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB68228644": {
+    "price": 244600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB67610941": {
+    "price": 289900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB50256671": {
+    "price": 40975,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB28239939": {
+    "price": 35560,
+    "reference": 41835,
+    "date": "11/12/2026"
+  },
+  "MLB64644921": {
+    "price": 51835,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB15578948": {
+    "price": 16035,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB8971159": {
+    "price": 22985,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB74495746": {
+    "price": 456100,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB18493163": {
+    "price": 20605,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB10409740": {
+    "price": 70485,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB61703363": {
+    "price": 249900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB23760341": {
+    "price": 45000,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB79122903": {
+    "price": 132200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB79769145": {
+    "price": 172200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB70099863": {
+    "price": 272200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB22954936": {
+    "price": 61485,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB39327289": {
+    "price": 342600,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB68036959": {
+    "price": 234800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB27237302": {
+    "price": 238000,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB48600243": {
+    "price": 266700,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB27947145": {
+    "price": 72835,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB20751628": {
+    "price": 311800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB46230872": {
+    "price": 192200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB65638528": {
+    "price": 11999,
+    "reference": 22990,
+    "date": "11/12/2026"
+  },
+  "MLB55733695": {
+    "price": 244800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB38714294": {
+    "price": 15645,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB65066499": {
+    "price": 212200,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB65319818": {
+    "price": 132100,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB13471360": {
+    "price": 17667,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB65503984": {
+    "price": 911000,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB51533757": {
+    "price": 222100,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB50107414": {
+    "price": 380900,
+    "reference": 405200,
+    "date": "11/12/2026"
+  },
+  "MLB55762063": {
+    "price": 119800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB65041643": {
+    "price": 119800,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB63996396": {
+    "price": 286500,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB34506161": {
+    "price": 58778,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB54984333": {
+    "price": 149900,
+    "reference": null,
+    "date": "11/12/2026"
+  },
+  "MLB63154874": {
+    "price": 10899,
+    "reference": 18390,
+    "date": "11/12/2026"
+  },
+  "MLB79871028": {
+    "price": 15999,
+    "reference": 22190,
+    "date": "11/12/2026"
+  },
+  "MLB80056632": {
+    "price": 15499,
+    "reference": 25090,
+    "date": "11/12/2026"
+  },
+  "MLB79728977": {
+    "price": 12329,
+    "reference": 22190,
+    "date": "11/12/2026"
+  },
+  "MLB79641073": {
+    "price": 14724,
+    "reference": 25090,
+    "date": "11/12/2026"
+  },
+  "MLB21858704": {
+    "price": 35213,
+    "reference": 50790,
+    "date": "11/12/2026"
+  },
+  "MLB21526505": {
+    "price": 10799,
+    "reference": 13990,
+    "date": "11/12/2026"
+  },
+  "MLB65119885": {
+    "price": 38002,
+    "reference": 57390,
+    "date": "11/12/2026"
+  },
+  "MLB62427195": {
+    "price": 26029,
+    "reference": 27990,
+    "date": "11/12/2026"
+  },
+  "MLB64989687": {
+    "price": 26991,
+    "reference": 29990,
+    "date": "11/12/2026"
+  },
+  "MLB22364314": {
+    "price": 10499,
+    "reference": 13990,
+    "date": "11/12/2026"
+  },
+  "MLB63035331": {
+    "price": 7149,
+    "reference": 14990,
+    "date": "11/12/2026"
+  },
+  "MLB65219352": {
+    "price": 11691,
+    "reference": 12990,
+    "date": "11/12/2026"
+  },
+  "MLB43534402": {
+    "price": 7585,
+    "reference": 18490,
+    "date": "11/12/2026"
   }
 }
