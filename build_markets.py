@@ -37,7 +37,7 @@ for d in PRODUCTS:
   # Old search-list prices cannot be attributed to these exact catalog IDs.
   d["price"]=d["reference"]=d["date"]=None
 # Images matched directly to their exact product pages in the previous build.
-MANUAL_IMAGES={"B0DGLXRFXB":"https://m.media-amazon.com/images/I/41WMBnjyitL._AC_SL1000_.jpg","B0BPP8DRKL":"https://m.media-amazon.com/images/I/51adYWoglYL._AC_SL1500_.jpg","B0F99ZZV44":"https://m.media-amazon.com/images/I/514ZR1J3CPL._AC_SL1000_.jpg","B0FNV6GP6K":"https://m.media-amazon.com/images/I/615c1OkxYwL._AC_SL1500_.jpg","B0H4HKXMFH":"https://m.media-amazon.com/images/I/61tiDiU0uQL._AC_SL1000_.jpg","B0HDYHWNGM":"https://m.media-amazon.com/images/I/31Nf3ydWo5L._AC_SY300_SX300_QL70_ML2_.jpg"}
+MANUAL_IMAGES={"B0DGLXRFXB":"https://m.media-amazon.com/images/I/41WMBnjyitL._AC_SL1000_.jpg","B0BPP8DRKL":"https://m.media-amazon.com/images/I/51adYWoglYL._AC_SL1500_.jpg","B0F99ZZV44":"https://m.media-amazon.com/images/I/514ZR1J3CPL._AC_SL1000_.jpg","B0FNV6GP6K":"https://m.media-amazon.com/images/I/615c1OkxYwL._AC_SL1500_.jpg","B0H4HKXMFH":"https://m.media-amazon.com/images/I/61tiDiU0uQL._AC_SL1000_.jpg","B0HDYHWNGM":"https://m.media-amazon.com/images/I/31Nf3ydWo5L._AC_SY300_SX300_QL70_ML2_.jpg","ml-mondial":"https://http2.mlstatic.com/D_Q_NP_2X_775407-MLA99776749612_122025-AB.webp","ml-jbl":"https://http2.mlstatic.com/D_Q_NP_2X_862111-MLA107458957457_022026-AB.webp","B0GY8QSDYS":"https://m.media-amazon.com/images/I/51Z14xzHX5L._AC_UL600_SR600,400_.jpg"}
 for d in PRODUCTS:
  if d["id"] in MANUAL_IMAGES:d["img"]=MANUAL_IMAGES[d["id"]]
 def refresh_images():
@@ -101,7 +101,9 @@ def refresh_images():
  # URLs from the exact product's metadata. Never use another site's hosted photo.
  references={
   "B0GY8QSDYS":"https://promos.mrhuboficial.com.br/oferta/dapon-h02d-fone-de-ouvido-bluetooth-headphone-sem-fio-over-ear-com-microfone-ate-22-horas-de-bat",
-  "ml-mouse":"https://procurali.com.br/ofertas/mouse-sem-fio-recarregavel-bluetooth-wireless-optico-ergonomico-sem-fio-mlb56669422/",
+  "ml-mouse":"https://farejapreco.com.br/p/mercadolivre-MLB56669422/mouse-sem-fio-recarregavel-bluetooth-wireless-optico-ergonomico-sem-fio-led-rgb-",
+  "ml-dual":"https://redeachados.com.br/achado/mouse-sem-fio-2-4ghz-dual-com-bluetooth-conector-usb-recarregavel-para-pc-notebo/",
+  "ml-m170":"https://despencando.com.br/oferta/mouse-sem-fio-logitech-m170-cores-usb-pilha-inclusa-cor-azul-3889",
   "ml-mondial":"https://descontinho.app/ml/fritadeira-sem-oleo-air-fryer-4l-mondial-1500w-afn-40-bft-mlb22530387",
   "ml-jbl":"https://descontinho.app/ml/fone-de-ouvido-jbl-tune-780nc-bluetooth-anc-76h-pure-bass-mlb65839916",
  }
