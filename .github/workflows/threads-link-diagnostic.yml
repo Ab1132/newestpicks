@@ -1,0 +1,69 @@
+name: Threads first-post recovery
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/threads-link-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check previous container and publish only if confirmed absent
+        env:
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.parse,urllib.error,time,re
+          token=os.environ['THREADS_ACCESS_TOKEN']; uid=os.environ['THREADS_USER_ID']
+          root='https://graph.threads.net/v1.0/'
+          assert token and uid.isdigit()
+          def req(path,form=None):
+              headers={'Authorization':'Bearer '+token,'Accept':'application/json'}
+              if form is not None: headers['Content-Type']='application/x-www-form-urlencoded'
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(root+path,headers=headers,data=urllib.parse.urlencode(form).encode() if form is not None else None),timeout=20) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      err=json.load(e).get('error',{})
+                      print('HTTP',e.code,'code',err.get('code'),'subcode',err.get('error_subcode'),flush=True)
+                  except Exception: print('HTTP',e.code,flush=True)
+                  raise RuntimeError('Provider rejected request') from None
+          def valid_id(r):
+              v=r.get('id')
+              assert isinstance(v,str) and re.fullmatch('[0-9]+',v)
+              return v
+          assert req('me?fields=id').get('id')==uid
+          previous=req('17899491243433866?fields=status,error_message')
+          print('Previous container status:',previous.get('status'),'error:',str(previous.get('error_message',''))[:120],flush=True)
+          recent=req(uid+'/threads?fields=id,text,permalink,timestamp&limit=25')
+          if 'data' not in recent: raise RuntimeError('Cannot verify absence')
+          if any('A quick Amazon shopping tip: compare the exact model' in (p.get('text') or '') for p in recent['data']) or previous.get('status')=='PUBLISHED':
+              print('Previous post exists; no duplicate sent.',flush=True); raise SystemExit(0)
+          if previous.get('status') not in ('ERROR','EXPIRED','FINISHED'):
+              print('Previous post status unclear; no retry.',flush=True); raise SystemExit(1)
+          # New text-only educational post, no automatic link preview, no claim of a current deal.
+          copy="Before you buy on Amazon, compare the exact model, check the final price and read the return policy. A big discount alone does not tell you whether a product is worth buying. NewestPicks shares independent shopping guides and product picks. As an Amazon Associate we earn from qualifying purchases."
+          if any(copy in (p.get('text') or '') for p in recent['data']):
+              print('Text post already exists; no duplicate sent.',flush=True); raise SystemExit(0)
+          container=valid_id(req(uid+'/threads',{'media_type':'TEXT','text':copy}))
+          print('New text-only container:',container,flush=True)
+          for _ in range(8):
+              state=req(container+'?fields=status,error_message')
+              status=state.get('status')
+              print('New container status:',status,flush=True)
+              if status=='FINISHED': break
+              if status in ('ERROR','EXPIRED','PUBLISHED'): raise RuntimeError('Unexpected container status')
+              time.sleep(4)
+          else: raise RuntimeError('Container did not finish')
+          result=valid_id(req(uid+'/threads_publish',{'creation_id':container}))
+          print('THREADS PUBLISHED:',result,flush=True)
+          try:
+              post=req(result+'?fields=id,permalink')
+              print('THREADS permalink:',post.get('permalink'),flush=True)
+          except RuntimeError: pass
+          PY
