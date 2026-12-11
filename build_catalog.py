@@ -167,6 +167,46 @@ def main():
     # Third-party historical prices remain research, not current retail prices.
     for d in all_items:
         d.pop('reportedPrice',None)
+    # Preserve dated observations separately from current API prices.
+    price_file=ROOT/'reported-prices.json'
+    price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
+    supplement=ROOT/'supplemental-prices.json'
+    if supplement.exists():
+        for a,p in json.loads(supplement.read_text(encoding='utf-8')).items():
+            if not isinstance(p,dict): continue
+            old=price_rows.get(a) or {}
+            checked=parse_date(p.get('checkedAt'))
+            previous=parse_date(old.get('checkedAt'))
+            if checked and (not previous or checked>previous):
+                price_rows[a]=p
+    bird=ROOT/'bird-prices.json'
+    if bird.exists():
+        for a,p in json.loads(bird.read_text(encoding='utf-8')).items():
+            if not isinstance(p,dict): continue
+            checked=parse_date(p.get('checkedAt'))
+            old=parse_date((price_rows.get(a) or {}).get('checkedAt'))
+            if checked and (not old or checked>old): price_rows[a]=p
+    for d in all_items:
+        p=price_rows.get(d['asin'])
+        if not isinstance(p,dict): continue
+        value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
+        source=urlsplit(str(p.get('source','')))
+        if type(value) is not int or not 0<value<=100000000 or not checked or not checked<=now: continue
+        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co','www.birdxdeal.com') or source.username or source.password: continue
+        if source.netloc=='www.birdxdeal.com' and (source.path!='/p.php' or not re.fullmatch(r'id=\d+',source.query) or (d.get('promo') or {}).get('code')): continue
+        if source.netloc=='trackpin.co' and source.path.rstrip('/')!='/p/'+d['asin']: continue
+        if source.netloc=='trackpin.co' and (d.get('promo') or {}).get('code'): continue
+        if code and code!=(d.get('promo') or {}).get('code'): continue
+        price_end=checked+timedelta(hours=24)
+        if code and parse_date(d['promo'].get('hideAfter')): price_end=min(price_end,parse_date(d['promo']['hideAfter']))
+        d['historicalPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc=='www.birdxdeal.com' else ''),'code':code}
+        reference=p.get('referenceCents')
+        kind=p.get('referenceType')
+        if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):
+            d['historicalPrice'].update(referenceCents=reference,referenceType=kind)
+    for d in all_items:
+        p=d.get('promo')
+        if p and not active(d,now): d['historicalPromo']={k:p[k] for k in ('percent','observedAt','hideAfter','source') if k in p}
     snapshot['amazonPriceRefresh']=refresh_amazon_offers(all_items)
     now=datetime.now(timezone.utc)
     live=[d for d in all_items if active(d,now)]
@@ -175,8 +215,10 @@ def main():
     snapshot['comparisonPriceCount']=sum('referenceCents' in d.get('reportedPrice',{}) for d in all_items)
     snapshot['items']=all_items
     snapshot['reportedPriceCount']=sum('reportedPrice' in d for d in all_items)
+    snapshot['historicalPriceCount']=sum('historicalPrice' in d for d in all_items)
+    snapshot['historicalPromoCount']=sum('historicalPromo' in d for d in all_items)
     snapshot['fullCatalog']=True
-    initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
+    initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),bool(d.get('historicalPrice')),bool(d.get('historicalPromo')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
@@ -316,6 +358,23 @@ def main():
     public_html=public_html.replace('</style>','.price-fallback{padding:0;border:0;background:transparent;margin:3px 0}.price-fallback small{font-size:11px;margin:0;color:var(--muted)}.cardbody .buy{margin-top:6px}.catalog-availability{background:#eef3ed;border:1px solid #dce5dc;border-radius:7px;padding:14px 18px;margin:12px 0;color:var(--ink);font-size:13px}.catalog-availability a{font-weight:700;color:var(--green)}</style>',1)
     public_html=public_html.replace('+notice+filterControls(filters,path,p)', '''+notice+(!deals.length&&(path==='/'||offer==='deals'||offer==='coupons')?'<div class="catalog-availability"><strong>No recently confirmed deals in our catalog.</strong> <a href="https://www.amazon.com/deals?tag=newestpicks20-20" target="_blank" rel="sponsored nofollow noopener">Browse live Amazon deals (paid link)</a>. Product picks below are not advertised as discounted.</div>':'')+filterControls(filters,path,p)''',1)
     public_html=public_html.replace('<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a> · <a href="/terms/">Terms of Service</a></p>',1)
+    # Clearly labeled historical observations are not active offers.
+    public_html=public_html.replace("const price=d=>","const historyDate=v=>{const t=Date.parse(v);return Number.isFinite(t)?new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}):'date unknown'};const historicalPrice=d=>{const p=d.historicalPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0)return priceFallback();const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;const label=p.referenceType==='amazon_uvp'?'Reported list price':p.referenceType==='median_90d'||p.referenceType==='median90d'?'Reported 90-day median':'Reported reference price';return '<div class=\"price-history\"><span class=\"history-label\">LAST REPORTED PRICE'+(p.code?' WITH CODE':'')+'</span>'+(ref?'<div class=\"price-before\">'+label+': '+usd(p.referenceCents)+'</div>':'')+'<strong>'+usd(p.amountCents)+'</strong><small>Historical report · '+historyDate(p.checkedAt)+' · <a href=\"'+E(p.source)+'\" target=\"_blank\" rel=\"noopener nofollow\">Source</a>. Not a current price'+(p.code?'; code not verified':'')+'.</small></div>'};const historicalPromo=d=>{const p=d.historicalPromo;if(!p||!Number.isInteger(p.percent)||p.percent<=0||p.percent>=100)return '';return '<div class=\"history-promo\"><strong>Previously reported: '+p.percent+'% off</strong><small>'+historyDate(p.observedAt)+' · Not confirmed today</small></div>'};const price=d=>",1)
+    public_html=public_html.replace("<span class=\"tag\">CURATED PICK</span><span class=\"timestamp\">No current promotion confirmed</span>","${d.historicalPromo?historicalPromo(d):`<span class=\"tag\">CURATED PICK</span><span class=\"timestamp\">No current promotion confirmed</span>`}",1)
+    public_html=public_html.replace("Number(filterPrice(b,now)!==null)-Number(filterPrice(a,now)!==null)||((Date.parse","Number(filterPrice(b,now)!==null)-Number(filterPrice(a,now)!==null)||Number(!!b.historicalPrice)-Number(!!a.historicalPrice)||Number(!!b.historicalPromo)-Number(!!a.historicalPromo)||((Date.parse",1)
+    public_html=public_html.replace("const ds=products.filter(d=>!d.linkOnly&&active(d)).sort","const ds=products.filter(d=>!d.linkOnly&&(active(d)||d.historicalPrice||d.historicalPromo)).sort",1)
+    public_html=public_html.replace("Number(active(b))-Number(active(a))||","Number(active(b))-Number(active(a))||Number(!!b.historicalPrice)-Number(!!a.historicalPrice)||Number(!!b.historicalPromo)-Number(!!a.historicalPromo)||",1)
+    public_html=public_html.replace("ds.some(d=>active(d))?'Recently reported discounts':'Check current offers on Amazon'","ds.some(d=>active(d))?'Current reported offers first':'Historical price and discount reports · verify on Amazon'",1)
+    public_html=public_html.replace("Featured deals","Featured picks & deal history",1)
+    public_html=public_html.replace("['coupons','With coupon code']","['coupons','With active coupon code'],['history','Previously reported deals']",1)
+    public_html=public_html.replace("(f.offer!=='coupons'||code);","(f.offer!=='coupons'||code)&&(f.offer!=='history'||!!d.historicalPromo);",1)
+    public_html=public_html.replace("offer==='deals'?'Active deals':path","offer==='deals'?'Active deals':offer==='history'?'Previously reported deals':path",1)
+    public_html=public_html.replace("Product picks below are not advertised as discounted.","Historical prices and discounts below are dated; check the current price and eligibility on Amazon.",1)
+    public_html=public_html.replace("</style>",".price-history{margin:8px 0;line-height:1.35}.price-history strong{display:block;font-size:22px;letter-spacing:-.025em;color:#253e32}.price-history small,.history-promo small{display:block;font-size:10px;color:#626a63}.history-label{display:block;font-size:9px;font-weight:700;letter-spacing:.04em;color:#626a63}.history-promo{padding:6px 8px;background:#f5eee5;border-radius:5px;margin:4px 0}.history-promo strong{display:block;color:#7b502b;font-size:13px}.price-history .price-before{font-size:11px}</style>",1)
+    price_start=public_html.index('const price=d=>')
+    price_end=public_html.index('};setInterval(',price_start)
+    price_fn=public_html[price_start:price_end].replace('return priceFallback();','return historicalPrice(d);',1)
+    public_html=public_html[:price_start]+price_fn+public_html[price_end:]
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     (dest/'catalogo.json').write_text(json.dumps(snapshot,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (dest/'capturas.json').write_text(json.dumps(capture_items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
