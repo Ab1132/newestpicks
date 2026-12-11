@@ -36,6 +36,10 @@ for d in PRODUCTS:
   d["kind"]="product"
   # Old search-list prices cannot be attributed to these exact catalog IDs.
   d["price"]=d["reference"]=d["date"]=None
+# Images matched directly to their exact product pages in the previous build.
+MANUAL_IMAGES={"B0DGLXRFXB":"https://m.media-amazon.com/images/I/41WMBnjyitL._AC_SL1000_.jpg","B0BPP8DRKL":"https://m.media-amazon.com/images/I/51adYWoglYL._AC_SL1500_.jpg","B0F99ZZV44":"https://m.media-amazon.com/images/I/514ZR1J3CPL._AC_SL1000_.jpg","B0FNV6GP6K":"https://m.media-amazon.com/images/I/615c1OkxYwL._AC_SL1500_.jpg","B0H4HKXMFH":"https://m.media-amazon.com/images/I/61tiDiU0uQL._AC_SL1000_.jpg","B0HDYHWNGM":"https://m.media-amazon.com/images/I/31Nf3ydWo5L._AC_SY300_SX300_QL70_ML2_.jpg"}
+for d in PRODUCTS:
+ if d["id"] in MANUAL_IMAGES:d["img"]=MANUAL_IMAGES[d["id"]]
 def refresh_images():
  """Read public product pages individually; no API or account credentials."""
  from html.parser import HTMLParser
@@ -58,20 +62,35 @@ def refresh_images():
   hosts={"amazon":{"m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com"},"ml":{"http2.mlstatic.com","http2.mlstatic.com.br"}}
   return p.scheme=="https" and p.hostname in hosts[store] and not p.username and not p.password and (p.path.startswith("/images/I/") if store=="amazon" else p.path.startswith("/D_"))
  def fetch(d):
+  if d.get("img"):return
   if d["kind"]!="product":
    print("BR image skipped: unidentified destination",d["id"]);return
   ident=d["id"] if d["store"]=="amazon" else d.get("catalogId")
   if not ident:return
   url=d["url"].split("?")[0]
+  if ident=="B0GY8QSDYS":url="https://www.amazon.com.br/Dapon-Bluetooth-Headphone-Over-Ear-Microfone/dp/B0GY8QSDYS"
   try:
    req=urllib.request.Request(url,headers={"Accept":"text/html","Accept-Language":"pt-BR,pt;q=0.9","User-Agent":"NewestPicks/1.0 (product image reference)"})
    with urllib.request.urlopen(req,timeout=12) as res:
     final=res.geturl();raw=res.read(8000000).decode("utf-8","replace")
    page=ProductPage();page.feed(raw)
-   if ident.lower() not in urlsplit(final).path.lower():return
-   if page.canonical and ident.lower() not in urlsplit(page.canonical).path.lower():return
+   if ident.lower() not in urlsplit(final).path.lower():
+    print("BR page identity mismatch:",d["id"],urlsplit(final).path);return
+   if page.canonical and ident.lower() not in urlsplit(page.canonical).path.lower():
+    print("BR canonical identity mismatch:",d["id"],urlsplit(page.canonical).path);return
    if d["store"]=="amazon" and page.asin and page.asin!=ident:return
    candidates=page.main+page.og if d["store"]=="amazon" else page.og
+   if d["store"]=="ml":
+    # The catalog page can identify its exact main photograph in Product JSON-LD.
+    for block in re.findall(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',raw,re.S|re.I):
+     try:
+      obj=json.loads(block)
+      objs=obj if isinstance(obj,list) else obj.get("@graph",[obj])
+      for item in objs:
+       if isinstance(item,dict) and item.get("@type")=="Product":
+        im=item.get("image") or []
+        candidates.extend(im if isinstance(im,list) else [im])
+     except (ValueError,TypeError,AttributeError):pass
    for pic in candidates:
     if valid(pic,d["store"]):
      d["img"]=pic;print("BR image matched:",d["id"],pic);return
