@@ -78,6 +78,92 @@ def import_curated():
   else:
    d.update(img=img,source=source);PRODUCTS.append(d);byid[(store,id)]=d
 
+
+def collect_public_ml_listings():
+ """One-time collection of product cards from specific publicly indexed ML storefronts.
+ No authentication, API, retries, or attempts to bypass verification pages.
+ Keep a card only when the original image and a specific item link belong to it."""
+ from urllib.request import Request,urlopen
+ from urllib.parse import urlsplit, urljoin
+ from html.parser import HTMLParser
+ from concurrent.futures import ThreadPoolExecutor
+ sources=[
+  ("Eletrônicos","https://lista.mercadolivre.com.br/celulares-telefones/celulares-smartphones/samsung/_Loja_all"),
+  ("Eletrônicos","https://lista.mercadolivre.com.br/_Container_affiliates-mlb-ganhos-extras_BRAND_17265"),
+  ("Casa e cozinha","https://lista.mercadolivre.com.br/eletrodomesticos/pequenos-eletrodomesticos/cozinha/cafeteiras/novo/mondial/"),
+  ("Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB5726&client=recoview-selleritems&item_id=MLB3508728634&official_store_id=2707&recos_listing=true"),
+  ("Moda","https://www.mercadolivre.com.br/loja/new-era?category_id=MLB1430&client=recoview-selleritems&item_id=MLB5271386441&official_store_id=2712&recos_listing=true"),
+  ("Informática","https://lista.mercadolivre.com.br/informatica/perifericos-pc/mouses-teclados/teclados/novo/_Loja_all_BRAND_15788_KEYBOARD%2ACOLOR_51994?filter=BREED"),
+ ]
+ allowed={"www.mercadolivre.com.br","produto.mercadolivre.com.br","mercadolivre.com.br"}
+ def product_link(url):
+  p=urlsplit(url)
+  if p.scheme!="https" or p.hostname not in allowed:return None
+  m=re.search(r"/p/(MLB\d+)(?:/|$)",p.path) or re.search(r"/(MLB-\d+)(?:-|/|$)",p.path)
+  if not m:return None
+  return m[1].replace("-",""),p._replace(query="",fragment="").geturl()
+ def original_image(url):
+  p=urlsplit(url)
+  return p.scheme=="https" and p.hostname in ("http2.mlstatic.com","http2.mlstatic.com.br") and p.path.startswith("/D_")
+ class Cards(HTMLParser):
+  def __init__(self,cat):
+   super().__init__(convert_charrefs=True)
+   self.cat=cat;self.active=None;self.depth=0;self.rows=[];self.title_depth=0
+  def handle_starttag(self,tag,attrs):
+   a=dict(attrs);classes=set(a.get("class","").split())
+   void=tag in {"img","input","meta","br","hr","link","source","wbr","area","base","col","embed","param","track"}
+   if self.active is None:
+    if tag in ("div","li","article") and classes.intersection({"poly-card","ui-search-layout__item"}):
+     self.active={"links":{},"images":[],"titles":[],"alt":[]};self.depth=1
+    return
+   if not void:self.depth+=1
+   if tag=="a":
+    link=product_link(a.get("href",""))
+    if link:self.active["links"][link[0]]=link[1]
+    if classes.intersection({"poly-component__title","ui-search-link"}):
+     self.title_depth=self.depth
+   if tag in ("h2","h3"):self.title_depth=self.depth
+   if tag=="img":
+    for key in ("data-src","src","data-original"):
+     val=a.get(key,"")
+     if original_image(val) and val not in self.active["images"]:self.active["images"].append(val)
+    if a.get("alt"):self.active["alt"].append(a["alt"])
+  def handle_data(self,data):
+   if self.active and self.title_depth and data.strip():self.active["titles"].append(data.strip())
+  def handle_endtag(self,tag):
+   if self.active is None:return
+   if tag in {"img","input","meta","br","hr","link","source","wbr","area","base","col","embed","param","track"}:return
+   if self.title_depth==self.depth:self.title_depth=0
+   self.depth-=1
+   if self.depth>0:return
+   a=self.active;self.active=None;self.title_depth=0
+   if len(a["links"])!=1 or not a["images"]:return
+   id,url=next(iter(a["links"].items()))
+   title=" ".join(a["titles"]).strip() or (a["alt"][0] if a["alt"] else "")
+   if len(title)<8 or len(title)>240:return
+   if re.search(r"(?i)\b(?:arma de fogo|muniç|cigarro|vape|whisky|vodka|cerveja|vinho|sildenafil|seringa)\b",title):return
+   self.rows.append(dict(id=id,catalogId=id,t=title,store="ml",cat=self.cat,url=url,affiliate=False,kind="product",img=a["images"][0]))
+ def fetch(source):
+  cat,url=source
+  try:
+   req=Request(url,headers={"Accept":"text/html","Accept-Language":"pt-BR,pt;q=0.9","User-Agent":"NewestPicks/1.0 (public product references)"})
+   with urlopen(req,timeout=10) as response:
+    final=urlsplit(response.geturl())
+    if final.hostname!=urlsplit(url).hostname or "account-verification" in final.path or "/login" in final.path:
+     print("BR public ML listing unavailable:",final.hostname,final.path);return []
+    raw=response.read(6000000).decode("utf-8","replace")
+   parser=Cards(cat);parser.feed(raw)
+   print("BR public ML listing:",cat,len(parser.rows));return parser.rows
+  except Exception as exc:
+   print("BR public ML listing error:",cat,type(exc).__name__,getattr(exc,"code",""));return []
+ known={d.get("catalogId",d["id"]) for d in PRODUCTS if d["store"]=="ml"}
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  for rows in pool.map(fetch,sources):
+   for row in rows:
+    if row["id"] in known:continue
+    known.add(row["id"]);PRODUCTS.append(row)
+    print("BR ML public card:",json.dumps(row,ensure_ascii=False,separators=(",",":")))
+
 def refresh_images():
  """Read public product pages individually; no API or account credentials."""
  from html.parser import HTMLParser
@@ -195,6 +281,7 @@ def details(d):
  return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{price(d)}{buy(d)}</aside></section>'
 def generate(dest):
  import_curated()
+ collect_public_ml_listings()
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
  missing=[d['id'] for d in PRODUCTS if not d.get('img')]
