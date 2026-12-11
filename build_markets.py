@@ -28,6 +28,60 @@ PRODUCTS=[
  amazon("B0H4HKXMFH","Smart TV LG OLED evo AI 4K C6 55 polegadas","Eletrônicos"),
  dict(id="ml-affiliate",t="Produto recomendado pelo NewestPicks",store="ml",cat="Outros",url="https://meli.la/2LBqFrs",affiliate=True,kind="unknown"),
 ]
+# Exact catalog IDs verified against product pages, not search result thumbnails.
+ML_CATALOG = {"ml-mouse":["MLB56669422","https://www.mercadolivre.com.br/mouse-sem-fio-recarregavel-bluetooth-wireless-optico-ergonomico-sem-fio-led-rgb-gamer-para-notebook-pc-tablet-smartphone-preto-nixzen/p/MLB56669422"],"ml-dual":["MLB79109631","https://www.mercadolivre.com.br/mouse-sem-fio-24ghz-dual-com-bluetooth-conector-usb-recarregavel-para-pc-notebooks-tablets/p/MLB79109631"],"ml-mondial":["MLB22530387","https://www.mercadolivre.com.br/fritadeira-sem-oleo-air-fryer-4l-mondial-1500w-afn-40-bft/p/MLB22530387"],"ml-jbl":["MLB65839916","https://www.mercadolivre.com.br/fone-de-ouvido-jbl-tune-780nc-bluetooth-anc-76h-pure-bass/p/MLB65839916"],"ml-m170":["MLB61457738","https://www.mercadolivre.com.br/mouse-sem-fio-logitech-m170-cores-usb-pilha-inclusa-cor-azul/p/MLB61457738"]}
+for d in PRODUCTS:
+ if d["id"] in ML_CATALOG:
+  d["catalogId"],d["url"]=ML_CATALOG[d["id"]]
+  d["kind"]="product"
+  # Old search-list prices cannot be attributed to these exact catalog IDs.
+  d["price"]=d["reference"]=d["date"]=None
+def refresh_images():
+ """Use store product APIs; never substitute an unrelated image."""
+ import os, urllib.request, urllib.parse
+ from datetime import datetime,timezone,timedelta
+ from concurrent.futures import ThreadPoolExecutor
+ def request_json(url,headers=None,data=None):
+  req=urllib.request.Request(url,headers={"Accept":"application/json",**(headers or {})},data=data)
+  with urllib.request.urlopen(req,timeout=10) as res: return json.load(res)
+ def valid(url,store):
+  if not isinstance(url,str):return False
+  u=urllib.parse.urlsplit(url)
+  hosts={"amazon":{"m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com"},"ml":{"http2.mlstatic.com","http2.mlstatic.com.br"}} 
+  return u.scheme=="https" and u.hostname in hosts[store] and not u.username and not u.password
+ def amazon_images():
+  rows={d["id"]:d for d in PRODUCTS if d["store"]=="amazon"}
+  cid=os.getenv("AMAZON_BR_CREATORS_CLIENT_ID") or os.getenv("AMAZON_CREATORS_CLIENT_ID")
+  sec=os.getenv("AMAZON_BR_CREATORS_CLIENT_SECRET") or os.getenv("AMAZON_CREATORS_CLIENT_SECRET")
+  if not cid or not sec:
+   print("BR Amazon images: Creators API credentials not configured");return
+  try:
+   token=request_json("https://api.amazon.com/auth/o2/token",{"Content-Type":"application/json"},json.dumps({"grant_type":"client_credentials","client_id":cid,"client_secret":sec,"scope":"creatorsapi::default"}).encode())["access_token"]
+   res=request_json("https://creatorsapi.amazon/catalog/v1/getItems",{"Content-Type":"application/json","Authorization":"Bearer "+token,"x-marketplace":"www.amazon.com.br"},json.dumps({"itemIds":list(rows),"itemIdType":"ASIN","marketplace":"www.amazon.com.br","partnerTag":TAG,"resources":["images.primary.large","images.primary.medium"]}).encode())
+   expiry=(datetime.now(timezone.utc)+timedelta(hours=23)).isoformat()
+   for item in (res.get("itemsResult") or {}).get("items",[]):
+    d=rows.get(item.get("asin"))
+    primary=(item.get("images") or {}).get("primary") or {}
+    url=(primary.get("large") or primary.get("medium") or {}).get("url")
+    if d and valid(url,"amazon"):d.update(img=url,imgExpiry=expiry)
+  except Exception as exc: print("BR Amazon image retrieval unavailable:",type(exc).__name__,getattr(exc,"code",""))
+ def ml_image(d):
+  if not d.get("catalogId"):return
+  token=os.getenv("MERCADOLIVRE_ACCESS_TOKEN") or os.getenv("MELI_ACCESS_TOKEN")
+  headers={"Authorization":"Bearer "+token} if token else {}
+  try:
+   p=request_json("https://api.mercadolibre.com/products/"+d["catalogId"],headers)
+   if p.get("id")!=d["catalogId"]:return
+   pics=p.get("pictures") or []
+   for pic in pics:
+    url=pic.get("secure_url") or pic.get("url")
+    if valid(url,"ml"):d["img"]=url;return
+  except Exception as exc:print("ML image unavailable:",d["catalogId"],type(exc).__name__,getattr(exc,"code",""))
+ with ThreadPoolExecutor(max_workers=6) as pool:
+  jobs=[pool.submit(amazon_images)]+[pool.submit(ml_image,d) for d in PRODUCTS if d.get("catalogId")]
+  for job in jobs:job.result()
+ print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
+
 GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
 US_JS="""(function(){try{const u=new URL(location.href),p=u.searchParams.get('market');if(p==='us'||p==='br'){localStorage.setItem('np_market',p);u.searchParams.delete('market');history.replaceState(null,'',u.pathname+u.search+u.hash);if(p==='br'&&location.pathname==='/')location.replace('/br/');return;}if(location.pathname!=='/'||location.hash)return;const tracking=new URLSearchParams(location.search);if([...tracking.keys()].some(k=>!/^utm_|^(gclid|fbclid|msclkid)$/.test(k)))return;const brTarget='/br/'+location.search;const saved=localStorage.getItem('np_market');if(saved==='us')return;if(saved==='br'){location.replace(brTarget);return;}fetch('/market-region.json',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.market==='br'&&location.pathname==='/'&&!location.hash&&!localStorage.getItem('np_market'))location.replace(brTarget);}).catch(()=>{});}catch(e){}})();"""
 
@@ -37,8 +91,9 @@ def brl(cents):
  return "R$ "+f"{cents/100:,.2f}".replace(",","_").replace(".",",").replace("_",".")
 def merchant(d): return "Amazon Brasil" if d["store"]=="amazon" else "Mercado Livre"
 def photo(d):
- # Use the same storefront photo frame, with no fabricated product photo.
- return '<div class="photo"><span class="missing">Foto não disponível</span></div>'
+ if not d.get("img"):return '<div class="photo"><span class="missing">Foto não disponível</span></div>'
+ expiry=f' data-image-expiry="{e(d["imgExpiry"])}"' if d.get("imgExpiry") else ""
+ return f'<div class="photo"><img src="{e(d["img"])}" alt="{e(d["t"])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"{expiry}><span class="missing" hidden>Foto não disponível</span></div>'
 def price(d):
  if d.get("price"):
   return f'<div class="price-history"><span class="history-label">Preço encontrado em {e(d["date"])}</span><div class="price-line"><strong>{brl(d["price"])}</strong><span class="price-before"><s>{brl(d["reference"])}</s></span></div><small>Listagem consultada · confirme na loja</small></div>'
@@ -51,10 +106,11 @@ def card(d):
  badge=f'<span class="tag">{"Amazon Brasil" if d["store"]=="amazon" else "Mercado Livre"}</span>'
  route="#/produto/"+d["id"]
  return f'<article class="product" data-id="{e(d["id"])}" data-store="{d["store"]}" data-cat="{e(d["cat"])}"><div class="imagewrap"><a href="{route}" aria-label="{e(d["t"])}">{photo(d)}</a><button class="save" data-save="{e(d["id"])}" type="button" aria-label="Salvar produto" aria-pressed="false">♡</button></div><div class="cardbody">{badge}<a class="name" href="{route}">{e(d["t"])}</a>{price(d)}{buy(d)}</div></article>'
-JS=r"""(function(){const $=id=>document.getElementById(id),rows=JSON.parse($('br-data').textContent),grid=$('br-grid'),track=$('strip-track'),detail=$('br-detail'),catalog=$('br-catalog');let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'))}catch(e){}let onlySaved=false;const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function refreshSaved(){document.querySelectorAll('[data-save]').forEach(b=>{let on=saved.has(b.dataset.save);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(on));});}function buttons(){ $('strip-prev').disabled=track.scrollLeft<=2;$('strip-next').disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;}function filter(){let q=norm($('q').value.trim()),s=$('store').value,c=$('cat').value,p=Number($('budget').value),sort=$('sort').value;let ds=rows.filter(d=>(!q||norm(d.t+' '+d.cat).includes(q))&&(!s||d.store===s)&&(!c||d.cat===c)&&(!p||(d.price&&d.price<=p*100))&&(!onlySaved||saved.has(d.id)));if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));grid.innerHTML=ds.map(d=>d.card).join('');$('count').textContent=ds.length+' produtos';$('empty').hidden=!!ds.length;refreshSaved();}function route(){let id=location.hash.startsWith('#/produto/')?location.hash.slice(10):null;let d=rows.find(x=>x.id===id);catalog.hidden=!!d;$('brand-hero').hidden=!!d;$('featured-strip').hidden=!!d;detail.hidden=!d;if(d){detail.innerHTML=d.detail;window.scrollTo(0,0);}else{onlySaved=location.hash==='#/salvos';filter();buttons();}}track.innerHTML=rows.map(d=>d.card).join('');$('strip-prev').onclick=()=>window.npAnimateStrip(-1);$('strip-next').onclick=()=>window.npAnimateStrip(1);track.addEventListener('scroll',buttons,{passive:true});window.addEventListener('resize',buttons);for(const id of ['q','store','cat','budget','sort'])$(id).addEventListener('input',()=>{if(!detail.hidden)location.hash='#/';filter();});$('reset').onclick=()=>{for(const id of ['q','store','cat','budget','sort'])$(id).value='';onlySaved=false;location.hash='#/';filter();};document.addEventListener('click',ev=>{const b=ev.target.closest('[data-save]');if(b){const id=b.dataset.save;if(saved.has(id))saved.delete(id);else saved.add(id);try{localStorage.setItem('np_saved_br',JSON.stringify([...saved]))}catch(e){}refreshSaved();if(onlySaved)filter();return;}const a=ev.target.closest('a.merchant');if(a){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:a.dataset.affiliate==='true'?'affiliate_click':'merchant_click',market:'BR',merchant:a.dataset.store,destination_url:a.href});return;}if(!ev.target.closest('a,button,input,select,label')){const c=ev.target.closest('article.product');if(c)location.hash='/produto/'+c.dataset.id;}});window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);})();"""
+JS=r"""(function(){const $=id=>document.getElementById(id),rows=JSON.parse($('br-data').textContent),grid=$('br-grid'),track=$('strip-track'),detail=$('br-detail'),catalog=$('br-catalog');let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'))}catch(e){}let onlySaved=false;const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function refreshSaved(){document.querySelectorAll('[data-save]').forEach(b=>{let on=saved.has(b.dataset.save);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(on));});}function buttons(){ $('strip-prev').disabled=track.scrollLeft<=2;$('strip-next').disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;}function filter(){let q=norm($('q').value.trim()),s=$('store').value,c=$('cat').value,p=Number($('budget').value),sort=$('sort').value;let ds=rows.filter(d=>(!q||norm(d.t+' '+d.cat).includes(q))&&(!s||d.store===s)&&(!c||d.cat===c)&&(!p||(d.price&&d.price<=p*100))&&(!onlySaved||saved.has(d.id)));if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));grid.innerHTML=ds.map(d=>d.card).join('');$('count').textContent=ds.length+' produtos';$('empty').hidden=!!ds.length;refreshSaved();}function route(){let id=location.hash.startsWith('#/produto/')?location.hash.slice(10):null;let d=rows.find(x=>x.id===id);catalog.hidden=!!d;$('brand-hero').hidden=!!d;$('featured-strip').hidden=!!d;detail.hidden=!d;if(d){detail.innerHTML=d.detail;window.scrollTo(0,0);}else{onlySaved=location.hash==='#/salvos';filter();buttons();}}track.innerHTML=rows.map(d=>d.card).join('');$('strip-prev').onclick=()=>window.npAnimateStrip(-1);$('strip-next').onclick=()=>window.npAnimateStrip(1);track.addEventListener('scroll',buttons,{passive:true});window.addEventListener('resize',buttons);for(const id of ['q','store','cat','budget','sort'])$(id).addEventListener('input',()=>{if(!detail.hidden)location.hash='#/';filter();});$('reset').onclick=()=>{for(const id of ['q','store','cat','budget','sort'])$(id).value='';onlySaved=false;location.hash='#/';filter();};document.addEventListener('click',ev=>{const b=ev.target.closest('[data-save]');if(b){const id=b.dataset.save;if(saved.has(id))saved.delete(id);else saved.add(id);try{localStorage.setItem('np_saved_br',JSON.stringify([...saved]))}catch(e){}refreshSaved();if(onlySaved)filter();return;}const a=ev.target.closest('a.merchant');if(a){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:a.dataset.affiliate==='true'?'affiliate_click':'merchant_click',market:'BR',merchant:a.dataset.store,destination_url:a.href});return;}if(!ev.target.closest('a,button,input,select,label')){const c=ev.target.closest('article.product');if(c)location.hash='/produto/'+c.dataset.id;}});window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
 def details(d):
  return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{price(d)}{buy(d)}</aside></section>'
 def generate(dest):
+ refresh_images()
  home=dest/'index.html';html=home.read_text(encoding='utf-8')
  br=dest/'br';br.mkdir(exist_ok=True)
  # Extract exactly the existing production stylesheet; share the same external
