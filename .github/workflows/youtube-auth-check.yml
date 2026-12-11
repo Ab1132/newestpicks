@@ -1,0 +1,48 @@
+name: YouTube authentication check
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/youtube-auth-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Refresh OAuth token and check channel without uploading
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.parse, urllib.error
+          try:
+              c=json.loads(os.environ.get("YOUTUBE_TOKEN_JSON",""))
+              fields={k:c[k] for k in ("client_id","client_secret","refresh_token")}
+              if not all(isinstance(v,str) and v.strip() for v in fields.values()): raise ValueError()
+          except Exception:
+              sys.exit("Missing or invalid YouTube OAuth JSON")
+          def call(url,label,data=None,token=None):
+              req=urllib.request.Request(url,data=urllib.parse.urlencode(data).encode() if data else None,headers={"Authorization":"Bearer "+token} if token else {})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  print(label,"HTTP",e.code)
+                  sys.exit(1)
+              except Exception:
+                  sys.exit(label+" network or response error")
+          t=call("https://oauth2.googleapis.com/token","OAuth refresh",dict(fields,grant_type="refresh_token"))
+          access=t.get("access_token")
+          if not access: sys.exit("No access token")
+          print("OAuth refresh succeeded.")
+          scope=set(t.get("scope","").split())
+          print("Upload scope confirmed:", "https://www.googleapis.com/auth/youtube.upload" in scope)
+          print("Readonly scope confirmed:", "https://www.googleapis.com/auth/youtube.readonly" in scope)
+          channels=call("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true","Channel lookup",token=access).get("items",[])
+          if not channels: sys.exit("No channel found")
+          for ch in channels:
+              print("Channel:",json.dumps(ch.get("snippet",{}).get("title",""),ensure_ascii=True))
+              print("Channel ID:",json.dumps(ch.get("id",""),ensure_ascii=True))
+          print("No videos uploaded.")
+          PY
