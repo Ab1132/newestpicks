@@ -97,7 +97,30 @@ def refresh_images():
    print("BR image not found:",d["id"])
   except Exception as exc:
    print("BR public product page unavailable:",d["id"],type(exc).__name__,getattr(exc,"code",""))
- with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(fetch,PRODUCTS))
+ # Independently indexed public product references: accept only original store CDN
+ # URLs from the exact product's metadata. Never use another site's hosted photo.
+ references={
+  "B0GY8QSDYS":"https://promos.mrhuboficial.com.br/oferta/dapon-h02d-fone-de-ouvido-bluetooth-headphone-sem-fio-over-ear-com-microfone-ate-22-horas-de-bat",
+  "ml-mouse":"https://procurali.com.br/ofertas/mouse-sem-fio-recarregavel-bluetooth-wireless-optico-ergonomico-sem-fio-mlb56669422/",
+  "ml-mondial":"https://descontinho.app/ml/fritadeira-sem-oleo-air-fryer-4l-mondial-1500w-afn-40-bft-mlb22530387",
+  "ml-jbl":"https://descontinho.app/ml/fone-de-ouvido-jbl-tune-780nc-bluetooth-anc-76h-pure-bass-mlb65839916",
+ }
+ def indexed_reference(d):
+  if d.get("img") or d["id"] not in references:return
+  ident=d.get("catalogId") or d["id"]
+  source=references[d["id"]]
+  try:
+   req=urllib.request.Request(source,headers={"Accept":"text/html","User-Agent":"NewestPicks/1.0 (product image reference)"})
+   with urllib.request.urlopen(req,timeout=10) as res:raw=res.read(4000000).decode("utf-8","replace")
+   if ident.lower() not in raw.lower():return
+   page=ProductPage();page.feed(raw)
+   for pic in page.og:
+    if valid(pic,d["store"]):
+     d["img"]=pic;print("BR original CDN image indexed reference:",d["id"],pic);return
+  except Exception as exc:print("BR indexed reference unavailable:",d["id"],type(exc).__name__,getattr(exc,"code",""))
+ with ThreadPoolExecutor(max_workers=4) as pool:
+  list(pool.map(fetch,PRODUCTS))
+  list(pool.map(indexed_reference,PRODUCTS))
  print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
 
 GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
