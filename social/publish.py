@@ -96,7 +96,8 @@ def publish(p,image,rights):
     if n=="pinterest":
         return returned_id(api("https://api.pinterest.com/v5/pins",env("PINTEREST_ACCESS_TOKEN"),{"board_id":env("PINTEREST_BOARD_ID",True),"title":p["title"][:100],"description":text,"link":link,"media_source":{"source_type":"image_url","url":image}}))
     if n=="instagram":
-        root="https://graph.instagram.com/v27.0/"
+        # This account uses Instagram API with Facebook Login and a Page access token.
+        root="https://graph.facebook.com/v27.0/"
         base=root+env("IG_USER_ID",True)
         t=env("IG_ACCESS_TOKEN")
         c=returned_id(api(base+"/media",t,{"image_url":image,"caption":text+"\nVisit NewestPicks through the link in our bio."},True))
