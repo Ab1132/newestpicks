@@ -87,14 +87,7 @@ def collect_public_ml_listings():
  from urllib.parse import urlsplit, urljoin
  from html.parser import HTMLParser
  from concurrent.futures import ThreadPoolExecutor
- sources=[
-  ("Eletrônicos","https://lista.mercadolivre.com.br/celulares-telefones/celulares-smartphones/samsung/_Loja_all"),
-  ("Eletrônicos","https://lista.mercadolivre.com.br/_Container_affiliates-mlb-ganhos-extras_BRAND_17265"),
-  ("Casa e cozinha","https://lista.mercadolivre.com.br/eletrodomesticos/pequenos-eletrodomesticos/cozinha/cafeteiras/novo/mondial/"),
-  ("Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB5726&client=recoview-selleritems&item_id=MLB3508728634&official_store_id=2707&recos_listing=true"),
-  ("Moda","https://www.mercadolivre.com.br/loja/new-era?category_id=MLB1430&client=recoview-selleritems&item_id=MLB5271386441&official_store_id=2712&recos_listing=true"),
-  ("Informática","https://lista.mercadolivre.com.br/informatica/perifericos-pc/mouses-teclados/teclados/novo/_Loja_all_BRAND_15788_KEYBOARD%2ACOLOR_51994?filter=BREED"),
- ]
+ sources=[["Informática","https://www.mercadolivre.com.br/loja/logitech"],["Eletrônicos","https://www.mercadolivre.com.br/loja/samsung"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/tramontina?category_id=MLB30220&client=recoview-selleritems&item_id=MLB5061637758&official_store_id=4611&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/bosch"],["Ferramentas","https://www.mercadolivre.com.br/loja/cabe-ferramentas"],["Moda","https://www.mercadolivre.com.br/loja/adidas"],["Casa e cozinha","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB50495&client=recoview-selleritems&item_id=MLB6288090152&official_store_id=2707&recos_listing=true"],["Brinquedos","https://www.mercadolivre.com.br/loja/mattel?category_id=MLB1132&client=recoview-selleritems&item_id=MLB4533263997&official_store_id=5736&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/wap?category_id=MLB189008&client=recoview-selleritems&item_id=MLB2108492489&official_store_id=2629&recos_listing=true"],["Ferramentas","https://www.mercadolivre.com.br/loja/mercado-livre?category_id=MLB263532&client=recoview-selleritems&item_id=MLB4755476838&official_store_id=2707&recos_listing=true"],["Informática","https://www.mercadolivre.com.br/loja/logitech?category_id=MLB1648&client=recoview-selleritems&item_id=MLB7062417490&official_store_id=4635&recos_listing=true"],["Brinquedos","https://www.mercadolivre.com.br/loja/mattel?category_id=MLB1839&client=recoview-selleritems&item_id=MLB4138879365&official_store_id=5736&recos_listing=true"]]
  allowed={"www.mercadolivre.com.br","produto.mercadolivre.com.br","mercadolivre.com.br"}
  def product_link(url):
   p=urlsplit(url)
@@ -157,7 +150,7 @@ def collect_public_ml_listings():
   except Exception as exc:
    print("BR public ML listing error:",cat,type(exc).__name__,getattr(exc,"code",""));return []
  known={d.get("catalogId",d["id"]) for d in PRODUCTS if d["store"]=="ml"}
- with ThreadPoolExecutor(max_workers=2) as pool:
+ with ThreadPoolExecutor(max_workers=3) as pool:
   for rows in pool.map(fetch,sources):
    for row in rows:
     if row["id"] in known:continue
