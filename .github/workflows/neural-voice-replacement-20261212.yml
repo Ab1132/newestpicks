@@ -1,0 +1,44 @@
+name: NewestPicks neural narration replacement
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/neural-voice-replacement-20261212.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-voice-replacement-20261212
+  cancel-in-progress: false
+jobs:
+  replace:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Prepare neural voice
+        run: |
+          test ! -e social/history/2026-12-12-voice-replacement.json
+          python3 -m venv .voice-venv
+          .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.4.9' soundfile Pillow
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+      - name: Render five videos with natural US English narration
+        run: |
+          OMP_NUM_THREADS=2 .voice-venv/bin/python social/research_media_neural_20261212.py
+          for f in daily-media-20261212/*.mp4; do ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of compact "$f"; done
+      - name: Upload revised videos and verify channel and descriptions
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/replace_voice_20261212.py
+      - name: Preserve confirmed upload IDs
+        if: always()
+        run: |
+          if test -f social/history/2026-12-12-voice-replacement.json; then
+            git config user.name "newestpicks-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add social/history/2026-12-12-voice-replacement.json
+            git commit -m "Record voice replacement uploads and processing"
+            git push origin HEAD:feat/social-official-apis
+          fi
