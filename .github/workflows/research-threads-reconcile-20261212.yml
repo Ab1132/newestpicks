@@ -1,0 +1,105 @@
+name: NewestPicks reconcile remaining Threads posts 2026-12-12
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/research-threads-reconcile-20261212.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-social-20261212
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Reconcile official history then publish missing illustrated posts only
+        env:
+          ASSET_SHA: ${{ github.sha }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID || secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          PYTHONPATH=social python3 - <<'PY'
+          import os,sys,json,datetime as dt,time,urllib.parse as up
+          from pathlib import Path
+          from daily_publish_media import request,required,assert_id
+          from publish import check_image
+          # The original five editorial posts, with shorter captions and their exact articles.
+          items=[
+            ('airpods-beats','AirPods Pro 3 or Beats Solo 4?','Choose by fit and noise-control needs, not brand alone.','/comparisons/airpods-pro-3-vs-beats-solo-4/'),
+            ('owala-hydrojug','Owala FreeSip 24 oz vs HydroJug Traveler 40 oz','A bigger bottle reduces refill trips but adds carrying weight.','/comparisons/owala-freesip-vs-hydrojug-traveler/'),
+            ('keurig-express','Keurig K-Express: single-serve or full pot?','Check serving sizes, compatible pods and recurring costs.','/reviews/keurig-k-express-review/'),
+            ('beats-solo','Beats Solo 4: before you buy','On-ear pads can feel different with glasses or long listening sessions.','/reviews/beats-solo-4-review/'),
+            ('owala-freesip','Owala FreeSip 24 oz: is the lid right for you?','The dual drinking opening is useful only if it fits your daily routine.','/reviews/owala-freesip-review/')
+          ]
+          day='2026-12-12'; tz=dt.timezone(dt.timedelta(hours=-3))
+          if dt.datetime.now(tz).date().isoformat()!=day: raise SystemExit('Day changed: no writes')
+          p=Path('social/history')/(day+'.json'); history=json.loads(p.read_text())
+          def save(): p.write_text(json.dumps(history,indent=2)+'\n')
+          def today(s):
+              return dt.datetime.fromisoformat(s.replace('Z','+00:00')).astimezone(tz).date().isoformat()==day
+          tok=required('THREADS_ACCESS_TOKEN');root='https://graph.threads.net/v1.0/'
+          uid=os.environ.get('THREADS_USER_ID') or 'me'
+          me=request(root+uid+'?fields=id,username',tok)
+          if me.get('username','').lower()!='newestpicks' or (uid!='me' and str(me.get('id'))!=uid): raise SystemExit('Wrong account')
+          uid=str(me['id']);base=root+uid
+          recent=request(base+'/threads?'+up.urlencode(dict(fields='id,text,permalink,media_type,timestamp',limit=50)),tok)
+          if not isinstance(recent.get('data'),list) or recent.get('paging',{}).get('next'):raise SystemExit('History incomplete; no writes')
+          current=[x for x in recent['data'] if today(x['timestamp'])]
+          existing={x['slug']:x for x in history['additionalPosts'] if x['network']=='threads'}
+          def dest(slug,route):return 'https://www.newestpicks.com'+route+'?'+up.urlencode(dict(utm_source='threads',utm_medium='social',utm_campaign='research_20261212_'+slug))
+          def record(slug,x):
+              if x.get('media_type')!='IMAGE' or not x.get('permalink'): raise RuntimeError('Image or permalink not confirmed')
+              row=dict(network='threads',slug=slug,id=x['id'],url=x['permalink'],status='published',mediaType='IMAGE')
+              history['additionalPosts']=[z for z in history['additionalPosts'] if not(z['network']=='threads' and z['slug']==slug)]
+              history['additionalPosts'].append(row);existing[slug]=row;save();print('CONFIRMED',json.dumps(row),flush=True)
+          for x in current:
+              match=[slug for slug,_,_,route in items if ('research_20261212_'+slug) in x.get('text','') or (x.get('id')==existing.get(slug,{}).get('id'))]
+              if len(match)!=1:raise SystemExit('Unexpected post today; no writes')
+              record(match[0],x)
+          if not all(any(x['id']==z['id'] for x in current) for z in existing.values()):raise SystemExit('History inconsistency; no writes')
+          if len(current)>5:raise SystemExit('Daily cap')
+          try:
+              for slug,title,fact,route in items:
+                  if slug in existing:continue
+                  if len(existing)>=5:break
+                  link=dest(slug,route)
+                  caption=title+'\n'+fact+'\nResearch-based. Affiliate site. '+link
+                  assert len(caption)<450
+                  img='https://raw.githubusercontent.com/Ab1132/newestpicks/'+os.environ['ASSET_SHA']+'/social-assets/'+day+'-'+slug+'.jpg'
+                  check_image(img,True)
+                  print('Creating image container',slug,flush=True)
+                  cid=assert_id(request(base+'/threads',tok,form={'media_type':'IMAGE','image_url':img,'text':caption}))
+                  for _ in range(12):
+                      status=request(root+cid+'?fields=status',tok).get('status')
+                      if status=='FINISHED':break
+                      if status in ('ERROR','EXPIRED','PUBLISHED'):raise RuntimeError('Container state '+status)
+                      time.sleep(5)
+                  else:raise RuntimeError('Container not ready; no retry')
+                  pid=assert_id(request(base+'/threads_publish',tok,form={'creation_id':cid}))
+                  print('Returned post ID',pid,flush=True)
+                  obj=request(root+pid+'?fields=id,permalink,media_type',tok)
+                  record(slug,obj)
+                  time.sleep(3)
+              if len(existing)==5:
+                  history.get('errors',{}).pop('threads',None)
+                  history['threadsRecovery']='Five image posts confirmed via official API'
+                  save()
+          except RuntimeError as e:
+              history.setdefault('errors',{})['threads']=str(e);save()
+              print('BLOCKED threads',str(e),flush=True)
+          PY
+      - name: Save confirmed history
+        if: always()
+        run: |
+          if ! git diff --quiet -- social/history/2026-12-12.json; then
+            git config user.name "newestpicks-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add social/history/2026-12-12.json
+            git commit -m "Reconcile confirmed Threads results"
+            git push origin HEAD:feat/social-official-apis
+          fi
