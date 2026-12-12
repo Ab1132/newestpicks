@@ -138,9 +138,40 @@
       "url": "https://www.threads.com/@newestpicks/post/Dg3XAHtGy5y",
       "status": "published",
       "mediaType": "IMAGE"
+    },
+    {
+      "network": "threads",
+      "slug": "owala-hydrojug",
+      "id": "17921757954545693",
+      "url": "https://www.threads.com/@newestpicks/post/Dg3XLrTmGh-",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "threads",
+      "slug": "keurig-express",
+      "id": "18048796925835831",
+      "url": "https://www.threads.com/@newestpicks/post/Dg3XNt4GAJm",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "threads",
+      "slug": "beats-solo",
+      "id": "18653601751030609",
+      "url": "https://www.threads.com/@newestpicks/post/Dg3XPuZGH44",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "threads",
+      "slug": "owala-freesip",
+      "id": "18010551740793408",
+      "url": "https://www.threads.com/@newestpicks/post/Dg3XRvXmAib",
+      "status": "published",
+      "mediaType": "IMAGE"
     }
   ],
-  "errors": {
-    "threads": "HTTP 400 at graph.threads.net; check provider before retrying."
-  }
+  "errors": {},
+  "threadsRecovery": "Five image posts confirmed via official API"
 }
