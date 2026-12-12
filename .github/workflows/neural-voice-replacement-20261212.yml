@@ -20,9 +20,12 @@ jobs:
       - name: Prepare neural voice
         run: |
           test ! -e social/history/2026-12-12-voice-replacement.json
-          /usr/bin/python3.12 -m venv .voice-venv
+          python3 -m venv .bootstrap
+          .bootstrap/bin/pip install --quiet uv
+          .bootstrap/bin/uv python install 3.12
+          .bootstrap/bin/uv venv --python 3.12 --seed .voice-venv
           .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.4.9' soundfile Pillow
-          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
           curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
       - name: Render five videos with natural US English narration
         run: |
