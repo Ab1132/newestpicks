@@ -20,6 +20,7 @@ jobs:
       - name: Prepare neural voice
         run: |
           test ! -e social/history/2026-12-12-voice-replacement.json
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
           python3 -m venv .bootstrap
           .bootstrap/bin/pip install --quiet uv
           .bootstrap/bin/uv python install 3.12
