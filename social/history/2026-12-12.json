@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-12",
+  "additionalPosts": [
+    {
+      "network": "youtube",
+      "slug": "airpods-beats",
+      "id": "zJbGX5kSZ48",
+      "url": "https://www.youtube.com/watch?v=zJbGX5kSZ48",
+      "status": "public",
+      "processing": "uploaded",
+      "title": "AirPods Pro 3 vs Beats Solo 4: Which Fits Your Commute?",
+      "page": "/comparisons/airpods-pro-3-vs-beats-solo-4/"
+    },
+    {
+      "network": "youtube",
+      "slug": "owala-hydrojug",
+      "id": "JGDMYUvo-lo",
+      "url": "https://www.youtube.com/watch?v=JGDMYUvo-lo",
+      "status": "public",
+      "processing": "uploaded",
+      "title": "Owala FreeSip 24 oz vs HydroJug Traveler 40 oz",
+      "page": "/comparisons/owala-freesip-vs-hydrojug-traveler/"
+    },
+    {
+      "network": "youtube",
+      "slug": "keurig-express",
+      "id": "XUDDGxGJkRM",
+      "url": "https://www.youtube.com/watch?v=XUDDGxGJkRM",
+      "status": "public",
+      "processing": "uploaded",
+      "title": "Keurig K-Express Review: Is Single-Serve Worth It?",
+      "page": "/reviews/keurig-k-express-review/"
+    },
+    {
+      "network": "youtube",
+      "slug": "beats-solo",
+      "id": "8Djw4B_Rjnw",
+      "url": "https://www.youtube.com/watch?v=8Djw4B_Rjnw",
+      "status": "public",
+      "processing": "uploaded",
+      "title": "Beats Solo 4 Review: Three Things Before You Buy",
+      "page": "/reviews/beats-solo-4-review/"
+    },
+    {
+      "network": "youtube",
+      "slug": "owala-freesip",
+      "id": "KKcyjdmQvxY",
+      "url": "https://www.youtube.com/watch?v=KKcyjdmQvxY",
+      "status": "public",
+      "processing": "uploaded",
+      "title": "Owala FreeSip 24 oz Review: Is the Lid Worth It?",
+      "page": "/reviews/owala-freesip-review/"
+    },
+    {
+      "network": "facebook",
+      "slug": "airpods-beats",
+      "id": "1451697621368544_122104671363574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122104671363574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "owala-hydrojug",
+      "id": "1451697621368544_122104671483574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122104671483574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "keurig-express",
+      "id": "1451697621368544_122104671735574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122104671735574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "beats-solo",
+      "id": "1451697621368544_122104671855574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122104671855574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "facebook",
+      "slug": "owala-freesip",
+      "id": "1451697621368544_122104672029574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122104672029574818",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "airpods-beats",
+      "id": "17920554615603275",
+      "url": "https://www.instagram.com/p/Dg3W4jSGgKG/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "owala-hydrojug",
+      "id": "17971804692215269",
+      "url": "https://www.instagram.com/p/Dg3W6JFGueW/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "keurig-express",
+      "id": "18099301475671282",
+      "url": "https://www.instagram.com/p/Dg3W7xAGhT8/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "beats-solo",
+      "id": "18123724498991011",
+      "url": "https://www.instagram.com/p/Dg3W9aVGr7n/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "instagram",
+      "slug": "owala-freesip",
+      "id": "18451310218183270",
+      "url": "https://www.instagram.com/p/Dg3W_Cmmli6/",
+      "status": "published",
+      "mediaType": "IMAGE"
+    },
+    {
+      "network": "threads",
+      "slug": "airpods-beats",
+      "id": "18004728746852703",
+      "url": "https://www.threads.com/@newestpicks/post/Dg3XAHtGy5y",
+      "status": "published",
+      "mediaType": "IMAGE"
+    }
+  ],
+  "errors": {
+    "threads": "HTTP 400 at graph.threads.net; check provider before retrying."
+  }
+}
