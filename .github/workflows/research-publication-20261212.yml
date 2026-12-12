@@ -1,0 +1,64 @@
+name: NewestPicks narrated research publication 2026-12-12
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/research-publication-20261212.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-social-20261212
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Validate daily marker and prepare rendering
+        run: |
+          test ! -e social/history/2026-12-12.json
+          test "$(TZ=America/Sao_Paulo date +%F)" = 2026-12-12
+          python3 -m py_compile social/research_media_20261212.py social/research_publish_20261212.py
+          python3 -m pip install --quiet Pillow
+          if ! command -v espeak-ng && ! command -v espeak; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq espeak-ng
+          fi
+          if ! command -v ffmpeg; then sudo apt-get install -y -qq ffmpeg; fi
+      - name: Generate five original illustrated and narrated videos
+        run: |
+          python3 social/research_media_20261212.py
+          for f in daily-media-20261212/*.mp4; do
+            ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of compact "$f"
+          done
+      - name: Host original illustrations at immutable GitHub URLs
+        id: assets
+        run: |
+          git config user.name "newestpicks-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add social-assets/2026-12-12-*.jpg
+          git commit -m "Add original model comparison artwork for December 12"
+          git push origin HEAD:feat/social-official-apis
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish only to verified accounts and record individual links
+        env:
+          ASSET_SHA: ${{ steps.assets.outputs.sha }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID || secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/research_publish_20261212.py
+      - name: Persist publication history without secrets
+        if: always() && steps.assets.outcome == 'success'
+        run: |
+          if test -f social/history/2026-12-12.json; then
+            git add social/history/2026-12-12.json
+            git commit -m "Record December 12 verified publication results"
+            git push origin HEAD:feat/social-official-apis
+          fi
