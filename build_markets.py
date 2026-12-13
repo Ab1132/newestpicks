@@ -585,11 +585,15 @@ def restore_observed_prices():
  if not path.is_file():return
  observations=json.loads(path.read_text(encoding="utf-8"))
  for d in PRODUCTS:
-  if d["store"]!="ml":continue
   p=observations.get(d.get("catalogId",d["id"]))
   if not isinstance(p,dict):continue
   amount=p.get("price");ref=p.get("reference");date=p.get("date")
   if not isinstance(amount,int) or not 0<amount<=100000000 or not isinstance(date,str) or not re.fullmatch(r"\d{2}/\d{2}/\d{4}",date):continue
+  if d["store"]=="amazon":
+   from urllib.parse import urlsplit
+   src=urlsplit(str(p.get("source","")))
+   if src.scheme!="https" or src.hostname not in ("www.amazon.com.br","amazon.com.br") or not re.search(r"/(?:dp|gp/product)/"+re.escape(d["id"])+r"(?:/|$)",src.path):continue
+   d.update(priceSource=p["source"],priceBasis="reported",priceDateKind="observed")
   d.update(price=amount,reference=ref if isinstance(ref,int) and ref>amount else None,date=date)
   d["discount"]=int(100*(d["reference"]-amount)/d["reference"]) if d["reference"] else 0
 def live_key(d):
@@ -663,8 +667,8 @@ def br_coupons():
 
 def generate(dest):
  import_curated()
- restore_observed_prices()
  restore_amazon_research()
+ restore_observed_prices()
  # Research batches consolidated in catalog_br_curated.json; no network collection during deploy.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
