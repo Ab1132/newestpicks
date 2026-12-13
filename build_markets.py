@@ -388,14 +388,23 @@ def photo(d):
  expiry=f' data-image-expiry="{e(d["imgExpiry"])}"' if d.get("imgExpiry") else ""
  return f'<div class="photo"><img src="{e(d["img"])}" alt="{e(d["t"])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"{expiry}><span class="missing" hidden>Foto não disponível</span></div>'
 def price(d):
+ if d.get("price") and d.get("priceSource"):
+  ref=d.get("reference")
+  label="Preço típico anterior" if d.get("priceBasis")=="typical" else "Referência informada"
+  was=f'<span class="price-before">{label}: <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
+  date_label="Registro" if d.get("priceDateKind")=="observed" else "Pesquisa"
+  return f'<div class="price-history"><span class="history-label">Preço informado por fonte independente</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div><small>{date_label}: {e(d["date"])} · <a href="{e(d["priceSource"])}" target="_blank" rel="nofollow noopener">Fonte</a> · confirme na Amazon</small></div>'
  if d.get("price"):
   ref=d.get("reference")
   was=f'<span class="price-before">De <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
   saving=f'<span class="price-savings">Economia de {brl(ref-d["price"])}</span>' if ref and ref>d["price"] else ""
   return f'<div class="price-history"><span class="history-label">Preço histórico encontrado</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div>{saving}<small>{e(d["date"])} · confirme na loja</small></div>'
- return '<div class="price-fallback"><small>Veja o preço atualizado na loja.</small></div>'
+ return f'<div class="price-fallback"><small>{"Consultar preço na Amazon" if d["store"]=="amazon" else "Veja o preço atualizado na loja."}</small></div>'
 def promo(d):
  pct=d.get("discount",0)
+ if d.get("priceSource") and pct>0:
+  label="abaixo do preço típico" if d.get("priceBasis")=="typical" else "desconto informado pela fonte"
+  return f'<div class="history-promo"><strong>{pct}%</strong><span>{label} · {e(d["date"])}</span></div>'
  return f'<div class="history-promo"><strong>{pct}% OFF</strong><span>Desconto registrado · {e(d["date"])}</span></div>' if pct>0 else '<span class="timestamp">Desconto não confirmado</span>'
 def buy(d):
  rel="sponsored nofollow noopener" if d["affiliate"] else "nofollow noopener"
@@ -422,6 +431,154 @@ setInterval(renderLive,30000);
 window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
 def details(d):
  return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{price_controls(d)}{buy(d)}</aside></section>'
+
+# Independent Brazilian price research; not an official real-time Amazon offer.
+AMAZON_BR_RESEARCH = {
+ "B0FNV6GP6K": {
+  "price": 41990,
+  "reference": 57475,
+  "date": "12/12/2026",
+  "source": "https://farejapreco.com.br/p/amazon-B0FNV6GP6K/mouse-sem-fio-logitech-mx-master-3s-bluetooth-edition-grafite",
+  "basis": "typical",
+  "dateKind": "observed"
+ },
+ "B07CTN7X2Y": {
+  "price": 6590,
+  "reference": 8445,
+  "date": "11/12/2026",
+  "source": "https://farejapreco.com.br/p/amazon-B07CTN7X2Y/bosch-kit-de-pontas-e-brocas-x-line-33-pcs",
+  "basis": "typical",
+  "dateKind": "observed"
+ },
+ "B0DBR3DZWG": {
+  "price": 91105,
+  "reference": 99740,
+  "date": "10/12/2026",
+  "source": "https://farejapreco.com.br/p/amazon-B0DBR3DZWG/ssd-kingston-nv3-1tb-m-2-2280-nvme-gen4-desempenho-e-eficiencia-para-upgrade-de-",
+  "basis": "typical",
+  "dateKind": "observed"
+ },
+ "B0DBR9RZLV": {
+  "price": 66405,
+  "reference": None,
+  "date": "10/12/2026",
+  "source": "https://farejapreco.com.br/p/amazon-B0DBR9RZLV/ssd-kingston-nv3-500gb-m-2-2280-nvme-gen4-rapido-e-compacto-para-upgrade-de-pc-o",
+  "basis": None,
+  "dateKind": "observed"
+ },
+ "B0CQKCQZL7": {
+  "price": 2590,
+  "reference": 3629,
+  "date": "11/12/2026",
+  "source": "https://ninjadasofertas.com/produto/shampoo-l-oreal-paris-elseve-glycolic-gloss-400ml-acido-glicolico-e-perolas-nutritivas-fios-luminosos-desde-a-b0cqkcqzl7",
+  "basis": "reported",
+  "dateKind": "source_review"
+ },
+ "B0BPP8DRKL": {
+  "price": 5136,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/mause",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0F99ZZV44": {
+  "price": 38805,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/philco",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B08XQWLDKP": {
+  "price": 30990,
+  "reference": None,
+  "date": "12/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/bosch",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0C6KJ3R71": {
+  "price": 49669,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/soundcore",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0CJ9RGJ18": {
+  "price": 91999,
+  "reference": None,
+  "date": "11/12/2026",
+  "source": "https://uaibaixou.com.br/produto/B0CJ9RGJ18/mouse-gamer-sem-fio-logitech-g-pro-x-superlight-2-com-tecnologia-lightspeed-ultraleve-switch-lightfo/",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0C2JFGFK9": {
+  "price": 12749,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/oster",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0D98VK8PP": {
+  "price": 34900,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/airfrayer",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0F3PQHWTZ": {
+  "price": 268850,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/780nc",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0FPPJF4Y7": {
+  "price": 102284,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/asin-research/BR/B0FPPJF4Y7",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B0FPJ5GYPG": {
+  "price": 80911,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/samsung",
+  "basis": None,
+  "dateKind": "source_review"
+ },
+ "B07RK4HST7": {
+  "price": 9299,
+  "reference": None,
+  "date": "13/12/2026",
+  "source": "https://www.xydc.com/opendata/search-term-analysis/BR/cicatribem",
+  "basis": None,
+  "dateKind": "source_review"
+ }
+}
+
+def restore_amazon_research():
+ from datetime import datetime, timezone, timedelta
+ from urllib.parse import urlsplit
+ now=datetime.now(timezone(timedelta(hours=-3))).date()
+ for d in PRODUCTS:
+  if d["store"]!="amazon":continue
+  p=AMAZON_BR_RESEARCH.get(d["id"])
+  if not p:continue
+  try:day=datetime.strptime(p["date"],"%d/%m/%Y").date()
+  except (ValueError,TypeError):continue
+  if not 0<=(now-day).days<=7:continue
+  amount=p["price"];ref=p["reference"];u=urlsplit(p["source"])
+  if type(amount) is not int or not 0<amount<=100000000 or u.scheme!="https":continue
+  ref=ref if type(ref) is int and amount<ref<=100000000 else None
+  d.update(price=amount,reference=ref,date=p["date"],priceSource=p["source"],priceBasis=p["basis"],priceDateKind=p["dateKind"],discount=(100*(ref-amount)//ref if ref else 0))
 
 def restore_observed_prices():
  path=Path(__file__).resolve().parent/"catalog_br_prices_observed.json"
@@ -507,6 +664,7 @@ def br_coupons():
 def generate(dest):
  import_curated()
  restore_observed_prices()
+ restore_amazon_research()
  # Research batches consolidated in catalog_br_curated.json; no network collection during deploy.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
