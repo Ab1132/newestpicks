@@ -16,7 +16,7 @@ function isAdmin(req) {
   if (i < 0) return false;
   const user = pair.slice(0, i), pass = pair.slice(i + 1);
   const a = Buffer.from(user), b = Buffer.from(process.env.X_CONNECT_USER || "");
-  const c = Buffer.from(pass), d = Buffer.from(process.env.X_CONNECT_PASSWORD || "");
+  const c = Buffer.from(pass), d = Buffer.from(process.env.X_CONNECT_PASSWORD_ENC || process.env.X_CONNECT_PASSWORD || "");
   return a.length === b.length && c.length === d.length &&
     crypto.timingSafeEqual(a,b) && crypto.timingSafeEqual(c,d);
 }
