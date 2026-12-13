@@ -85,13 +85,13 @@ def import_curated():
      d.update(url=link,affiliate=True)
    d.update(img=img,source=source)
    if store=="amazon" and x.get("sourceType")=="creators_api":
-    for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+    for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","discountExpiry","sourceType"):
      if key in x:d[key]=x[key]
    prior=byid.get((store,id))
    if prior:
     prior.update(img=img,source=source)
     if store=="amazon" and x.get("sourceType")=="creators_api":
-     for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+     for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","discountExpiry","sourceType"):
       if key in x:prior[key]=x[key]
     if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
    else:
@@ -428,6 +428,11 @@ def price(d):
  return f'<div class="price-fallback"><small>{"Consultar preço na Amazon" if d["store"]=="amazon" else "Veja o preço atualizado na loja."}</small></div>'
 def promo(d):
  pct=d.get("discount",0)
+ if d.get("priceBasis")=="amazon_api" and d.get("discountExpiry"):
+  try:
+   from datetime import datetime,timezone
+   if datetime.fromisoformat(str(d["discountExpiry"]).replace("Z","+00:00"))<=datetime.now(timezone.utc):pct=0
+  except (TypeError,ValueError):pct=0
  if d.get("priceSource") and pct>0:
   if d.get("priceBasis")=="amazon_api":
    label="desconto informado pela Amazon"
