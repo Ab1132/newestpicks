@@ -1,0 +1,54 @@
+name: NewestPicks read-only Meta metrics
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/social-readonly-metrics-20261212.yml']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Read aggregate account and post metrics
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          PYTHONPATH=social python3 - <<'PY'
+          import json,os,urllib.parse as u
+          from daily_publish_media import request
+          def read(base,path,token,params):
+              try: return request(base+path+'?'+u.urlencode(params),token)
+              except Exception as e: return {'error':str(e) if isinstance(e,RuntimeError) else type(e).__name__}
+          fb='https://graph.facebook.com/v27.0/'
+          th='https://graph.threads.net/v1.0/'
+          fbt=os.environ['FB_PAGE_TOKEN'];igt=os.environ['IG_ACCESS_TOKEN'];tt=os.environ['THREADS_ACCESS_TOKEN']
+          page='1451697621368544';ig='17841450512860348'
+          print('FB_ACCOUNT',json.dumps(read(fb,page,fbt,{'fields':'id,followers_count,fan_count'})))
+          print('IG_ACCOUNT',json.dumps(read(fb,ig,igt,{'fields':'id,followers_count,media_count'})))
+          me=read(th,'me',tt,{'fields':'id,username'})
+          print('THREADS_ACCOUNT',json.dumps(me))
+          dates=['2026-12-11','2026-12-12']
+          for day in dates:
+              data=json.load(open('social/history/'+day+'.json'))
+              rows=[dict(v,network=k) for k,v in data.get('posts',{}).items() if v.get('status')=='published']+data.get('additionalPosts',[])
+              for x in rows:
+                  net=x.get('network');id=x.get('id')
+                  if net=='facebook':
+                      basic=read(fb,id,fbt,{'fields':'id,likes.summary(true).limit(0),comments.summary(true).limit(0),shares'})
+                      insights={}
+                      for metric in ['post_impressions_unique','post_impressions','post_clicks','post_media_view']:
+                          insights[metric]=read(fb,id+'/insights',fbt,{'metric':metric})
+                      print('METRIC',json.dumps({'date':day,'network':net,'id':id,'basic':basic,'insights':insights}))
+                  elif net=='instagram':
+                      basic=read(fb,id,igt,{'fields':'id,like_count,comments_count'})
+                      insights={}
+                      for metric in ['reach','views','saved','shares','total_interactions']:
+                          insights[metric]=read(fb,id+'/insights',igt,{'metric':metric})
+                      print('METRIC',json.dumps({'date':day,'network':net,'id':id,'basic':basic,'insights':insights}))
+                  elif net=='threads':
+                      print('METRIC',json.dumps({'date':day,'network':net,'id':id,'insights':read(th,id+'/insights',tt,{'metric':'views,likes,replies,reposts,quotes'})}))
+          PY
