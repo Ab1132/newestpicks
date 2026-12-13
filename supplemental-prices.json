@@ -292,5 +292,21 @@
     "source": "https://trackpin.co/p/B08C96BG9H",
     "referenceCents": 14995,
     "referenceType": "amazon_uvp"
+  },
+  "B0DJY2PWTY": {
+    "amountCents": 1699,
+    "referenceCents": 1999,
+    "referenceType": "source_reference",
+    "checkedAt": "2026-12-13T05:29:00Z",
+    "code": "",
+    "source": "https://dealschecked.com/deals/thermomaven-thermomaven-professional-digital-meat-thermometer-ultra-fast-b0djy2pwty"
+  },
+  "B0HKFMR5VC": {
+    "amountCents": 799,
+    "referenceCents": 1599,
+    "referenceType": "source_reference",
+    "checkedAt": "2026-12-12T18:48:00Z",
+    "code": "8U5RFRHR",
+    "source": "https://onecutecouponer.com/amazon-deals/december112026/"
   }
 }
