@@ -504,6 +504,112 @@ def generate(dest):
  link='<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="display:block;text-align:center;padding:5px 12px;background:#e5f6e9;color:#075740;font-size:12px;font-weight:700">🇧🇷 Brasil · Português · Ofertas em R$ →</a>'
  html,n=re.subn(r'<body\b[^>]*>',lambda m:m.group(0)+link,html,count=1)
  assert n==1
+ # Shared mobile storefront: preserve links, filters, pricing and existing routing.
+ def mobile_nav(markup):
+  def wrap_nav(match):
+   links=match.group(2)
+   assert links.count('<a ')>=4, 'Expected storefront navigation links'
+   return match.group(1)+'<div class="np-nav-links">'+links+'</div>'+match.group(3)
+  markup,n=re.subn(r'(<nav class="nav"><div class="wrap"><a class="logo"[^>]*>.*?</a>)(.*?)(<(?:form|div) class="search"\b)',wrap_nav,markup,count=1,flags=re.S)
+  assert n==1, 'Missing storefront navigation'
+  return markup
+ html=mobile_nav(html)
+ page=mobile_nav(page)
+ (br/'index.html').write_text(page,encoding='utf-8')
+ with (dest/'storefront-carousel-v2.css').open('a',encoding='utf-8') as mobile:
+  mobile.write("""
+/* NewestPicks shared mobile layout: US + BR. Desktop layout stays intact. */
+.np-nav-links{display:contents}
+.nav .np-nav-links>a{color:#fff}
+@media(max-width:760px){
+ :root{--bg:#edf4ef;--ink:#152923;--muted:#465d51}
+ body{background:linear-gradient(180deg,#d4e9da 0,#edf4ef 420px,#edf4ef 100%);font-size:14px}
+ .wrap{width:calc(100% - 24px);max-width:100%;margin-inline:auto}
+ .status .wrap{min-height:30px;gap:5px;flex-wrap:wrap;padding:5px 0}
+ .status .pill{white-space:normal;font-size:10px;line-height:1.3;padding:3px 7px}
+ .nav{box-shadow:0 3px 12px #123d2822}
+ .nav .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 0 8px;min-height:0}
+ .nav .logo{font-size:26px;line-height:1.15;justify-self:start;min-height:36px;display:flex;align-items:center}
+ .nav .search{grid-row:2;width:100%;min-width:0;margin:0;border-radius:11px;min-height:46px;overflow:hidden}
+ .nav .search input{flex:1;min-width:0;width:100%;min-height:46px;padding:10px 12px;font-size:16px}
+ .nav .search button{min-width:46px;min-height:46px;padding:0 10px}
+ .nav .np-nav-links{display:flex;align-items:center;min-width:0;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#8fbd9e transparent;padding:2px 2px 6px}
+ .nav .np-nav-links>a{flex:none;display:flex;align-items:center;min-height:44px;padding:7px 12px;border:1px solid #ffffff32;background:#ffffff12;border-radius:9px;font-size:13px;font-weight:650;text-decoration:none}
+ .nav .np-nav-links>a:active,.nav .np-nav-links>a:focus-visible{background:#ffffff28}
+ .nav .np-nav-links>a:first-child{background:#ffce43;color:#203326;border-color:#ffce43}
+ .brand-hero{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:13px;padding:20px 16px;margin:14px auto 12px;border-radius:17px;background:radial-gradient(ellipse at top right,#19895e 0,transparent 67%),linear-gradient(120deg,#064936,#075b40);box-shadow:0 5px 14px #06493624;animation:none}
+ .brand-hero h2{font-size:clamp(23px,5.9vw,32px);line-height:1.12;letter-spacing:-.8px;margin:0 0 8px}
+ .brand-hero p{font-size:13px;line-height:1.45;color:#e6f7eb}
+ .brand-hero .hero-actions{width:100%;margin:0}
+ .brand-hero .hero-primary{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;padding:10px 12px;border-radius:10px;font-size:14px;text-decoration:none}
+ .featured-strip{margin:12px auto 18px;padding:13px 10px 8px;border-radius:15px;background:linear-gradient(145deg,#cde7d4,#e5f2e8);animation:none}
+ .strip-head{margin:0 2px 10px;align-items:flex-start}
+ .strip-head h2{font-size:21px;line-height:1.15;letter-spacing:-.4px}
+ .strip-head p{font-size:11px;line-height:1.4;max-width:56ch}
+ .strip-track{grid-auto-columns:calc((100% - 16px)/1.85);gap:10px;padding:3px 1px 8px;scroll-snap-type:x mandatory;scroll-padding-inline:1px}
+ .strip-track .product{min-width:0}
+ .strip-controls button{width:44px;height:44px;border-radius:50%!important;background:#fff;color:#064936;border:1px solid #a8c8b5;font-size:27px;box-shadow:0 3px 10px #143c2430}
+ .strip-controls #strip-prev{left:2px}.strip-controls #strip-next{right:2px}
+ .intro.catalog-intro{align-items:flex-start;gap:5px;flex-wrap:wrap;margin:15px 0 7px}
+ .catalog-intro h1{font-size:clamp(20px,5.3vw,26px);line-height:1.2;letter-spacing:-.5px;max-width:100%}
+ .catalog-intro>span{font-size:11px;white-space:normal;background:#dceee3;padding:4px 8px;border-radius:20px}
+ .reviewnote.compact-disclosure{font-size:11px;line-height:1.5;margin:0 0 8px;overflow-wrap:anywhere}
+ .filterpanel{padding:13px 11px;margin:12px 0 14px;border:1px solid #bad6c3;border-radius:14px;background:#f8fcf9;box-shadow:0 2px 8px #143c240a}
+ .filtertop{gap:8px;margin-bottom:10px}
+ .filtertop h2{font-size:17px;line-height:1.2;color:#064936}
+ .filtertop .chip,.filterreset{display:inline-flex;align-items:center;min-height:44px;padding:6px 9px;font-size:12px;white-space:normal}
+ .filterfields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .filterfields label{font-size:12px;font-weight:700;color:#3d5547;gap:4px;min-width:0}
+ .filterfields label:last-child{grid-column:1/-1}
+ .filterfields select{min-width:0;width:100%;min-height:46px;font-size:16px;padding:8px 6px;border-radius:9px;background:#fff;text-overflow:ellipsis}
+ .filterbottom{gap:8px;margin-top:9px;font-size:12px}
+ .filterbottom label{min-height:44px;align-items:center;line-height:1.3}
+ .filterbottom input{flex:none;width:21px;height:21px;margin:0 4px 0 0}
+ .filterbottom span{font-size:11px;line-height:1.4}
+ .resultshead{margin:12px 0 8px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .grid>.product,.strip-track>.product{border-radius:13px;border-color:#d0e1d6;box-shadow:0 2px 9px #163b2410;min-width:0}
+ .product .photo{aspect-ratio:1/1;background:#fff}
+ .product .photo img,.strip-track .photo img{padding:9px}
+ .product .imagewrap{min-width:0}
+ .product .save{width:44px;height:44px;top:5px;right:5px;font-size:22px;box-shadow:0 1px 5px #123d2812}
+ .product .discount{top:6px;left:6px;max-width:calc(100% - 57px);font-size:12px!important;padding:4px 6px}
+ .product .cardbody{padding:10px 9px;gap:7px;min-width:0}
+ .product .cardbody .name,.strip-track .cardbody .name{font-size:14px;line-height:1.3;min-height:2.6em;overflow-wrap:anywhere}
+ .product .tag,.product .timestamp,.product .history-promo span,.product .paid,.product .couponhint{max-width:100%;overflow-wrap:anywhere}
+ .product .tag{align-self:flex-start;white-space:normal}
+ .product .price,.product .price-line{gap:4px 6px}
+ .product .price,.product .price-history strong{font-size:clamp(18px,5vw,24px);line-height:1.2;letter-spacing:-.4px;color:#087550}
+ .product .price s,.product .price-before{font-size:11px;color:#53675e;white-space:normal}
+ .product .history-promo strong{font-size:12px;max-width:100%;white-space:normal}
+ .product .price-history small,.product .history-label{font-size:11px;line-height:1.35}
+ .product .cardbody .buy{min-height:46px;font-size:13px;line-height:1.2;border-radius:9px;padding:8px 5px;white-space:normal;overflow-wrap:anywhere;margin-top:auto}
+ .product .paid{font-size:10px;line-height:1.3}
+ .codebutton,.chip,.toolbar button{min-height:44px}
+ .detailgrid{grid-template-columns:minmax(0,1fr);gap:15px}
+ .detailgrid>*{min-width:0;overflow-wrap:anywhere}
+ .detailgrid aside{grid-column:auto;padding:14px}
+ .detailgrid .buy{min-height:48px;display:flex;justify-content:center;align-items:center;border-radius:10px}
+ .detailgrid .detailphoto{max-width:420px;margin-inline:auto;width:100%}
+ .panel{padding:15px;overflow-wrap:anywhere}
+ .spec{table-layout:fixed;overflow-wrap:anywhere}
+ .spec th,.spec td{padding:8px}
+ .foot{margin:25px auto 0;padding:16px 0 25px;overflow-wrap:anywhere}
+ .foot a{line-height:1.9}
+}
+@media(max-width:360px){
+ .wrap{width:calc(100% - 16px)}
+ .grid{gap:7px}
+ .product .cardbody{padding:8px 6px}
+ .product .cardbody .name{font-size:13px}
+ .filterfields{gap:8px}
+ .filterfields select{padding-inline:4px}
+}
+@media(min-width:541px) and (max-width:760px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .strip-track{grid-auto-columns:calc((100% - 22px)/2.75)}
+}
+""")
  home.write_text(html,encoding='utf-8')
  sitemap=dest/'sitemap.xml';xml=sitemap.read_text(encoding='utf-8')
  assert '</urlset>' in xml and f'<loc>{BASE}/br/</loc>' not in xml
