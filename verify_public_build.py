@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit, urljoin, unquote, parse_qs
 
 root = Path(sys.argv[1])
-for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "catalogo.json", "favicon.png", "blog/index.html", "comparisons/index.html", "reviews/index.html"):
+for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "catalogo.json", "favicon.png", "coupons.js", "coupons.css", "blog/index.html", "comparisons/index.html", "reviews/index.html"):
     assert (root / name).is_file(), f"Missing deployment file: {name}"
 home = (root / "index.html").read_text(encoding="utf-8")
 assert '<meta name="robots" content="index,follow">' in home
@@ -111,6 +111,13 @@ for d in snapshot["items"]:
         assert type(p["referenceCents"]) is int and p["referenceCents"]>p["amountCents"]
 node=shutil.which("node")
 assert node, "Node.js required for the storefront syntax check"
+subprocess.run([node,"--check",str(root/"coupons.js")],check=True)
+coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
+for feature in ("function showCoupons","Active coupons","Expired coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate"):
+    assert feature in coupon_js, f"Missing coupon page feature: {feature}"
+coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
+for feature in ("Active coupons","Expired coupons","Reveal code","Redeem on Amazon","data-coupon-code"):
+    assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]
