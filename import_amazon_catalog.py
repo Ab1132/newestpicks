@@ -382,7 +382,7 @@ def make_record(item, market_key, category, now):
                 "observedAt": iso(now),
                 "reportedStart": iso(now),
                 "reportedEnd": offer.get("dealEnd", ""),
-                "hideAfter": iso(expires),
+                "hideAfter": iso(discount_expires),
                 "terms": "Amazon-reported savings. Price and availability may change.",
             }
         return record
