@@ -109,10 +109,37 @@ def generate(dest,items,now,active):
         try:
             if not expiry or datetime.fromisoformat(str(expiry).replace("Z","+00:00"))<=now:return '<p class="coupon-meta">Check the current price on Amazon.</p>'
         except (TypeError,ValueError):return '<p class="coupon-meta">Check the current price on Amazon.</p>'
-        money=lambda n:'
+        money=lambda n:"$"+format(n/100,",.2f")
+        has_reference=type(reference) is int and reference>amount
+        return '<div class="coupon-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if has_reference else '')+(('<small>Save '+money(reference-amount)+'</small>') if has_reference else '')+'</div>'
+    def is_coupon(d):
+        promo=d.get("promo") or {}
+        kind=str(d.get("couponType") or promo.get("couponType") or "").lower()
+        return bool(promo.get("code")) or kind in ("clip","activate","clip_coupon")
+    def coupon_card(d,expired=False):
+        promo=d.get("promo") or {}
+        code=str(promo.get("code") or "")
+        asin=d["asin"];title=d["t"];image=d["img"]
+        end=str(promo.get("reportedEnd") or "")
+        observed=str(promo.get("observedAt") or "")
+        try:checked=datetime.fromisoformat(observed.replace("Z","+00:00")).strftime("%b %d, %Y")
+        except (TypeError,ValueError):checked=""
+        target=e(base)+"/#/deal/"+e(asin)
+        url=e(d.get("url") or ("https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
+        if expired:
+            action='<span class="coupon-expired">Expired</span>'
+        elif code:
+            action='<button class="coupon-reveal" type="button" data-coupon-code="'+e(code)+'" aria-expanded="false">Reveal code</button><span class="coupon-code" hidden></span><a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Redeem on Amazon</a>'
+        else:
+            action='<a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Activate on Amazon</a>'
+        source=str(promo.get("source") or d.get("researchSource") or "")
+        kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
+        discount=(str(promo.get("percent"))+"% OFF*") if promo.get("percent") else "Coupon offer"
+        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+("Expired" if expired else "Reported offer")+((" · "+("Ended " if expired else "Ends ")+e(end)) if end else "")+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
+    coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;button.textContent="Copy code";button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
         if kind=="coupon":
-            selected=[d for d in approved if (d.get("promo") or {}).get("code") and active(d,now) and (coupon_end(d) is None or coupon_end(d)>now)]
-            expired=[d for d in approved if (d.get("promo") or {}).get("code") and coupon_end(d) is not None and coupon_end(d)<=now]
+            selected=[d for d in approved if is_coupon(d) and active(d,now) and (coupon_end(d) is None or coupon_end(d)>now)]
+            expired=[d for d in approved if is_coupon(d) and coupon_end(d) is not None and coupon_end(d)<=now]
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
             expired.sort(key=lambda d:coupon_end(d),reverse=True)
             catalog="/#/coupons"
