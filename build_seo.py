@@ -155,7 +155,8 @@ def generate(dest,items,now,active):
             catalog="/#/"
         selected=selected[:12]
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
-        body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">Browse the full coupon page</a></p>'
+        catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
+        body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
         body+=section(h1,p1)+section(h2,p2)
         if kind=="coupon":
             active_cards=''.join(coupon_card(d,False) for d in selected)
