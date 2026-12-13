@@ -49,36 +49,53 @@ for d in PRODUCTS:
  if d["id"] in MANUAL_IMAGES:d["img"]=MANUAL_IMAGES[d["id"]]
 
 def import_curated():
- from urllib.parse import urlsplit,parse_qs
- path=Path(__file__).resolve().parent/"catalog_br_curated.json"
- if not path.is_file():return
- batch=json.loads(path.read_text(encoding="utf-8"))
- assert isinstance(batch,list)
+ from urllib.parse import urlsplit
+ from datetime import datetime,timezone
+ root=Path(__file__).resolve().parent
+ paths=[root/"catalog_br_curated.json",root/"catalog_br_amazon_api.json"]
  byid={(d["store"],d.get("catalogId",d["id"])):d for d in PRODUCTS}
- for x in batch:
-  if not isinstance(x,dict):continue
-  store=x.get("store");id=x.get("id");title=x.get("t");cat=x.get("cat");img=x.get("img");source=x.get("source")
-  if store not in ("amazon","ml") or not all(isinstance(v,str) and v.strip() for v in (id,title,cat,img,source)):continue
-  if not re.fullmatch(r"[A-Z0-9]{10}" if store=="amazon" else r"MLB\d{6,12}",id):continue
-  u=urlsplit(img);src=urlsplit(source)
-  if u.scheme!="https" or src.scheme!="https" or u.username or u.password or src.username or src.password:continue
-  if store=="amazon":
-   if u.hostname not in ("m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com") or not u.path.startswith("/images/I/"):continue
-   if src.hostname not in ("www.amazon.com.br","amazon.com.br") or id not in src.path:continue
-   d=amazon(id,title[:240],cat[:80])
-  else:
-   if u.hostname not in ("http2.mlstatic.com","http2.mlstatic.com.br") or not u.path.startswith("/D_"):continue
-   if src.hostname not in ("www.mercadolivre.com.br","mercadolivre.com.br","produto.mercadolivre.com.br") or id not in src.path.replace("-",""):continue
-   d=dict(id=id,catalogId=id,t=title[:240],cat=cat[:80],store="ml",url=source.split("?")[0],affiliate=False,kind="product")
-   link=x.get("affiliateUrl")
-   if isinstance(link,str) and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link):
-    d.update(url=link,affiliate=True)
-  prior=byid.get((store,id))
-  if prior:
-   prior.update(img=img)
-   if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
-  else:
-   d.update(img=img,source=source);PRODUCTS.append(d);byid[(store,id)]=d
+ now=datetime.now(timezone.utc)
+ for path in paths:
+  if not path.is_file():continue
+  batch=json.loads(path.read_text(encoding="utf-8"))
+  assert isinstance(batch,list)
+  for x in batch:
+   if not isinstance(x,dict):continue
+   store=x.get("store");id=x.get("id");title=x.get("t");cat=x.get("cat");img=x.get("img");source=x.get("source")
+   if store not in ("amazon","ml") or not all(isinstance(v,str) and v.strip() for v in (id,title,cat,img,source)):continue
+   if not re.fullmatch(r"[A-Z0-9]{10}" if store=="amazon" else r"MLB\d{6,12}",id):continue
+   u=urlsplit(img);src=urlsplit(source)
+   if u.scheme!="https" or src.scheme!="https" or u.username or u.password or src.username or src.password:continue
+   if store=="amazon":
+    if u.hostname not in ("m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com") or not u.path.startswith("/images/I/"):continue
+    if src.hostname not in ("www.amazon.com.br","amazon.com.br") or id not in src.path:continue
+    if x.get("sourceType")=="creators_api":
+     try:
+      expiry=datetime.fromisoformat(str(x.get("contentExpiry","")).replace("Z","+00:00"))
+      image_expiry=datetime.fromisoformat(str(x.get("imgExpiry","")).replace("Z","+00:00"))
+      if expiry.tzinfo is None or image_expiry.tzinfo is None or expiry<=now or image_expiry<=now:continue
+     except (TypeError,ValueError):continue
+    d=amazon(id,title[:240],cat[:80])
+   else:
+    if u.hostname not in ("http2.mlstatic.com","http2.mlstatic.com.br") or not u.path.startswith("/D_"):continue
+    if src.hostname not in ("www.mercadolivre.com.br","mercadolivre.com.br","produto.mercadolivre.com.br") or id not in src.path.replace("-",""):continue
+    d=dict(id=id,catalogId=id,t=title[:240],cat=cat[:80],store="ml",url=source.split("?")[0],affiliate=False,kind="product")
+    link=x.get("affiliateUrl")
+    if isinstance(link,str) and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link):
+     d.update(url=link,affiliate=True)
+   d.update(img=img,source=source)
+   if store=="amazon" and x.get("sourceType")=="creators_api":
+    for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+     if key in x:d[key]=x[key]
+   prior=byid.get((store,id))
+   if prior:
+    prior.update(img=img,source=source)
+    if store=="amazon" and x.get("sourceType")=="creators_api":
+     for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+      if key in x:prior[key]=x[key]
+    if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
+   else:
+    PRODUCTS.append(d);byid[(store,id)]=d
 
 
 
@@ -342,7 +359,8 @@ def refresh_images():
   list(pool.map(indexed_reference,PRODUCTS))
  print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
 
-GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
+GTM="""<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5J2QMVVQ');</script><!-- End Google Tag Manager -->"""
+GTM_BODY="""<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5J2QMVVQ" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"""
 US_JS="""(function(){
 try{
  const u=new URL(location.href),p=u.searchParams.get('market');
@@ -388,6 +406,15 @@ def photo(d):
  expiry=f' data-image-expiry="{e(d["imgExpiry"])}"' if d.get("imgExpiry") else ""
  return f'<div class="photo"><img src="{e(d["img"])}" alt="{e(d["t"])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"{expiry}><span class="missing" hidden>Foto não disponível</span></div>'
 def price(d):
+ if d.get("price") and d.get("priceBasis")=="amazon_api":
+  from datetime import datetime,timezone,timedelta
+  try:
+   checked=datetime.fromisoformat(str(d.get("priceCheckedAt","")).replace("Z","+00:00")).astimezone(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y %H:%M")
+  except (TypeError,ValueError):checked=e(d.get("date",""))
+  ref=d.get("reference")
+  was=f'<span class="price-before">De <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
+  saving=f'<span class="price-savings">Economia de {brl(ref-d["price"])}</span>' if ref and ref>d["price"] else ""
+  return f'<div class="price-history"><span class="history-label">Preço consultado na Amazon</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div>{saving}<small>Consulta: {checked} · preço e disponibilidade podem mudar</small></div>'
  if d.get("price") and d.get("priceSource"):
   ref=d.get("reference")
   label="Preço típico anterior" if d.get("priceBasis")=="typical" else "Referência informada"
@@ -403,8 +430,13 @@ def price(d):
 def promo(d):
  pct=d.get("discount",0)
  if d.get("priceSource") and pct>0:
-  label="abaixo do preço típico" if d.get("priceBasis")=="typical" else "desconto informado pela fonte"
-  return f'<div class="history-promo"><strong>{pct}%</strong><span>{label} · {e(d["date"])}</span></div>'
+  if d.get("priceBasis")=="amazon_api":
+   label="desconto informado pela Amazon"
+   date_label=e(d.get("date",""))
+  else:
+   label="abaixo do preço típico" if d.get("priceBasis")=="typical" else "desconto informado pela fonte"
+   date_label=e(d["date"])
+  return f'<div class="history-promo"><strong>{pct}%</strong><span>{label} · {date_label}</span></div>'
  return f'<div class="history-promo"><strong>{pct}% OFF</strong><span>Desconto registrado · {e(d["date"])}</span></div>' if pct>0 else '<span class="timestamp">Desconto não confirmado</span>'
 def buy(d):
  rel="sponsored nofollow noopener" if d["affiliate"] else "nofollow noopener"
@@ -570,6 +602,7 @@ def restore_amazon_research():
  now=datetime.now(timezone(timedelta(hours=-3))).date()
  for d in PRODUCTS:
   if d["store"]!="amazon":continue
+  if d.get("priceBasis")=="amazon_api":continue
   p=AMAZON_BR_RESEARCH.get(d["id"])
   if not p:continue
   try:day=datetime.strptime(p["date"],"%d/%m/%Y").date()
@@ -585,6 +618,7 @@ def restore_observed_prices():
  if not path.is_file():return
  observations=json.loads(path.read_text(encoding="utf-8"))
  for d in PRODUCTS:
+  if d.get("priceBasis")=="amazon_api":continue
   p=observations.get(d.get("catalogId",d["id"]))
   if not isinstance(p,dict):continue
   amount=p.get("price");ref=p.get("reference");date=p.get("date")
@@ -686,8 +720,15 @@ def generate(dest):
  # Research batches consolidated in catalog_br_curated.json; no network collection during deploy.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
- missing=[d['id'] for d in PRODUCTS if not d.get('img')]
- PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product']
+ from datetime import datetime,timezone
+ now=datetime.now(timezone.utc)
+ def fresh_content(d):
+  expiry=d.get("contentExpiry")
+  if not expiry:return True
+  try:return datetime.fromisoformat(str(expiry).replace("Z","+00:00"))>now
+  except (TypeError,ValueError):return False
+ missing=[d['id'] for d in PRODUCTS if not d.get('img') or not fresh_content(d)]
+ PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product' and fresh_content(d)]
  apply_affiliate_results()
  assert len(PRODUCTS)>=1500, 'Brazil catalog must retain at least 1500 verified product-image records'
  assert all(d.get('img') for d in PRODUCTS)
@@ -726,7 +767,7 @@ def generate(dest):
  (br/'catalogo.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
  data=json.dumps(rows[:48],ensure_ascii=False).replace('<','\\u003c')
  cats=''.join(f'<option>{e(c)}</option>' for c in sorted({d['cat'] for d in PRODUCTS}))
- page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script></head><body><div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#cupons">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Maiores descontos</h2><p>Seleção com descontos registrados de 25% ou mais · confirme as condições atuais na loja</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de maiores descontos">{''.join(map(card,featured))}</div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog">{br_coupons()}<header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços e descontos históricos, quando disponíveis. Confira os valores e condições atuais na loja. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><p id="price-status" class="reviewnote compact-disclosure" role="status">Consultas ao vivo dependem da disponibilidade das fontes oficiais.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Desconto mínimo<select id="min"><option value="">Qualquer desconto</option><option value="10">10% ou mais</option><option value="25">25% ou mais</option><option value="50">50% ou mais</option><option value="70">70% ou mais</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="price-high">Maior preço encontrado</option><option value="off">Maior desconto</option><option value="savings">Maior economia</option><option value="az">Nome A–Z</option></select></label></div><div class="filterbottom"><label><input type="checkbox" id="priced"> Apenas produtos com preço encontrado</label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
+ page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script></head><body>{GTM_BODY}<div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#cupons">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Maiores descontos</h2><p>Seleção com descontos registrados de 25% ou mais · confirme as condições atuais na loja</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de maiores descontos">{''.join(map(card,featured))}</div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog">{br_coupons()}<header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços e descontos históricos, quando disponíveis. Confira os valores e condições atuais na loja. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><p id="price-status" class="reviewnote compact-disclosure" role="status">Consultas ao vivo dependem da disponibilidade das fontes oficiais.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Desconto mínimo<select id="min"><option value="">Qualquer desconto</option><option value="10">10% ou mais</option><option value="25">25% ou mais</option><option value="50">50% ou mais</option><option value="70">70% ou mais</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="price-high">Maior preço encontrado</option><option value="off">Maior desconto</option><option value="savings">Maior economia</option><option value="az">Nome A–Z</option></select></label></div><div class="filterbottom"><label><input type="checkbox" id="priced"> Apenas produtos com preço encontrado</label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
  (br/'index.html').write_text(page,encoding='utf-8')
  html=html.replace('</head>',alternates()+'<script src="/market-selector.js" defer></script></head>',1)
  link='<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="display:block;text-align:center;padding:5px 12px;background:#e5f6e9;color:#075740;font-size:12px;font-weight:700">🇧🇷 Brasil · Português · Ofertas em R$ →</a>'
