@@ -1,0 +1,60 @@
+name: NewestPicks publish existing Full HD Instagram renders
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/instagram-hosted-reuse-20261213.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: newestpicks-instagram-hosted-reuse-20261213
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Download previously validated Full HD renders
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ig-hd-*
+          path: rendered
+          github-token: ${{ github.token }}
+          repository: Ab1132/newestpicks
+          run-id: 49124253981
+      - name: Host MP4s and publish verified Reels
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p social-assets/reels
+          for slug in chopper-cleanup office-setup brush-heads cookware-fit usb-c-check; do
+            test -s "rendered/ig-hd-$slug/$slug-hd.mp4"
+            cp "rendered/ig-hd-$slug/$slug-hd.mp4" "social-assets/reels/2026-12-13-$slug.mp4"
+          done
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin feat/social-official-apis
+          git rebase origin/feat/social-official-apis
+          git add social-assets/reels/2026-12-13-*.mp4
+          git commit -m 'Host five Full HD Instagram Reels' || true
+          git push origin HEAD:feat/social-official-apis
+          export ASSET_SHA=$(git rev-parse HEAD)
+          python3 social/instagram_hosted_20261213.py
+      - name: Persist confirmed publication history
+        if: always()
+        run: |
+          if test -f social/history/2026-12-13-instagram-hosted-reels.json; then
+            git config user.name newestpicks-bot
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add social/history/2026-12-13-instagram-hosted-reels.json
+            git commit -m 'Record hosted Instagram Reel publication results' || true
+            git fetch origin feat/social-official-apis
+            git rebase origin/feat/social-official-apis
+            git push origin HEAD:feat/social-official-apis
+          fi
