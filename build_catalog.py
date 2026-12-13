@@ -82,7 +82,7 @@ def normalize(r,now):
         status='amazon_creators_api' if api_record else 'reported_not_checkout_verified'
         terms=clean(p.get('terms')) or ('Amazon-reported savings; price and availability may change.' if api_record else '')
         promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd=clean(p.get('reportedEnd'),70),hideAfter=iso(end),observedAt=iso(observed),terms=terms,source=source,status=status,issueDate=observed.date().isoformat(),discountBasis=basis)
-    result=dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo)
+    result=dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo,couponType=clean(r.get('couponType') or (p or {}).get('couponType'),24))
     if api_record:
         result.update(sourceType='creators_api',imgExpiry=iso(image_expiry),contentExpiry=iso(content_expiry))
         rp=r.get('reportedPrice')
