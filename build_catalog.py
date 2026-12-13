@@ -255,6 +255,56 @@ def main():
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
+    # Keep the public favicon URL stable, but publish a 96px version of the
+    # existing 32px RGBA brand icon using only the Python standard library.
+    import struct, zlib
+    icon = dest/'favicon.png'
+    png = icon.read_bytes()
+    assert png[:8] == b'\x89PNG\r\n\x1a\n'
+    offset, compressed = 8, []
+    while offset < len(png):
+        length = struct.unpack_from('>I', png, offset)[0]
+        kind = png[offset+4:offset+8]
+        data = png[offset+8:offset+8+length]
+        if kind == b'IHDR':
+            w,h,depth,mode,compression,filter_method,interlace = struct.unpack('>IIBBBBB',data)
+        elif kind == b'IDAT':
+            compressed.append(data)
+        offset += length+12
+        if kind == b'IEND':
+            break
+    if w == h == 32 and (depth,mode,compression,filter_method,interlace) == (8,6,0,0,0):
+        raw = zlib.decompress(b''.join(compressed))
+        stride = w*4
+        assert len(raw) == h*(stride+1)
+        previous = bytearray(stride)
+        scaled = bytearray()
+        def paeth(a,b,c):
+            p = a+b-c
+            da,db,dc = abs(p-a),abs(p-b),abs(p-c)
+            return a if da<=db and da<=dc else b if db<=dc else c
+        for y in range(h):
+            pos=y*(stride+1)
+            method=raw[pos]
+            row=bytearray(raw[pos+1:pos+1+stride])
+            assert 0<=method<=4
+            for x in range(stride):
+                a=row[x-4] if x>=4 else 0
+                b=previous[x]
+                c=previous[x-4] if x>=4 else 0
+                predictor=(0,a,b,(a+b)//2,paeth(a,b,c))[method]
+                row[x]=(row[x]+predictor)&255
+            enlarged=b'\x00'+b''.join(bytes(row[x:x+4])*3 for x in range(0,stride,4))
+            scaled.extend(enlarged*3)
+            previous=row
+        def chunk(kind,data):
+            return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+        icon.write_bytes(png[:8]+chunk(b'IHDR',struct.pack('>IIBBBBB',96,96,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(scaled,9))+chunk(b'IEND',b''))
+        w=h=96
+    assert w==h and w>=48, 'Public favicon must be square and at least 48px'
+    old_icon='<link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">'
+    assert old_icon in public_html
+    public_html=public_html.replace(old_icon,f'<link rel="icon" type="image/png" sizes="{w}x{h}" href="/favicon.png">',1)
     # Administrative pages are noindex but still have descriptive metadata.
     for name,desc in {
         'capturar.html':'Ferramenta de revisão e captura de produtos para o catálogo NewestPicks.',
