@@ -41,6 +41,39 @@ def apply(dest, entries):
         target.write_text(before + block + marker + after, encoding="utf-8")
     return len(grouped)
 
+
+
+# Public Pinterest web tracking; no checkout or app-install events.
+PINTEREST_JS = "(function(){\n'use strict';\nconst TAG='2612824709918', KEY='np_pinterest_consent_v1';\nconst br=document.documentElement.lang.toLowerCase().startsWith('pt');\nconst tr=(pt,en)=>br?pt:en;\nlet enabled=false, lastRoute='', lastSearch='', searchTimer;\nfunction choice(){try{return localStorage.getItem(KEY)}catch(e){return null}}\nfunction store(v){try{localStorage.setItem(KEY,v)}catch(e){}}\nfunction track(name,data={}){if(enabled&&choice()==='yes'&&!navigator.globalPrivacyControl&&typeof window.pintrk==='function')window.pintrk('track',name,data);}\nfunction route(){\n if(!enabled)return;\n const h=location.hash.slice(1), path=h.split('?')[0], id=(path.match(/^\\/(?:deal|produto)\\/([A-Z0-9]+)$/)||[])[1];\n const key=location.pathname+(path.startsWith('/')?path:'');\n if(key!==lastRoute){lastRoute=key;track('pagevisit',id?{line_items:[{product_id:id}]}:{});if(id)track('viewcontent',{line_items:[{product_id:id}]});if(path.startsWith('/category/'))track('viewcategory');}\n const q=new URLSearchParams(h.split('?')[1]||'').get('q')||'';\n if(q&&q!==lastSearch){lastSearch=q;track('search');}else if(!q)lastSearch='';\n}\nfunction start(){\n if(enabled||navigator.globalPrivacyControl||choice()!=='yes')return;\n enabled=true;\n if(!window.pintrk){\n   window.pintrk=function(){window.pintrk.queue.push(Array.prototype.slice.call(arguments))};\n   window.pintrk.queue=[];window.pintrk.version='3.0';\n   const script=document.createElement('script');script.async=true;script.src='https://s.pinimg.com/ct/core.js';document.head.appendChild(script);\n   window.pintrk('load',TAG);\n }\n window.pintrk('page');route();\n}\nconst panel=document.createElement('section');\npanel.setAttribute('aria-label',tr('Preferências do Pinterest','Pinterest preferences'));\npanel.style.cssText='position:fixed;bottom:16px;right:16px;left:auto;width:min(360px,calc(100vw - 32px));z-index:10000;background:#fff;color:#172d23;border:1px solid #c5d6cc;border-radius:12px;box-shadow:0 4px 24px #0002;padding:14px;font:14px/1.45 system-ui,sans-serif;box-sizing:border-box';\nconst message=document.createElement('p');message.style.margin='0 0 10px';message.textContent=tr('Podemos usar a tag do Pinterest para medir visitas e cliques e melhorar anúncios? A escolha é opcional.','May we use the Pinterest tag to measure visits and clicks and improve ads? This is optional.');panel.appendChild(message);\nconst privacy=document.createElement('a');privacy.href='/privacy/#pinterest-web-tracking';privacy.textContent=tr('Privacidade','Privacy');privacy.style.cssText='color:#075740;display:inline-block;margin-bottom:10px';panel.appendChild(privacy);\nconst actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';panel.appendChild(actions);\nfunction button(label,yes){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;min-height:40px;padding:8px 12px;border:1px solid #075740;border-radius:8px;font:inherit;cursor:pointer;'+(yes?'background:#075740;color:white;':'background:white;color:#075740;');b.addEventListener('click',()=>{store(yes?'yes':'no');panel.hidden=true;if(yes)start();else if(enabled){enabled=false;location.reload();}});actions.appendChild(b);}\nbutton(tr('Recusar','Decline'),false);button(tr('Aceitar','Accept'),true);\npanel.hidden=!!choice()||!!navigator.globalPrivacyControl;document.body.appendChild(panel);\nconst prefs=document.createElement('button');prefs.type='button';prefs.textContent=tr('Preferências do Pinterest','Pinterest preferences');prefs.style.cssText='border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0';\nprefs.addEventListener('click',()=>{if(!navigator.globalPrivacyControl)panel.hidden=false;});(document.querySelector('footer')||document.body).appendChild(prefs);\nwindow.addEventListener('hashchange',route);\ndocument.addEventListener('click',function(ev){\n const a=ev.target.closest('a[href]');if(a){try{const u=new URL(a.href);const host=u.hostname.toLowerCase();const amazon=(host==='amazon.com'||host==='www.amazon.com'||host==='amazon.com.br'||host==='www.amazon.com.br')&&['newestpicks20-20','newestpicks-20'].includes(u.searchParams.get('tag'));const ml=host==='meli.la'&&a.rel.split(/\\s+/).includes('sponsored');if(amazon||ml){const asin=(u.pathname.match(/\\/dp\\/([A-Z0-9]{10})/)||[])[1];track('affiliate_click',asin?{line_items:[{product_id:asin}]}:{});}}catch(e){}}\n const b=ev.target.closest('[data-save]');if(b&&b.getAttribute('aria-pressed')!=='true'&&b.dataset.save)track('addtowishlist',{line_items:[{product_id:b.dataset.save}]});\n},true);\ndocument.addEventListener('input',function(ev){if(!br||ev.target.id!=='q')return;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{const q=ev.target.value.trim();if(q&&q!==lastSearch){lastSearch=q;track('search');}else if(!q)lastSearch='';},800);});\nstart();\n})();"
+
+def apply_pinterest(dest):
+    import subprocess
+    script = dest / "pinterest-web.js"
+    script.write_text(PINTEREST_JS, encoding="utf-8")
+    subprocess.run(["node", "--check", str(script)], check=True)
+    pages = 0
+    for target in dest.rglob("index.html"):
+        rel = target.relative_to(dest)
+        if any(part in {"admin", "capturar", "preview"} for part in rel.parts):
+            continue
+        html = target.read_text(encoding="utf-8")
+        if "/pinterest-web.js" in html:
+            continue
+        before, marker, after = html.rpartition("</body>")
+        if not marker:
+            continue
+        if rel.as_posix() == "privacy/index.html":
+            before += '<section id="pinterest-web-tracking" class="wrap panel"><h2>Pinterest website tracking</h2><p>With your permission, the Pinterest tag measures website visits, product views, searches, wishlist additions and clicks on affiliate links for advertising measurement. Pinterest may receive browser and cookie identifiers and page information. We do not send email addresses, raw search terms or completed purchase events through this integration. You can change your choice using Pinterest preferences in the footer. See the <a href="https://policy.pinterest.com/en/privacy-policy">Pinterest Privacy Policy</a>.</p></section>'
+        html = before + '<script src="/pinterest-web.js" defer></script>' + marker + after
+        if rel.as_posix() == "br/index.html" and 'name="p:domain_verify"' not in html:
+            html = html.replace("</head>", '<meta name="p:domain_verify" content="d564fafcf87201e43022f08a77686c3d"/></head>', 1)
+        target.write_text(html, encoding="utf-8")
+        pages += 1
+    assert pages >= 2 and '2612824709918' in script.read_text(encoding="utf-8")
+    return pages
+
 if __name__ == "__main__":
     entries = json.loads((ROOT / "youtube-videos.json").read_text(encoding="utf-8"))
     print("YouTube video sections:", apply(Path(sys.argv[1]), entries))
+
+    print("Pinterest web tracking pages:", apply_pinterest(Path(sys.argv[1])))
