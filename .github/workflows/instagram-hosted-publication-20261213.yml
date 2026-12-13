@@ -1,0 +1,86 @@
+name: NewestPicks publish five Instagram Reels via hosted MP4
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/instagram-hosted-publication-20261213.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-instagram-hosted-publication-20261213
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        slug: [chopper-cleanup, office-setup, brush-heads, cookware-fit, usb-c-check]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Prepare rendering dependencies and approved voice
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          python3 -m venv .bootstrap
+          .bootstrap/bin/pip install --quiet uv
+          .bootstrap/bin/uv python install 3.12
+          .bootstrap/bin/uv venv --python 3.12 --seed .voice-venv
+          .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.6.1' soundfile Pillow
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+      - name: Render and validate Full HD Reel
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: OMP_NUM_THREADS=2 .voice-venv/bin/python social/instagram_hd_20261213.py render "$SLUG"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ig-hosted-${{ matrix.slug }}
+          path: review-batch/${{ matrix.slug }}/${{ matrix.slug }}-hd.mp4
+          retention-days: 7
+  publish:
+    if: github.run_attempt == 1
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ig-hosted-*
+          path: rendered
+      - name: Publish Reels using publicly hosted MP4 URLs
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          ASSET_SHA: ${{ steps.assets.outputs.sha }}
+        run: |
+          mkdir -p social-assets/reels
+          for slug in chopper-cleanup office-setup brush-heads cookware-fit usb-c-check; do
+            cp "rendered/ig-hosted-$slug/$slug-hd.mp4" "social-assets/reels/2026-12-13-$slug.mp4"
+          done
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add social-assets/reels/2026-12-13-*.mp4
+          git commit -m 'Host five Full HD Instagram Reels'
+          git push origin HEAD:feat/social-official-apis
+          echo "ASSET_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 social/instagram_hosted_20261213.py
+      - name: Persist confirmed publication history
+        if: always()
+        run: |
+          if test -f social/history/2026-12-13-instagram-hosted-reels.json; then
+            git config user.name newestpicks-bot
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add social/history/2026-12-13-instagram-hosted-reels.json
+            git commit -m 'Record hosted Instagram Reel publication results' || true
+            git pull --rebase origin feat/social-official-apis
+            git push origin HEAD:feat/social-official-apis
+          fi
