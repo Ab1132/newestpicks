@@ -58,16 +58,21 @@ def tile(base,a):
     path=a["section"]+"/"+a["slug"]+"/"
     return f'<a class="ed-tile" href="{e(base)}/{e(path)}">{image(a["slug"])}<div class="ed-tile-copy"><span class="ed-kicker">{e(a["section"].replace("blog","Buying guide").title())}</span><h3>{e(a["title"])}</h3><span class="ed-more">Read guide <span aria-hidden="true">→</span></span></div></a>'
 
-def products(a,approved,buy):
+def products(a,approved,buy,base="",price=None):
     if not a.get("products"):return ""
     cards=[]
     for name,asin in a["products"]:
         p=approved.get(asin)
         if p:
             photo=f'<img src="{e(p["img"])}" alt="{e(name)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+            detail=base+"/product/"+asin.lower()+"/"
+            photo_html=f'<a class="ed-product-photo" href="{e(detail)}" aria-label="View details for {e(name)}">{photo}</a>'
+            title_html=f'<h3><a href="{e(detail)}">{e(name)}</a></h3>'
         else:
-            photo=image(a["slug"])+'<span class="ed-image-note">Category illustration</span>'
-        cards.append(f'<article class="ed-product"><div class="ed-product-photo">{photo}</div><div class="ed-product-copy"><h3>{e(name)}</h3>{buy(asin)}</div></article>')
+            photo_html=f'<div class="ed-product-photo">{image(a["slug"])}<span class="ed-image-note">Category illustration</span></div>'
+            title_html=f'<h3>{e(name)}</h3>'
+        price_html=price(p) if price else ''
+        cards.append(f'<article class="ed-product">{photo_html}<div class="ed-product-copy">{title_html}{price_html}{buy(asin)}</div></article>')
     return '<section class="ed-picks" id="product-picks"><div class="ed-section-head"><p class="ed-kicker">Explore the options</p><h2>Products in this guide</h2><p class="note">As an Amazon Associate I earn from qualifying purchases. Check current prices and availability on Amazon.</p></div><div class="ed-product-grid">'+''.join(cards)+'</div></section>'
 
 CSS="""
@@ -86,11 +91,12 @@ CSS="""
 .ed-section-head{margin:0 0 14px}.ed-section-head h2{font-size:27px;margin:0 0 6px;letter-spacing:-.035em}.ed-section-head .note{margin:0}
 .ed-picks{padding:8px 0 24px;scroll-margin-top:15px}.ed-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 .ed-product{overflow:hidden;border:1px solid #e0e5dd;border-radius:14px;background:white;display:flex;flex-direction:column}
-.ed-product-photo{position:relative;display:grid;place-items:center;background:#f8faf7;min-height:190px;padding:14px}
+.ed-product-photo{position:relative;display:grid;place-items:center;background:#f8faf7;min-height:190px;padding:14px;text-decoration:none;color:inherit}
 .ed-product-photo img{width:100%;height:206px;object-fit:contain;display:block}
 .ed-image-note{position:absolute;bottom:6px;right:9px;font-size:11px;color:#405548;background:white;border-radius:4px;padding:2px 5px}
 .ed-product-copy{padding:18px;flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px}
-.ed-product-copy h3{width:100%;font-size:19px;margin:0 0 7px}.ed-product-copy .button{flex:1;text-align:center;padding:10px 13px;background:var(--ed-gold,#efc65c);border-radius:8px;font-size:14px}.ed-product-copy .paid{font-size:11px}
+.ed-product-copy h3{width:100%;font-size:19px;margin:0 0 7px}.ed-product-copy h3 a{color:inherit;text-decoration:none}.ed-product-copy h3 a:hover{text-decoration:underline}.ed-product-copy .button{flex:1;text-align:center;padding:10px 13px;background:var(--ed-gold,#efc65c);border-radius:8px;font-size:14px}.ed-product-copy .paid{font-size:11px}
+.ed-price{width:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}.ed-price strong{font-size:20px;color:var(--ed-green,#174e3e)}.ed-price small{width:100%;font-size:11px;color:var(--ed-muted)}.ed-price-before{font-size:12px;color:var(--ed-muted)}.ed-price-savings{font-size:12px;color:var(--ed-green);font-weight:750}.ed-price-note{width:100%;font-size:12px;color:var(--ed-muted);margin:0}
 .ed-reading{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:28px;align-items:start}
 .ed-article{background:white;border:1px solid #e0e5dd;border-radius:14px;padding:clamp(22px,3vw,36px)}
 .ed-article>section{padding:0 0 23px;margin:0 0 25px;border-bottom:1px solid #e4e8e2;scroll-margin-top:20px}
