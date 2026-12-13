@@ -60,7 +60,6 @@ jobs:
         env:
           IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          ASSET_SHA: ${{ steps.assets.outputs.sha }}
         run: |
           mkdir -p social-assets/reels
           for slug in chopper-cleanup office-setup brush-heads cookware-fit usb-c-check; do
@@ -71,7 +70,8 @@ jobs:
           git add social-assets/reels/2026-12-13-*.mp4
           git commit -m 'Host five Full HD Instagram Reels'
           git push origin HEAD:feat/social-official-apis
-          echo "ASSET_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          export ASSET_SHA=$(git rev-parse HEAD)
+          echo "ASSET_SHA=$ASSET_SHA" >> "$GITHUB_ENV"
           python3 social/instagram_hosted_20261213.py
       - name: Persist confirmed publication history
         if: always()
