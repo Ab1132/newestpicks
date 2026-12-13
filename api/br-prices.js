@@ -11,7 +11,7 @@ const config=()=>({amazon:!!(process.env.AMAZON_BR_CREATORS_CLIENT_ID&&process.e
 function cents(n,currency){if(currency!=='BRL'||typeof n!=='number'||!Number.isFinite(n)||n<=0||n>1000000)return null;return Math.round(n*100);}
 function offer(amount,reference,source){if(!Number.isSafeInteger(amount)||amount<=0)return null;return {price:amount,reference:Number.isSafeInteger(reference)&&reference>amount?reference:null,checkedAt:new Date().toISOString(),source};}
 function parseAmazon(row){
- const offers=(row.offersV2?.listings||[]).filter(x=>x.isBuyBoxWinner===true&&x.violatesMAP===false&&String(x.condition?.value).toLowerCase()==='new'&&x.availability?.type==='IN_STOCK'&&(!x.dealDetails||x.dealDetails.accessType==='ALL'));
+ const offers=(row.offersV2?.listings||[]).filter(x=>x.isBuyBoxWinner===true&&x.violatesMAP!==true&&String(x.condition?.value).toLowerCase()==='new'&&x.availability?.type==='IN_STOCK'&&(!x.dealDetails||x.dealDetails.accessType==='ALL'));
  if(offers.length!==1)return null;
  const x=offers[0],p=x.price||{},deal=x.dealDetails||{};
  if(deal.endTime&&(!Number.isFinite(Date.parse(deal.endTime))||Date.parse(deal.endTime)<=Date.now()))return null;
@@ -30,7 +30,7 @@ async function amazon(ids){
   const t=await json('https://api.amazon.com/auth/o2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'client_credentials',client_id:process.env.AMAZON_BR_CREATORS_CLIENT_ID,client_secret:process.env.AMAZON_BR_CREATORS_CLIENT_SECRET,scope:'creatorsapi::default'})});
   if(!t.access_token)throw Error('authentication');access=t.access_token;expires=Date.now()+Math.max(0,(Number(t.expires_in||300)-60)*1000);
  }
- const data=await json('https://creatorsapi.amazon/catalog/v1/getItems',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+access,'x-marketplace':'www.amazon.com.br'},body:JSON.stringify({itemIds:ids,itemIdType:'ASIN',marketplace:'www.amazon.com.br',partnerTag:'newestpicks-20',condition:'New',resources:['offersV2.listings.price','offersV2.listings.availability','offersV2.listings.condition','offersV2.listings.dealDetails','offersV2.listings.isBuyBoxWinner','offersV2.listings.type']})});
+ const data=await json('https://creatorsapi.amazon/catalog/v1/getItems',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+access,'x-marketplace':'www.amazon.com.br'},body:JSON.stringify({itemIds:ids,itemIdType:'ASIN',marketplace:'www.amazon.com.br',partnerTag:'newestpicks-20',condition:'New',currencyOfPreference:'BRL',resources:['offersV2.listings.price','offersV2.listings.availability','offersV2.listings.condition','offersV2.listings.dealDetails','offersV2.listings.isBuyBoxWinner','offersV2.listings.type']})});
  const out={};for(const row of data.itemsResult?.items||[]){if(ids.includes(row.asin)){const p=parseAmazon(row);if(p)out[row.asin]=p;}}return out;
 }
 async function ml(id){
@@ -60,7 +60,7 @@ async function handler(req,res){
  if(!enabled[store]){res.setHeader('Cache-Control','no-store');return res.status(503).json({error:'provider_not_configured',store});}
  try{
   const prices=store==='amazon'?await amazon(ids):Object.fromEntries((await Promise.all(ids.map(async id=>[id,await ml(id).catch(()=>null)]))).filter(([,p])=>p));
-  res.setHeader('Cache-Control',Object.keys(prices).length?'public, max-age=0, s-maxage=300':'no-store');
+  res.setHeader('Cache-Control',Object.keys(prices).length?'public, max-age=0, s-maxage=3600':'no-store');
   return res.status(200).json({prices});
  }catch(e){res.setHeader('Cache-Control','no-store');return res.status(502).json({error:'provider_unavailable',store});}
 }
