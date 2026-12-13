@@ -21,7 +21,11 @@ for loc in urls:
     assert u.scheme == "https" and u.netloc == "www.newestpicks.com", loc.text
     page = root / u.path.strip("/") / "index.html"
     assert page.is_file(), f"Missing sitemap page: {loc.text}"
-    assert '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8"), loc.text
+    rendered=page.read_text(encoding="utf-8")
+    assert '<meta name="robots" content="index,follow">' in rendered, loc.text
+    assert 'GTM-5J2QMVVQ' in rendered and 'GTM-PLTTF4WB' not in rendered, f"Wrong GTM container: {loc.text}"
+    if u.path not in ('/','/br/'):
+        assert 'BreadcrumbList' in rendered, f"Missing breadcrumb schema: {loc.text}"
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(); self.canon=[]; self.titles=0; self.h1=0; self.links=[]; self.ids=set(); self.description=0
@@ -99,6 +103,9 @@ import shutil, subprocess, tempfile
 for path in SHOP_PAGES:
     assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
+deals_landing=(root/"amazon-deals"/"index.html").read_text(encoding="utf-8")
+assert 'class="ed-product"' in deals_landing, "Commercial deals landing has no product cards"
+assert 'https://www.newestpicks.com/product/' in deals_landing, "Commercial product cards do not lead to internal details first""
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
