@@ -21,7 +21,10 @@ for loc in urls:
     assert u.scheme == "https" and u.netloc == "www.newestpicks.com", loc.text
     page = root / u.path.strip("/") / "index.html"
     assert page.is_file(), f"Missing sitemap page: {loc.text}"
-    assert '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8"), loc.text
+    page_html=page.read_text(encoding="utf-8")
+    assert '<meta name="robots" content="index,follow">' in page_html, loc.text
+    assert 'GTM-5J2QMVVQ' in page_html, f"Missing current GTM on {loc.text}"
+    assert 'GTM-PLTTF4WB' not in page_html, f"Obsolete GTM remains on {loc.text}"
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(); self.canon=[]; self.titles=0; self.h1=0; self.links=[]; self.ids=set(); self.description=0
@@ -99,6 +102,11 @@ import shutil, subprocess, tempfile
 for path in SHOP_PAGES:
     assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
+    commercial=(root/path/"index.html").read_text(encoding="utf-8")
+    assert "How NewestPicks presents prices and promotions" in commercial, f"Missing price transparency section: {path}"
+    assert any(marker in commercial for marker in ("shop-product-grid","No active coupon codes currently confirmed","No recent price checks confirm products under","No recently reported offers in this category")), f"Missing product or empty-state section: {path}"
+for page in (root/"product").glob("*/index.html"):
+    assert '<meta name="robots" content="noindex,follow">' in page.read_text(encoding="utf-8"), f"Thin product page must remain noindex: {page}"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
