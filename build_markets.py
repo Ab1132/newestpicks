@@ -49,36 +49,53 @@ for d in PRODUCTS:
  if d["id"] in MANUAL_IMAGES:d["img"]=MANUAL_IMAGES[d["id"]]
 
 def import_curated():
- from urllib.parse import urlsplit,parse_qs
- path=Path(__file__).resolve().parent/"catalog_br_curated.json"
- if not path.is_file():return
- batch=json.loads(path.read_text(encoding="utf-8"))
- assert isinstance(batch,list)
+ from urllib.parse import urlsplit
+ from datetime import datetime,timezone
+ root=Path(__file__).resolve().parent
+ paths=[root/"catalog_br_curated.json",root/"catalog_br_amazon_api.json"]
  byid={(d["store"],d.get("catalogId",d["id"])):d for d in PRODUCTS}
- for x in batch:
-  if not isinstance(x,dict):continue
-  store=x.get("store");id=x.get("id");title=x.get("t");cat=x.get("cat");img=x.get("img");source=x.get("source")
-  if store not in ("amazon","ml") or not all(isinstance(v,str) and v.strip() for v in (id,title,cat,img,source)):continue
-  if not re.fullmatch(r"[A-Z0-9]{10}" if store=="amazon" else r"MLB\d{6,12}",id):continue
-  u=urlsplit(img);src=urlsplit(source)
-  if u.scheme!="https" or src.scheme!="https" or u.username or u.password or src.username or src.password:continue
-  if store=="amazon":
-   if u.hostname not in ("m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com") or not u.path.startswith("/images/I/"):continue
-   if src.hostname not in ("www.amazon.com.br","amazon.com.br") or id not in src.path:continue
-   d=amazon(id,title[:240],cat[:80])
-  else:
-   if u.hostname not in ("http2.mlstatic.com","http2.mlstatic.com.br") or not u.path.startswith("/D_"):continue
-   if src.hostname not in ("www.mercadolivre.com.br","mercadolivre.com.br","produto.mercadolivre.com.br") or id not in src.path.replace("-",""):continue
-   d=dict(id=id,catalogId=id,t=title[:240],cat=cat[:80],store="ml",url=source.split("?")[0],affiliate=False,kind="product")
-   link=x.get("affiliateUrl")
-   if isinstance(link,str) and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link):
-    d.update(url=link,affiliate=True)
-  prior=byid.get((store,id))
-  if prior:
-   prior.update(img=img)
-   if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
-  else:
-   d.update(img=img,source=source);PRODUCTS.append(d);byid[(store,id)]=d
+ now=datetime.now(timezone.utc)
+ for path in paths:
+  if not path.is_file():continue
+  batch=json.loads(path.read_text(encoding="utf-8"))
+  assert isinstance(batch,list)
+  for x in batch:
+   if not isinstance(x,dict):continue
+   store=x.get("store");id=x.get("id");title=x.get("t");cat=x.get("cat");img=x.get("img");source=x.get("source")
+   if store not in ("amazon","ml") or not all(isinstance(v,str) and v.strip() for v in (id,title,cat,img,source)):continue
+   if not re.fullmatch(r"[A-Z0-9]{10}" if store=="amazon" else r"MLB\d{6,12}",id):continue
+   u=urlsplit(img);src=urlsplit(source)
+   if u.scheme!="https" or src.scheme!="https" or u.username or u.password or src.username or src.password:continue
+   if store=="amazon":
+    if u.hostname not in ("m.media-amazon.com","images-amazon.com","images-na.ssl-images-amazon.com","images-eu.ssl-images-amazon.com") or not u.path.startswith("/images/I/"):continue
+    if src.hostname not in ("www.amazon.com.br","amazon.com.br") or id not in src.path:continue
+    if x.get("sourceType")=="creators_api":
+     try:
+      expiry=datetime.fromisoformat(str(x.get("contentExpiry","")).replace("Z","+00:00"))
+      image_expiry=datetime.fromisoformat(str(x.get("imgExpiry","")).replace("Z","+00:00"))
+      if expiry.tzinfo is None or image_expiry.tzinfo is None or expiry<=now or image_expiry<=now:continue
+     except (TypeError,ValueError):continue
+    d=amazon(id,title[:240],cat[:80])
+   else:
+    if u.hostname not in ("http2.mlstatic.com","http2.mlstatic.com.br") or not u.path.startswith("/D_"):continue
+    if src.hostname not in ("www.mercadolivre.com.br","mercadolivre.com.br","produto.mercadolivre.com.br") or id not in src.path.replace("-",""):continue
+    d=dict(id=id,catalogId=id,t=title[:240],cat=cat[:80],store="ml",url=source.split("?")[0],affiliate=False,kind="product")
+    link=x.get("affiliateUrl")
+    if isinstance(link,str) and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",link):
+     d.update(url=link,affiliate=True)
+   d.update(img=img,source=source)
+   if store=="amazon" and x.get("sourceType")=="creators_api":
+    for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+     if key in x:d[key]=x[key]
+   prior=byid.get((store,id))
+   if prior:
+    prior.update(img=img,source=source)
+    if store=="amazon" and x.get("sourceType")=="creators_api":
+     for key in ("imgExpiry","contentExpiry","price","reference","discount","date","priceSource","priceBasis","priceDateKind","priceCheckedAt","priceCurrency","sourceType"):
+      if key in x:prior[key]=x[key]
+    if d.get('affiliate'):prior.update(url=d['url'],affiliate=True)
+   else:
+    PRODUCTS.append(d);byid[(store,id)]=d
 
 
 
@@ -388,6 +405,15 @@ def photo(d):
  expiry=f' data-image-expiry="{e(d["imgExpiry"])}"' if d.get("imgExpiry") else ""
  return f'<div class="photo"><img src="{e(d["img"])}" alt="{e(d["t"])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"{expiry}><span class="missing" hidden>Foto não disponível</span></div>'
 def price(d):
+ if d.get("price") and d.get("priceBasis")=="amazon_api":
+  from datetime import datetime,timezone,timedelta
+  try:
+   checked=datetime.fromisoformat(str(d.get("priceCheckedAt","")).replace("Z","+00:00")).astimezone(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y %H:%M")
+  except (TypeError,ValueError):checked=e(d.get("date",""))
+  ref=d.get("reference")
+  was=f'<span class="price-before">De <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
+  saving=f'<span class="price-savings">Economia de {brl(ref-d["price"])}</span>' if ref and ref>d["price"] else ""
+  return f'<div class="price-history"><span class="history-label">Preço consultado na Amazon</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div>{saving}<small>Consulta: {checked} · preço e disponibilidade podem mudar</small></div>'
  if d.get("price") and d.get("priceSource"):
   ref=d.get("reference")
   label="Preço típico anterior" if d.get("priceBasis")=="typical" else "Referência informada"
@@ -403,8 +429,13 @@ def price(d):
 def promo(d):
  pct=d.get("discount",0)
  if d.get("priceSource") and pct>0:
-  label="abaixo do preço típico" if d.get("priceBasis")=="typical" else "desconto informado pela fonte"
-  return f'<div class="history-promo"><strong>{pct}%</strong><span>{label} · {e(d["date"])}</span></div>'
+  if d.get("priceBasis")=="amazon_api":
+   label="desconto informado pela Amazon"
+   date_label=e(d.get("date",""))
+  else:
+   label="abaixo do preço típico" if d.get("priceBasis")=="typical" else "desconto informado pela fonte"
+   date_label=e(d["date"])
+  return f'<div class="history-promo"><strong>{pct}%</strong><span>{label} · {date_label}</span></div>'
  return f'<div class="history-promo"><strong>{pct}% OFF</strong><span>Desconto registrado · {e(d["date"])}</span></div>' if pct>0 else '<span class="timestamp">Desconto não confirmado</span>'
 def buy(d):
  rel="sponsored nofollow noopener" if d["affiliate"] else "nofollow noopener"
@@ -570,6 +601,7 @@ def restore_amazon_research():
  now=datetime.now(timezone(timedelta(hours=-3))).date()
  for d in PRODUCTS:
   if d["store"]!="amazon":continue
+  if d.get("priceBasis")=="amazon_api":continue
   p=AMAZON_BR_RESEARCH.get(d["id"])
   if not p:continue
   try:day=datetime.strptime(p["date"],"%d/%m/%Y").date()
@@ -585,6 +617,7 @@ def restore_observed_prices():
  if not path.is_file():return
  observations=json.loads(path.read_text(encoding="utf-8"))
  for d in PRODUCTS:
+  if d.get("priceBasis")=="amazon_api":continue
   p=observations.get(d.get("catalogId",d["id"]))
   if not isinstance(p,dict):continue
   amount=p.get("price");ref=p.get("reference");date=p.get("date")
@@ -686,8 +719,15 @@ def generate(dest):
  # Research batches consolidated in catalog_br_curated.json; no network collection during deploy.
  # Validated image URLs are persisted; do not re-request failed listings on each build.
  # Products without a confirmed photo remain in source, not the public grid.
- missing=[d['id'] for d in PRODUCTS if not d.get('img')]
- PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product']
+ from datetime import datetime,timezone
+ now=datetime.now(timezone.utc)
+ def fresh_content(d):
+  expiry=d.get("contentExpiry")
+  if not expiry:return True
+  try:return datetime.fromisoformat(str(expiry).replace("Z","+00:00"))>now
+  except (TypeError,ValueError):return False
+ missing=[d['id'] for d in PRODUCTS if not d.get('img') or not fresh_content(d)]
+ PRODUCTS[:]=[d for d in PRODUCTS if d.get('img') and d['kind']=='product' and fresh_content(d)]
  apply_affiliate_results()
  assert len(PRODUCTS)>=1500, 'Brazil catalog must retain at least 1500 verified product-image records'
  assert all(d.get('img') for d in PRODUCTS)
