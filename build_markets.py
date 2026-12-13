@@ -426,7 +426,7 @@ async function refreshOne(store,id){
 }
 fetch('/api/br-prices?status=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;liveEnabled={amazon:d.enabled?.amazon===true,ml:d.enabled?.ml===true};$('price-status').textContent=(liveEnabled.amazon||liveEnabled.ml)?'Consulta sob demanda nas lojas habilitadas. Resultados válidos por até 5 minutos.':'Preços ao vivo indisponíveis. Os valores registrados são históricos; confirme na loja.';renderLive();}).catch(()=>{});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-refresh-id]');if(b)refreshOne(b.dataset.refreshStore,b.dataset.refreshId);});
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy-br]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copyBr);b.textContent='Copiado! '+b.dataset.copyBr;}catch(e){b.textContent=b.dataset.copyBr;}});function expireBrCoupons(){document.querySelectorAll('[data-br-coupon-end]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.brCouponEnd))el.hidden=true;});}expireBrCoupons();setInterval(expireBrCoupons,60000);
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-br-reveal]');if(!b)return;const code=b.dataset.brReveal,slot=b.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;b.textContent='Copiar código';b.setAttribute('aria-expanded','true');return;}try{await navigator.clipboard.writeText(code);b.textContent='Copiado!';}catch(e){b.textContent='Selecione o código';}});function expireBrCoupons(){document.querySelectorAll('[data-br-coupon-end]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.brCouponEnd))el.hidden=true;});}expireBrCoupons();setInterval(expireBrCoupons,60000);
 setInterval(renderLive,30000);
 window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
 def details(d):
@@ -656,20 +656,28 @@ def apply_affiliate_results():
 # Separate coupon campaigns from ordinary product discounts.
 def br_coupons():
  from datetime import datetime,timezone
+ path=Path(__file__).resolve().parent/"br-coupons.json"
+ rows=[]
+ if path.is_file():
+  data=json.loads(path.read_text(encoding="utf-8"))
+  rows=data.get("coupons",[]) if isinstance(data,dict) else []
  now=datetime.now(timezone.utc)
- rows=[
-  ("ELETROPORT10","10% OFF","Eletroportáteis selecionados no app; limite informado de R$ 99.","https://www.amazon.com.br/promotion/psp/A2AJDMXGQ5DDEE","2026-12-30T03:00:00Z"),
-  ("VENTILAR10","10% OFF","Ventilação selecionada no app; limite informado de R$ 99.","https://www.amazon.com.br/promotion/psp/AOPLSPDVXXF4H","2026-12-30T03:00:00Z"),
-  ("10PRIMEVIDEO","R$ 20 OFF","Primeira compra elegível a partir de R$ 60; exclusivo Prime conforme a fonte.","https://www.amazon.com.br/coupons","2026-12-30T03:00:00Z"),
-  ("SEUNATAL","Até 40% OFF","Produtos selecionados no aplicativo; sujeito à elegibilidade.","https://www.amazon.com.br/coupons","2026-12-14T03:00:00Z"),
-  ("NATALFELIZ","Até 40% OFF","Brinquedos selecionados no aplicativo; sujeito à elegibilidade.","https://www.amazon.com.br/coupons","2026-12-14T03:00:00Z"),
- ]
  cards=[]
- for code,off,terms,url,end in rows:
-  if now>=datetime.fromisoformat(end.replace("Z","+00:00")):continue
-  link=e(url+"?tag="+TAG)
-  cards.append(f'<article class="panel" data-br-coupon-end="{e(end)}" style="display:flex;flex-direction:column;gap:8px;margin:0"><span class="tag">Amazon Brasil · cupom informado</span><strong style="color:var(--red);font-size:22px">{e(off)}</strong><p style="margin:0">{e(terms)}</p><button type="button" class="codebutton" data-copy-br="{e(code)}">Copiar {e(code)}</button><small>Fonte consultada em 13/12/2026 · confirme no checkout</small><a class="buy merchant" data-store="amazon" data-affiliate="true" href="{link}" target="_blank" rel="sponsored nofollow noopener">Ver condições na Amazon →</a></article>')
- return '<section class="panel" id="cupons" style="scroll-margin-top:90px;margin:18px 0"><div class="sectionhead"><div><h2>Cupons da Amazon Brasil</h2><p>Códigos divulgados por fontes públicas; confirme as condições antes de comprar.</p></div></div><div class="guidegrid">'+''.join(cards)+'</div><p><a class="buy merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag='+TAG+'" target="_blank" rel="sponsored nofollow noopener">Ver todos os cupons na Amazon →</a></p><small>Fontes: <a href="https://www.pelando.com.br/cupons-de-descontos/amazon" target="_blank" rel="noopener nofollow">Pelando</a> · <a href="https://garimodeals.com/cupons/amazon/" target="_blank" rel="noopener nofollow">Garimô</a> · <a href="https://ninjadasofertas.com/loja/amazon" target="_blank" rel="noopener nofollow">Ninja das Ofertas</a>. A aceitação dos códigos não foi testada no checkout.</small></section>'
+ for row in rows:
+  if not isinstance(row,dict):continue
+  code=row.get("code","")
+  off=row.get("discountLabel","")
+  terms=row.get("terms","")
+  url=row.get("landingUrl","https://www.amazon.com.br/coupons")
+  end=row.get("expiresAt","")
+  try:
+   expiry=datetime.fromisoformat(end.replace("Z","+00:00"))
+   if now>=expiry:continue
+  except (ValueError,TypeError):continue
+  if not re.fullmatch(r"[A-Z0-9]{4,24}",code) or not url.startswith("https://www.amazon.com.br/"):continue
+  link=e(url+("?tag="+TAG if "?" not in url else "&tag="+TAG))
+  cards.append(f'<article class="panel br-coupon" data-br-coupon-end="{e(end)}" style="display:flex;flex-direction:column;gap:8px;margin:0"><span class="tag">Amazon Brasil · cupom informado</span><strong style="color:var(--red);font-size:22px">{e(off)}</strong><p style="margin:0">{e(terms)}</p><button type="button" class="codebutton" data-br-reveal="{e(code)}" aria-expanded="false">Revelar código</button><span class="br-code" hidden></span><small>Validade informada: {e(end[:10])} · ainda não testado no checkout</small><a class="buy merchant" data-store="amazon" data-affiliate="true" href="{link}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon →</a></article>')
+ return '<section class="panel" id="cupons" style="scroll-margin-top:90px;margin:18px 0"><div class="sectionhead"><div><h2>Cupons da Amazon Brasil</h2><p>Revele e copie o código. Confirme a elegibilidade no checkout.</p></div></div><div class="guidegrid">'+''.join(cards)+'</div><p><a class="buy merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag='+TAG+'" target="_blank" rel="sponsored nofollow noopener">Ver todos os cupons na Amazon →</a></p><small>Fontes consultadas: <a href="https://www.pelando.com.br/cupons-de-descontos/amazon" target="_blank" rel="noopener nofollow">Pelando</a> · <a href="https://garimodeals.com/cupons/amazon/" target="_blank" rel="noopener nofollow">Garimô</a> · <a href="https://ninjadasofertas.com/loja/amazon" target="_blank" rel="noopener nofollow">Ninja das Ofertas</a>. Os códigos são informados por fontes públicas e não foram testados no checkout.</small></section>'
 
 def generate(dest):
  import_curated()
