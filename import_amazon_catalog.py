@@ -341,10 +341,9 @@ def make_record(item, market_key, category, now):
     product_url = f"https://{marketplace}/dp/{asin}?tag={cfg['tag']}"
     expires = now + timedelta(hours=REFRESH_HOURS)
     deal_end = parse_date(offer.get("dealEnd"))
-    if deal_end and deal_end < expires:
-        expires = deal_end
     if expires <= now:
         return None
+    discount_expires = min(expires, deal_end) if deal_end else expires
     pct = offer["percent"]
     reference = offer["reference"]
     common = {
@@ -408,6 +407,7 @@ def make_record(item, market_key, category, now):
         "priceDateKind": "observed",
         "priceCheckedAt": iso(now),
         "priceCurrency": "BRL",
+        "discountExpiry": iso(discount_expires) if pct and reference else "",
     }
 
 
