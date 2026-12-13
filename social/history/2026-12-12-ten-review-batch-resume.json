@@ -1,0 +1,11 @@
+{
+  "requested": 8,
+  "confirmed": [],
+  "errors": [
+    {
+      "slug": "chopper-cleanup",
+      "error": "HTTP 400; code=400; subcode=None; reason=uploadLimitExceeded",
+      "note": "Stopped on failure to respect provider limits and avoid duplicates."
+    }
+  ]
+}
