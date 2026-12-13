@@ -359,7 +359,7 @@ def refresh_images():
   list(pool.map(indexed_reference,PRODUCTS))
  print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
 
-GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
+GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5J2QMVVQ');</script>"""
 US_JS="""(function(){
 try{
  const u=new URL(location.href),p=u.searchParams.get('market');
