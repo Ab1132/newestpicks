@@ -1,0 +1,55 @@
+name: NewestPicks Instagram Reel rendering repair Dec 13
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/instagram-render-repair-20261213.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-instagram-render-20261213
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        slug: [chopper-cleanup, office-setup, brush-heads, cookware-fit, usb-c-check]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Install and check rendering dependencies
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          ffmpeg -version
+          ffprobe -version
+          python3 -m venv .bootstrap
+          .bootstrap/bin/pip install --quiet uv
+          .bootstrap/bin/uv python install 3.12
+          .bootstrap/bin/uv venv --python 3.12 --seed .voice-venv
+          .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.6.1' soundfile Pillow
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+      - name: Render stable vertical Reel and validate
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          OMP_NUM_THREADS=2 .voice-venv/bin/python social/meta_campaign_20261213.py reel "$SLUG"
+          python3 - <<'PY'
+          import os,json,subprocess
+          s=os.environ['SLUG']
+          f=f'review-batch/{s}/{s}.mp4'
+          p=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',f]))
+          assert any(x.get('codec_name')=='h264' and x.get('width')==720 and x.get('height')==1280 for x in p['streams'])
+          assert any(x.get('codec_type')=='audio' and x.get('codec_name')=='aac' for x in p['streams'])
+          assert 15<float(p['format']['duration'])<180
+          subprocess.run(['ffmpeg','-v','error','-i',f,'-f','null','-'],check=True)
+          print('Validated',s,p['format']['duration'])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: instagram-preview-${{ matrix.slug }}
+          path: review-batch/${{ matrix.slug }}/${{ matrix.slug }}.mp4
+          retention-days: 7
