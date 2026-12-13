@@ -105,7 +105,7 @@ for path in SHOP_PAGES:
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
 deals_landing=(root/"amazon-deals"/"index.html").read_text(encoding="utf-8")
 assert 'class="ed-product"' in deals_landing, "Commercial deals landing has no product cards"
-assert 'https://www.newestpicks.com/product/' in deals_landing, "Commercial product cards do not lead to internal details first""
+assert 'https://www.newestpicks.com/product/' in deals_landing, "Commercial product cards do not lead to internal details first"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
