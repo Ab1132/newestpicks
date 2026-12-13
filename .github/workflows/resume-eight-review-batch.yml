@@ -1,0 +1,79 @@
+name: NewestPicks resume eight remaining reviews
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/resume-eight-review-batch.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: newestpicks-ten-review-batch-20261212
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49048059423
+          pattern: review-*
+          path: rendered
+      - name: Assemble rendered batch
+        run: |
+          python3 - <<'PY'
+          import json,shutil
+          from pathlib import Path
+          for r in json.loads(Path("social/review_batch_20261212.json").read_text()):
+              slug=r["slug"]
+              dest=Path("review-batch")/slug
+              dest.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(Path("rendered")/("review-"+slug)/(slug+".mp4"),dest/(slug+".mp4"))
+          PY
+      - name: Resume remaining eight verified reviews
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/review_batch_resume.py
+      - name: Save exact confirmed links
+        if: always()
+        run: |
+          if test -f social/history/2026-12-12-ten-review-batch-resume.json; then
+            git config user.name "newestpicks-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add social/history/2026-12-12-ten-review-batch-resume.json
+            git commit -m "Record remaining review batch results"
+            git pull --rebase origin feat/social-official-apis
+            git push origin HEAD:feat/social-official-apis
+          fi
+      - name: Embed processed public videos in corresponding site articles
+        run: |
+          test -f social/history/2026-12-12-ten-review-batch-resume.json
+          cp social/history/2026-12-12-ten-review-batch-resume.json /tmp/batch-result.json
+          git fetch origin main
+          git worktree add --detach /tmp/site-main origin/main
+          cd /tmp/site-main
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          f=Path("youtube-videos.json")
+          entries=json.loads(f.read_text())
+          ids={r["id"] for r in entries}
+          for r in json.loads(Path("/tmp/batch-result.json").read_text())["confirmed"]:
+              if r["status"]=="public" and r.get("processing")=="processed" and r["id"] not in ids:
+                  entries.append({"id":r["id"],"title":r["title"],"pages":[r["page"]]})
+          f.write_text(json.dumps(entries,indent=2)+"\n")
+          PY
+          if ! git diff --quiet -- youtube-videos.json; then
+            git add youtube-videos.json
+            git commit -m "Embed verified new public review videos"
+            git push origin HEAD:main
+          fi
