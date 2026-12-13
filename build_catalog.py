@@ -67,6 +67,10 @@ def normalize(r,now):
         else: return None
     if not isinstance(a,str) or not ASIN.fullmatch(a) or not t or not im or not source: return None
     p=r.get('promo'); p=p if isinstance(p,dict) else None
+    api_record=r.get('sourceType')=='creators_api'
+    content_expiry=parse_date(r.get('contentExpiry')) if api_record else None
+    image_expiry=parse_date(r.get('imgExpiry')) if api_record else None
+    if api_record and (not content_expiry or not image_expiry or content_expiry<=now or image_expiry<=now): return None
     observed=parse_date((p or {}).get('observedAt') or r.get('observedAt') or r.get('observedOn'))
     if not observed or observed>now+timedelta(minutes=5): return None
     promo=None
@@ -74,8 +78,25 @@ def normalize(r,now):
         code=clean(p.get('code'),16); code=code if re.fullmatch(r'[A-Z0-9]{5,16}',code) else ''
         end=min(parse_date(p.get('hideAfter')) or observed+timedelta(days=1), observed+timedelta(days=1))
         start=parse_date(p.get('reportedStart')) or observed
-        promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd=clean(p.get('reportedEnd'),70),hideAfter=iso(end),observedAt=iso(observed),terms=clean(p.get('terms')),source=source,status='reported_not_checkout_verified',issueDate=observed.date().isoformat(),discountBasis='observed')
+        basis='amazon_api' if api_record else 'observed'
+        status='amazon_creators_api' if api_record else 'reported_not_checkout_verified'
+        terms=clean(p.get('terms')) or ('Amazon-reported savings; price and availability may change.' if api_record else '')
+        promo=dict(percent=p['percent'],headlinePercent=p['percent'],code=code,reportedStart=iso(start),reportedEnd=clean(p.get('reportedEnd'),70),hideAfter=iso(end),observedAt=iso(observed),terms=terms,source=source,status=status,issueDate=observed.date().isoformat(),discountBasis=basis)
     result=dict(asin=a,t=t,cat=r.get('cat') if isinstance(r.get('cat'),str) and r.get('cat') in CATS else 'other',img=im,features=[],specs=[],description='Review the product and offer conditions on Amazon. Savings may change or end early.',enabled=True,imageAuthorized=True,imageSource=source,researchSource=source,observedOn=observed.date().isoformat(),observedAt=iso(observed),url=f'https://www.amazon.com/dp/{a}?tag=newestpicks20-20',sourceProductUrl=f'https://www.amazon.com/dp/{a}',promo=promo)
+    if api_record:
+        result.update(sourceType='creators_api',imgExpiry=iso(image_expiry),contentExpiry=iso(content_expiry))
+        rp=r.get('reportedPrice')
+        if isinstance(rp,dict):
+            amount=rp.get('amountCents'); reference=rp.get('referenceCents')
+            checked=parse_date(rp.get('checkedAt')); expiry=parse_date(rp.get('hideAfter'))
+            price_source=safe_url(rp.get('source'))
+            source_path=urlsplit(price_source).path
+            if (type(amount) is int and 0<amount<=100000000 and rp.get('currency')=='USD'
+                and checked and checked<=now and expiry and expiry>now
+                and price_source and a in source_path):
+                result['reportedPrice']={'amountCents':amount,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(min(expiry,content_expiry)),'source':price_source,'code':'','sourceType':'amazon_creators_api'}
+                if type(reference) is int and amount<reference<=100000000 and rp.get('referenceType') in ('amazon_uvp','source_reference'):
+                    result['reportedPrice'].update(referenceCents=reference,referenceType=rp['referenceType'])
     if third:
         result.update(imageAuthorizationBasis='site_owner_approved_not_rights_holder_license',imageReusePermission='not established',sourceCheckedAtLabel=clean(r.get('sourceCheckedAtLabel'),70))
         if result['promo']:
@@ -187,6 +208,11 @@ def main():
     coupon_path=ROOT/'coupon-deals.json'
     if coupon_path.exists():
         raw=raw+json.loads(coupon_path.read_text(encoding='utf-8'))
+    api_catalog=ROOT/'amazon-api-products.json'
+    if api_catalog.exists():
+        api_rows=json.loads(api_catalog.read_text(encoding='utf-8'))
+        if isinstance(api_rows,list):
+            raw=raw+api_rows
     snapshot=build(seed,raw,datetime.now(timezone.utc))
     # Keep only a lightweight initial batch in the HTML; the complete catalog lives in JSON.
     embedded={d['asin']:d for d in seed}
@@ -196,9 +222,10 @@ def main():
     for d in all_items:
         d['cat']=classify_category(d['t'],d.get('cat','other'))
     snapshot['categoryCounts']={cat:sum(d['cat']==cat for d in all_items) for cat in sorted(CATS)}
-    # Third-party historical prices remain research, not current retail prices.
+    # Preserve only fresh official Creators API prices; third-party historical reports are not current retail prices.
     for d in all_items:
-        d.pop('reportedPrice',None)
+        if (d.get('reportedPrice') or {}).get('sourceType')!='amazon_creators_api':
+            d.pop('reportedPrice',None)
     # Preserve dated observations separately from current API prices.
     price_file=ROOT/'reported-prices.json'
     price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
