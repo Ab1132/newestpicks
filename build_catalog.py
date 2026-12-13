@@ -284,7 +284,7 @@ def main():
     initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),bool(d.get('historicalPrice')),bool(d.get('historicalPromo')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
-    for name in ('index.html','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
+    for name in ('index.html','coupons.js','coupons.css','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
     # Keep the public favicon URL stable, but publish a 96px version of the
     # existing 32px RGBA brand icon using only the Python standard library.
