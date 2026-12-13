@@ -111,11 +111,44 @@ def generate(dest,items,now,active):
     for key,(title,desc) in SECTIONS.items():
         add(key+"/",title,desc,hero(title,desc)+article_grid([a for a in articles if a["section"]==key]))
     approved_by_asin={d["asin"]:d for d in approved}
+    # Shopping-first landings: keep existing social URLs useful and show real
+    # catalog products before editorial copy. Only use authorized catalog photos.
+    guide_targets={
+        "electronics-deals-buying-guide":(("electronics",),("usb","cable","charger","hub","adapter","headphone")),
+        "kitchen-deals-buying-guide":(("kitchen",),("pan","cookware","skillet","pot")),
+        "home-deals-buying-guide":(("home",),("shelf","cabinet","table","storage","chair")),
+        "beauty-deals-buying-guide":(("beauty",),("toothbrush","brush head","trimmer","shaver")),
+        "amazon-home-office-buying-checklist":(("home","electronics"),("monitor stand","desk","monitor","keyboard","mouse","lamp")),
+        "how-to-compare-amazon-deals":((),()),
+        "amazon-deals-budget-checklist":((),()),
+        "how-to-use-amazon-coupons":((),()),
+    }
     for a in articles:
+        a=dict(a)
         path=a["section"]+"/"+a["slug"]+"/"
-        body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'+ed.hero(a,SECTIONS[a["section"]][0])
+        if not a.get("products") and a["slug"] in guide_targets:
+            cats,terms=guide_targets[a["slug"]]
+            candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
+            seen=set()
+            picks_for_guide=[]
+            for d in candidates:
+                if d["asin"] in seen:continue
+                if a["slug"]=="how-to-use-amazon-coupons" and not (active(d,now) and (d.get("promo") or {}).get("code")):continue
+                seen.add(d["asin"])
+                picks_for_guide.append([d["t"][:150],d["asin"]])
+                if len(picks_for_guide)>=6:break
+            a["products"]=picks_for_guide
+        body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
+        if a.get("products"):
+            body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
+            body+=ed.products(a,approved_by_asin,buy)
+        else:
+            body+=ed.hero(a,SECTIONS[a["section"]][0])
+            if a["slug"] in guide_targets:
+                cats,_=guide_targets[a["slug"]]
+                href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
+                body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
         if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
-        body+=ed.products(a,approved_by_asin,buy)
         if a.get("rows"):
             columns=[p[0] for p in a["products"]]
             body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
