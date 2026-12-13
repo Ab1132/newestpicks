@@ -1,5 +1,7 @@
 name: Import Amazon coupon codes
 on:
+  schedule:
+    - cron: '0 13 * * *' # Daily at 10:00 in Brazil (Brasilia time)
   workflow_dispatch:
   push:
     branches: [main]
