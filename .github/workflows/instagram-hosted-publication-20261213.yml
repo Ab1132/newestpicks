@@ -7,10 +7,10 @@ permissions:
   contents: read
 concurrency:
   group: newestpicks-instagram-hosted-publication-20261213
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   render:
-    if: github.run_attempt == 1
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -42,7 +42,7 @@ jobs:
           path: review-batch/${{ matrix.slug }}/${{ matrix.slug }}-hd.mp4
           retention-days: 7
   publish:
-    if: github.run_attempt == 1
+    if: false
     needs: render
     runs-on: ubuntu-latest
     timeout-minutes: 30
