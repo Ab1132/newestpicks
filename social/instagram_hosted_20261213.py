@@ -44,8 +44,8 @@ def main():
     quota=request(base+"/content_publishing_limit?fields=quota_usage,config",token)
     print("IG_QUOTA",json.dumps(quota.get("data",[])),flush=True)
     history={"date":DAY,"additionalPosts":[],"errors":{}}
-    if H.exists():
-        old=json.loads(H.read_text())
+    if OLD_H.exists():
+        old=json.loads(OLD_H.read_text())
         oldid=next((p.get("container_id") for p in old.get("additionalPosts",[]) if p.get("container_id")),None)
         if oldid:
             state=request(ROOT+oldid+"?fields=status_code,status",token)
