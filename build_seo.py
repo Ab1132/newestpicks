@@ -128,7 +128,7 @@ def shop_product_cards(selected,now,active):
     for d in selected:
         asin=d["asin"]; title=d["t"][:150]; detail="/product/"+asin.lower()+"/"
         price=current_price(d,now)
-        if d.get("sourceType")=="creators_api" and d.get("img"):
+        if d.get("imageAuthorized") is True and d.get("img"):
             media=f'<img src="{e(d["img"])}" alt="{e(title)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
         else:
             media=ed.image(theme_by_category.get(d.get("cat"),"amazon-deals"),"shop-product-illustration")+'<span class="shop-image-note">Category illustration</span>'
