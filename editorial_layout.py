@@ -67,7 +67,8 @@ def products(a,approved,buy):
             photo=f'<img src="{e(p["img"])}" alt="{e(name)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
         else:
             photo=image(a["slug"])+'<span class="ed-image-note">Category illustration</span>'
-        cards.append(f'<article class="ed-product"><div class="ed-product-photo">{photo}</div><div class="ed-product-copy"><h3>{e(name)}</h3>{buy(asin)}</div></article>')
+        detail='/product/'+asin.lower()+'/'
+        cards.append(f'<article class="ed-product"><a class="ed-product-photo ed-product-media" href="{e(detail)}" aria-label="View {e(name)}">{photo}</a><div class="ed-product-copy"><h3><a class="ed-product-title" href="{e(detail)}">{e(name)}</a></h3>{buy(asin)}</div></article>')
     return '<section class="ed-picks" id="product-picks"><div class="ed-section-head"><p class="ed-kicker">Explore the options</p><h2>Products in this guide</h2><p class="note">As an Amazon Associate I earn from qualifying purchases. Check current prices and availability on Amazon.</p></div><div class="ed-product-grid">'+''.join(cards)+'</div></section>'
 
 CSS="""
@@ -87,6 +88,7 @@ CSS="""
 .ed-picks{padding:8px 0 24px;scroll-margin-top:15px}.ed-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 .ed-product{overflow:hidden;border:1px solid #e0e5dd;border-radius:14px;background:white;display:flex;flex-direction:column}
 .ed-product-photo{position:relative;display:grid;place-items:center;background:#f8faf7;min-height:190px;padding:14px}
+.ed-product-media{text-decoration:none;color:inherit;cursor:pointer}.ed-product-title{color:inherit;text-decoration:none}.ed-product-title:hover{color:var(--ed-green,#174e3e)}
 .ed-product-photo img{width:100%;height:206px;object-fit:contain;display:block}
 .ed-image-note{position:absolute;bottom:6px;right:9px;font-size:11px;color:#405548;background:white;border-radius:4px;padding:2px 5px}
 .ed-product-copy{padding:18px;flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px}
