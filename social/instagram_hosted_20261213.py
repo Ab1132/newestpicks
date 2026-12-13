@@ -10,7 +10,8 @@ DAY="2026-12-13"
 TZ=dt.timezone(dt.timedelta(hours=-3))
 ROOT="https://graph.facebook.com/v27.0/"
 BASE="https://www.newestpicks.com"
-H=Path("social/history/2026-12-13-instagram-hosted-reels.json")\nOLD_H=Path("social/history/2026-12-13-instagram-reels.json")
+H=Path("social/history/2026-12-13-instagram-hosted-reels.json")
+OLD_H=Path("social/history/2026-12-13-instagram-reels.json")
 SLUGS=["chopper-cleanup","office-setup","brush-heads","cookware-fit","usb-c-check"]
 ROWS={r["slug"]:r for r in json.loads(Path("social/review_batch_20261212.json").read_text())}
 HOOKS={
