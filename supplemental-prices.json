@@ -314,5 +314,45 @@
     "checkedAt": "2026-12-13T13:26:56.755000+00:00",
     "code": "",
     "source": "https://trackpin.co/p/B0CCT4LY39"
+  },
+  "B0CF88RN17": {
+    "amountCents": 3999,
+    "referenceCents": 4999,
+    "referenceType": "median_90d",
+    "checkedAt": "2026-12-10T11:48:00Z",
+    "code": "",
+    "source": "https://www.basketprice.com/p/jack-rose-travel-steamer-for-clothes-100-240v-portable-iron"
+  },
+  "B0D24LTPS7": {
+    "amountCents": 2599,
+    "referenceCents": 3199,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-11T02:50:00Z",
+    "code": "",
+    "source": "https://www.basketprice.com/p/national-geographic-kids-magic-kit-with-45-tricks-for-kids"
+  },
+  "B0HBQLMX88": {
+    "amountCents": 8996,
+    "referenceCents": 10998,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-12T19:15:00Z",
+    "code": "",
+    "source": "https://www.outletpicks.com/deals/bigasuo-roku-tv-smart-projector-with-wifi-and-bluetooth-no-strea-b0hbqlmx88"
+  },
+  "B0H7VTHR4V": {
+    "amountCents": 8999,
+    "referenceCents": 13999,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-08T05:00:00Z",
+    "code": "",
+    "source": "https://www.getfindsy.com/deals/fyy-electric-warming-tray-4-panel-food-warmers-for-parties-buffet-b0h7vthr4v"
+  },
+  "B0H7T1L789": {
+    "amountCents": 3499,
+    "referenceCents": 5499,
+    "referenceType": "amazon_uvp",
+    "checkedAt": "2026-12-09T05:00:00Z",
+    "code": "",
+    "source": "https://www.nabstash.com/p.php?id=94246"
   }
 }
