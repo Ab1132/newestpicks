@@ -643,6 +643,87 @@ def generate(dest):
  .strip-track{grid-auto-columns:calc((100% - 22px)/2.75)}
 }
 """)
+ # Floating search uses the original storefront search logic on both markets.
+ sticky_css="""
+.np-float-search{position:fixed;inset:0 0 auto;z-index:1000;background:#064936;color:#fff;box-shadow:0 4px 16px #062e2538;padding:9px 0; padding-top:calc(9px + env(safe-area-inset-top,0px));}
+.np-float-search[hidden]{display:none!important}
+.np-float-inner{width:min(1280px,calc(100% - 32px));margin-inline:auto;display:flex;align-items:center;gap:18px}
+.np-float-brand{font-size:22px;font-weight:900;letter-spacing:-.7px;color:#fff;white-space:nowrap;text-decoration:none}
+.np-float-brand span{color:#a8edc4}
+.np-float-form{display:flex;flex:1;min-width:0;align-items:center;background:#fff;border:1px solid #d0e1d6;border-radius:10px;overflow:hidden}
+.np-float-form input{flex:1;min-width:0;width:100%;height:44px;border:0;padding:9px 13px;background:#fff;color:#152923;font-size:16px}
+.np-float-form button{display:grid;place-items:center;width:48px;min-width:48px;height:44px;border:0;background:#ffce43;color:#203326}
+.np-float-form button svg{width:22px;height:22px}
+.np-float-form input:focus-visible,.np-float-form button:focus-visible{outline:3px solid #0b9466;outline-offset:-3px}
+.np-float-form button:hover{background:#f7bd2e}
+@media(max-width:760px){.np-float-inner{width:calc(100% - 24px);gap:8px}.np-float-brand{font-size:18px}.np-float-brand .np-brand-full{display:none}.np-float-brand .np-brand-short{display:inline}.np-float-form input{padding-inline:10px}}
+@media(min-width:761px){.np-float-brand .np-brand-short{display:none}}
+#catalogo,#catalog-filters,.resultshead{scroll-margin-top:76px}
+"""
+ sticky_js=r"""(function(){
+ 'use strict';
+ const original=document.querySelector('.nav .search');
+ const source=original&&original.querySelector('input[type="search"]');
+ if(!source)return;
+ const br=document.documentElement.lang.toLowerCase()==='pt-br';
+ const bar=document.createElement('div');
+ bar.className='np-float-search';
+ bar.hidden=true;
+ bar.setAttribute('role','region');
+ bar.setAttribute('aria-label',br?'Pesquisa rápida':'Quick search');
+ bar.innerHTML='<div class="np-float-inner"><a class="np-float-brand" href="'+(br?'/br/':'#/')+'" aria-label="NewestPicks"><span class="np-brand-full">Newest<span>Picks</span></span><span class="np-brand-short">NP</span></a><form class="np-float-form" role="search"><input type="search" autocomplete="off"><button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button></form></div>';
+ document.body.appendChild(bar);
+ const field=bar.querySelector('input'),form=bar.querySelector('form');
+ field.placeholder=source.placeholder;
+ field.setAttribute('aria-label',br?'Buscar produtos':'Search products');
+ form.querySelector('button').setAttribute('aria-label',br?'Buscar':'Search');
+ let queued=false;
+ function update(){
+  queued=false;
+  const show=original.getBoundingClientRect().bottom<=0;
+  if(show===!bar.hidden)return;
+  if(show){
+   field.value=source.value;
+   bar.hidden=false;
+  }else{
+   if(document.activeElement===field){
+    source.value=field.value;
+    source.focus({preventScroll:true});
+   }
+   bar.hidden=true;
+  }
+ }
+ function schedule(){if(!queued){queued=true;requestAnimationFrame(update)}}
+ source.addEventListener('input',()=>{if(document.activeElement!==field)field.value=source.value});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  source.value=field.value;
+  field.blur();
+  if(original.tagName==='FORM'){
+   original.requestSubmit();
+  }else{
+   source.dispatchEvent(new Event('input',{bubbles:true}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const target=document.getElementById('catalogo');
+    if(target&&target.getClientRects().length)target.scrollIntoView({block:'start'});
+   }));
+  }
+ });
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ window.addEventListener('hashchange',schedule);
+ if('ResizeObserver' in window)new ResizeObserver(schedule).observe(original);
+ update();
+})();"""
+ with (dest/'storefront-carousel-v2.css').open('a',encoding='utf-8') as styles:
+  styles.write(sticky_css)
+ (dest/'storefront-search.js').write_text(sticky_js,encoding='utf-8')
+ subprocess.run(['node','--check',str(dest/'storefront-search.js')],check=True)
+ search_script='<script src="/storefront-search.js" defer></script>'
+ assert '</head>' in html and '</head>' in page
+ html=html.replace('</head>',search_script+'</head>',1)
+ page=page.replace('</head>',search_script+'</head>',1)
+ (br/'index.html').write_text(page,encoding='utf-8')
  home.write_text(html,encoding='utf-8')
  sitemap=dest/'sitemap.xml';xml=sitemap.read_text(encoding='utf-8')
  assert '</urlset>' in xml and f'<loc>{BASE}/br/</loc>' not in xml
