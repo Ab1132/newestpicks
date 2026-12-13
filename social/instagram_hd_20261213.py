@@ -73,7 +73,7 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 def upload(uri,token,path):
     u=urlsplit(uri)
-    assert u.scheme=="https" and u.netloc=="rupload.facebook.com" and re.fullmatch(r"/ig-api-upload/v[0-9]+\\.[0-9]+/[0-9]+",u.path) and not u.query and not u.fragment,"Unexpected upload destination"
+    assert u.scheme=="https" and u.netloc=="rupload.facebook.com" and re.fullmatch(r"/ig-api-upload/v[0-9]+\.[0-9]+/[0-9]+",u.path) and not u.query and not u.fragment,"Unexpected upload destination"
     data=path.read_bytes()
     headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(len(data)),"Content-Type":"application/octet-stream"}
     try:
@@ -86,7 +86,7 @@ def publish_all():
     assert day()==DAY
     assert not H.exists(),"History already exists; reconcile before retry"
     result={"date":DAY,"additionalPosts":[],"errors":{}}
-    def save():H.write_text(json.dumps(result,indent=2)+"\\n")
+    def save():H.write_text(json.dumps(result,indent=2)+"\n")
     save()
     try:
         uid=required("IG_USER_ID");tok=required("IG_ACCESS_TOKEN")
@@ -111,7 +111,7 @@ def publish_all():
                     assert response.status==200 and 'id="product-picks"' in html and "tag=newestpicks20-20" in html,"Shopping cards not verified on destination"
             except Exception as e:
                 result["errors"][slug]="Shopping destination not verified; skipped";save();continue
-            caption=HOOKS[slug]+"\\n\\n"+("Shop the picks via our profile. " if bio else "Find the picks at NewestPicks.com. ")+ "Products and Amazon purchase buttons are at the top of this page: "+u+"\\n\\nIllustrative visuals; research-based, not a hands-on test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #SmartShopping"
+            caption=HOOKS[slug]+"\n\n"+("Shop the picks via our profile. " if bio else "Find the picks at NewestPicks.com. ")+ "Products and Amazon purchase buttons are at the top of this page: "+u+"\n\nIllustrative visuals; research-based, not a hands-on test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #SmartShopping"
             rec={"network":"instagram","slug":slug,"status":"starting","destination":u}
             result["additionalPosts"].append(rec);save()
             c=request(base+"/media",tok,form={"media_type":"REELS","upload_type":"resumable","caption":caption,"share_to_feed":"true"})
