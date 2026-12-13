@@ -1,0 +1,79 @@
+name: NewestPicks Meta campaign December 13
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/meta-campaign-20261213.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-social-20261213
+  cancel-in-progress: false
+jobs:
+  artwork:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Generate and validate campaign artwork
+        run: |
+          test ! -e social/history/2026-12-13.json
+          python3 -m pip install --quiet Pillow
+          python3 social/meta_campaign_20261213.py art
+          test "$(find social-assets -name '2026-12-13-*.jpg' | wc -l)" = 10
+      - name: Host artwork
+        id: assets
+        run: |
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add social-assets/2026-12-13-*.jpg
+          git commit -m 'Add December 13 campaign artwork'
+          git push origin HEAD:feat/social-official-apis
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish verified image posts
+        env:
+          ASSET_SHA: ${{ steps.assets.outputs.sha }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID || secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python3 social/meta_campaign_20261213.py publish
+      - name: Save results
+        if: always() && steps.assets.outcome == 'success'
+        run: |
+          if test -f social/history/2026-12-13.json; then
+            git add social/history/2026-12-13.json
+            git commit -m 'Record December 13 Meta campaign results'
+            git push origin HEAD:feat/social-official-apis
+          fi
+  reels-preview:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        slug: [chopper-cleanup, office-setup, brush-heads, cookware-fit, usb-c-check]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Prepare neural narration
+        run: |
+          python3 -m venv .bootstrap
+          .bootstrap/bin/pip install --quiet uv
+          .bootstrap/bin/uv python install 3.12
+          .bootstrap/bin/uv venv --python 3.12 --seed .voice-venv
+          .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.6.1' soundfile Pillow
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+      - name: Render stable vertical Reel
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          OMP_NUM_THREADS=2 .voice-venv/bin/python social/meta_campaign_20261213.py reel "$SLUG"
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json "review-batch/$SLUG/$SLUG.mp4"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: instagram-preview-${{ matrix.slug }}
+          path: review-batch/${{ matrix.slug }}/${{ matrix.slug }}.mp4
+          retention-days: 7
