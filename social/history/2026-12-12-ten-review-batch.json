@@ -1,0 +1,30 @@
+{
+  "requested": 10,
+  "confirmed": [
+    {
+      "id": "zE83h8EvEAU",
+      "title": "Stop Buying Water Bottles Before Checking the Lid",
+      "page": "/reviews/owala-freesip-review/",
+      "slug": "bottle-lid",
+      "url": "https://www.youtube.com/watch?v=zE83h8EvEAU",
+      "status": "public",
+      "processing": "processed"
+    },
+    {
+      "id": "UDI4Lb_mfcg",
+      "title": "The Headphone Gift Mistake Nobody Talks About",
+      "page": "/blog/headphone-gift-buying-guide/",
+      "slug": "headphone-fit",
+      "url": "https://www.youtube.com/watch?v=UDI4Lb_mfcg",
+      "status": "public",
+      "processing": "processed"
+    }
+  ],
+  "errors": [
+    {
+      "slug": "chopper-cleanup",
+      "error": "RuntimeError",
+      "note": "Stopped on failure to avoid duplicates."
+    }
+  ]
+}
