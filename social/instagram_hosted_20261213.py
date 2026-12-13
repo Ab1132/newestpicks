@@ -10,7 +10,7 @@ DAY="2026-12-13"
 TZ=dt.timezone(dt.timedelta(hours=-3))
 ROOT="https://graph.facebook.com/v27.0/"
 BASE="https://www.newestpicks.com"
-H=Path("social/history/2026-12-13-instagram-hosted-reels.json")
+H=Path("social/history/2026-12-13-instagram-hosted-reels.json")\nOLD_H=Path("social/history/2026-12-13-instagram-reels.json")
 SLUGS=["chopper-cleanup","office-setup","brush-heads","cookware-fit","usb-c-check"]
 ROWS={r["slug"]:r for r in json.loads(Path("social/review_batch_20261212.json").read_text())}
 HOOKS={
@@ -22,7 +22,7 @@ HOOKS={
 }
 def today():
     assert dt.datetime.now(TZ).date().isoformat()==DAY,"Date mismatch"
-def save(x):H.parent.mkdir(parents=True,exist_ok=True);H.write_text(json.dumps(x,indent=2)+"\\n")
+def save(x):H.parent.mkdir(parents=True,exist_ok=True);H.write_text(json.dumps(x,indent=2)+"\n")
 def landing(slug,network):
     u=BASE+ROWS[slug]["page"]+"?"+urlencode({"utm_source":network,"utm_medium":"social","utm_campaign":"reels_20261213_"+slug})+"#product-picks"
     with urlopen(Request(u,headers={"User-Agent":"NewestPicks/1.0"}),timeout=30) as r:
@@ -69,7 +69,7 @@ def main():
             assert r.status in (200,206) and len(head)>=12 and head[4:8]==b"ftyp","Public MP4 URL failed validation"
         dest=landing(slug,"instagram")
         call_to_action="Shop the product picks at the top of the guide. " + ( "Tap the link in our bio. " if "newestpicks.com" in website else "Visit NewestPicks.com. ")
-        caption=HOOKS[slug]+"\\n\\n"+call_to_action+dest+"\\n\\nIllustrative editorial visuals; this is research, not a hands-on product test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #SmartShopping"
+        caption=HOOKS[slug]+"\n\n"+call_to_action+dest+"\n\nIllustrative editorial visuals; this is research, not a hands-on product test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #SmartShopping"
         rec={"network":"instagram","slug":slug,"destination":dest,"status":"creating_container"}
         history["additionalPosts"].append(rec);save(history)
         container=assert_id(request(base+"/media",token,form={"media_type":"REELS","video_url":video,"caption":caption,"share_to_feed":"true"}))
