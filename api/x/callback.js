@@ -11,7 +11,7 @@ function readCookie(req,name) {
   return item ? decodeURIComponent(item.slice(name.length+1)) : "";
 }
 function sign(value) {
-  return crypto.createHmac("sha256",process.env.X_OAUTH_STATE_SECRET).update(value).digest("base64url");
+  return crypto.createHmac("sha256",(process.env.X_OAUTH_STATE_SECRET_ENC || process.env.X_OAUTH_STATE_SECRET)).update(value).digest("base64url");
 }
 module.exports = async function handler(req,res) {
   if (req.method!=="GET") return res.status(405).send("Method not allowed.");
