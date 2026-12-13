@@ -1,0 +1,72 @@
+name: NewestPicks quality review pilot
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/pro-review-pilot-20261212.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-review-pilot-20261212
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Install compatible neural voice and rendering dependencies
+        run: |
+          python3 -m venv .bootstrap
+          .bootstrap/bin/pip install --quiet uv
+          .bootstrap/bin/uv python install 3.12
+          .bootstrap/bin/uv venv --python 3.12 --seed .voice-venv
+          .voice-venv/bin/pip install --quiet 'kokoro-onnx==0.6.1' soundfile Pillow
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          curl --fail --silent --show-error --location --output kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --silent --show-error --location --output voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+      - name: Render original review and two voice samples
+        run: |
+          OMP_NUM_THREADS=2 .voice-venv/bin/python social/pro_review_pilot_20261212.py
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json review-pilot/airpods-vs-beats-review.mp4
+          ffmpeg -hide_banner -i review-pilot/airpods-vs-beats-review.mp4 -vn -af volumedetect -f null - 2>&1 | tail -10
+      - name: Save review preview and voice samples
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: newestpicks-review-pilot
+          path: |
+            review-pilot/airpods-vs-beats-review.mp4
+            review-pilot/af_heart.wav
+            review-pilot/am_michael.wav
+            review-pilot/script.txt
+          retention-days: 7
+  preview:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: newestpicks-review-pilot
+          path: review-pilot
+      - name: Upload preview to authorized YouTube channel as unlisted
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/upload_review_pilot_20261212.py
+      - name: Record preview result
+        if: always()
+        run: |
+          if test -f social/history/2026-12-12-review-pilot.json; then
+            git config user.name "newestpicks-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add social/history/2026-12-12-review-pilot.json
+            git commit -m "Record unlisted review preview"
+            git push origin HEAD:feat/social-official-apis
+          fi
