@@ -24,6 +24,10 @@ for loc in urls:
     rendered=page.read_text(encoding="utf-8")
     assert '<meta name="robots" content="index,follow">' in rendered, loc.text
     assert 'GTM-5J2QMVVQ' in rendered and 'GTM-PLTTF4WB' not in rendered, f"Wrong GTM container: {loc.text}"
+    assert 'ns.html?id=GTM-5J2QMVVQ' in rendered, f"Missing GTM noscript fallback: {loc.text}"
+    assert 'affiliate_click' in rendered, f"Missing affiliate click event tracking: {loc.text}"
+    if u.path == '/br/':
+        assert 'amazon_br' in rendered and 'mercado_livre' in rendered, "Brazilian affiliate networks are not tracked"
     if u.path not in ('/','/br/'):
         assert 'BreadcrumbList' in rendered, f"Missing breadcrumb schema: {loc.text}"
 class Page(HTMLParser):
