@@ -12,6 +12,14 @@ on:
         default: refresh
   schedule:
     - cron: '23 7 * * *'
+  push:
+    branches: [main]
+    paths:
+      - import_amazon_catalog.py
+      - build_catalog.py
+      - build_markets.py
+      - index.html
+      - .github/workflows/import-amazon-catalog.yml
 permissions:
   contents: write
 concurrency:
@@ -26,6 +34,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - name: Validate importer and storefront build scripts
+        run: python3 -m py_compile import_amazon_catalog.py build_catalog.py build_markets.py
       - name: Check Creators API credentials
         id: credentials
         env:
