@@ -1,5 +1,7 @@
 name: Check remaining products individually
 on:
+  schedule:
+    - cron: '30 14 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -38,7 +40,10 @@ jobs:
           def recent(row):
               try:return now-timedelta(hours=24)<datetime.fromisoformat(row['checkedAt'].replace('Z','+00:00'))<=now
               except (KeyError,ValueError,TypeError):return False
-          missing=[a for a,p in products.items() if not recent(existing.get(a,{})) and not recent(supplemental.get(a,{})) and not (p.get('promo') or {}).get('code') and re.fullmatch(r'[A-Z0-9]{10}',a)]
+          bird=load('bird-prices.json',{})
+          def has_price(a):
+              return any(type(rows.get(a,{}).get('amountCents')) is int and rows[a]['amountCents']>0 for rows in (existing,supplemental,bird))
+          missing=[a for a,p in products.items() if not has_price(a) and re.fullmatch(r'[A-Z0-9]{10}',a)]
           print('Exact ASINs without a recent price:',len(missing),flush=True)
           base='https://trackpin.co'
           ua='NewestPicks research/1.0'
@@ -88,7 +93,7 @@ jobs:
               except Exception as e:print('Skipped',a,str(e)[:150],flush=True)
               if i%10==0:print('Individual lookups:',i+1,'recent prices:',len(found),flush=True)
               time.sleep(max(0.8,policy.crawl_delay(ua) or 0))
-          out={a:r for a,r in supplemental.items() if recent(r)}
+          out=dict(supplemental)
           out.update(found)
           Path('supplemental-prices.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           print('New individual observations:',len(found),'with reference:',sum('referenceCents' in r for r in found.values()),flush=True)
@@ -100,7 +105,7 @@ jobs:
           retention-days: 7
       - name: Verify and publish matching observations
         run: |
-          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-individual
+          SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py /tmp/np-individual
           python3 verify_public_build.py /tmp/np-individual
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -110,7 +115,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { git rebase --abort; exit 1; }
-            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-individual
+            SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py /tmp/np-individual
             python3 verify_public_build.py /tmp/np-individual
             if git push origin HEAD:main; then exit 0; fi
             sleep 3
