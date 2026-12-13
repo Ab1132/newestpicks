@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "marketplace": "www.amazon.com.br",
+  "lastChecked": "2026-12-13",
+  "sourceUrls": [
+    "https://www.pelando.com.br/cupons-de-descontos/amazon",
+    "https://garimodeals.com/cupons/amazon/",
+    "https://ninjadasofertas.com/loja/amazon"
+  ],
+  "coupons": [
+    {
+      "code": "ELETROPORT10",
+      "discountLabel": "10% OFF",
+      "terms": "Eletroportáteis selecionados no aplicativo; limite informado de R$ 99.",
+      "landingUrl": "https://www.amazon.com.br/promotion/psp/A2AJDMXGQ5DDEE",
+      "expiresAt": "2026-12-30T03:00:00Z",
+      "status": "reported"
+    },
+    {
+      "code": "VENTILAR10",
+      "discountLabel": "10% OFF",
+      "terms": "Produtos de ventilação selecionados no aplicativo; limite informado de R$ 99.",
+      "landingUrl": "https://www.amazon.com.br/promotion/psp/AOPLSPDVXXF4H",
+      "expiresAt": "2026-12-30T03:00:00Z",
+      "status": "reported"
+    },
+    {
+      "code": "10PRIMEVIDEO",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Primeira compra elegível a partir de R$ 60; exclusividade Prime informada pela fonte.",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "expiresAt": "2026-12-30T03:00:00Z",
+      "status": "reported"
+    },
+    {
+      "code": "SEUNATAL",
+      "discountLabel": "Até 40% OFF",
+      "terms": "Produtos selecionados no aplicativo; sujeito à elegibilidade e às condições da Amazon.",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "expiresAt": "2026-12-14T03:00:00Z",
+      "status": "reported"
+    },
+    {
+      "code": "NATALFELIZ",
+      "discountLabel": "Até 40% OFF",
+      "terms": "Brinquedos selecionados no aplicativo; sujeito à elegibilidade e às condições da Amazon.",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "expiresAt": "2026-12-14T03:00:00Z",
+      "status": "reported"
+    }
+  ]
+}
