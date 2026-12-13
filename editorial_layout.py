@@ -63,12 +63,15 @@ def products(a,approved,buy):
     cards=[]
     for name,asin in a["products"]:
         p=approved.get(asin)
-        if p:
-            photo=f'<img src="{e(p["img"])}" alt="{e(name)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
-        else:
-            photo=image(a["slug"])+'<span class="ed-image-note">Category illustration</span>'
+        # Do not publish a product card unless its exact product image is approved
+        # and its corresponding first-party product detail page will be generated.
+        if not p or not p.get("img"):
+            continue
+        photo=f'<img src="{e(p["img"])}" alt="{e(name)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
         detail='/product/'+asin.lower()+'/'
         cards.append(f'<article class="ed-product"><a class="ed-product-photo ed-product-media" href="{e(detail)}" aria-label="View {e(name)}">{photo}</a><div class="ed-product-copy"><h3><a class="ed-product-title" href="{e(detail)}">{e(name)}</a></h3>{buy(asin)}</div></article>')
+    if not cards:
+        return ""
     return '<section class="ed-picks" id="product-picks"><div class="ed-section-head"><p class="ed-kicker">Explore the options</p><h2>Products in this guide</h2><p class="note">As an Amazon Associate I earn from qualifying purchases. Check current prices and availability on Amazon.</p></div><div class="ed-product-grid">'+''.join(cards)+'</div></section>'
 
 CSS="""
