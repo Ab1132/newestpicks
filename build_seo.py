@@ -1,4 +1,5 @@
 import json, os, re
+from datetime import datetime, timezone
 import editorial_layout as ed
 from html import escape
 from pathlib import Path
@@ -18,6 +19,44 @@ SHOP_PAGES={
  "deals-under-25/":("Amazon Shopping on a $25 Budget","Ideas for shopping with a $25 budget, plus practical ways to check the live total.","budget25","Start with everyday essentials","Consider small kitchen tools, organizers and household accessories. Compare unit quantities and shipping costs. The examples are browsing ideas, not a claim that their current prices are below $25.","Keep the total within budget","Set $25 as the maximum checkout total, including shipping and applicable tax. Check the current listing before adding an item to your cart."),
  "deals-under-50/":("Amazon Shopping on a $50 Budget","Explore useful purchases and compare the checkout total against a $50 budget.","budget50","Prioritize useful purchases","Consider compact appliances, accessories and home organization products. Check whether necessary accessories are included. The examples are browsing ideas, not guaranteed under-$50 offers.","Compare the final total","Allow for delivery and applicable tax, and verify any coupon before purchase. Choose the version that fits your actual requirements.")
 }
+SHOP_DETAILS={
+ "amazon-deals/":[
+  ("Compare the exact listing","Match the model number, size, colour, pack quantity and seller. Two listings with similar photos can include different accessories or product generations."),
+  ("Treat the checkout as the source of truth","A reference price or external promotion is not a guarantee. Check the selected variant, shipping, taxes, coupon eligibility and final order summary before buying.")
+ ],
+ "amazon-coupons/":[
+  ("Know which discount you are using","An on-page coupon may need to be clipped, while a promotional code is entered at checkout. Some listings show an automatic price reduction. Do not assume these offers can be combined."),
+  ("Test the exact variant","Change the colour, size, seller or quantity only after checking the offer terms again. A code that appears on one version may not apply to another or to every account.")
+ ],
+ "electronics-deals/":[
+  ("Compare generations and model numbers","Check the exact model, release generation, storage or capacity, supported standards and included accessories. Similar product names do not guarantee identical specifications."),
+  ("Check every connection you need","Confirm ports, wireless compatibility, power delivery, operating-system support and cable requirements against the device you already own. Add adapters and replacement parts to the total cost.")
+ ],
+ "kitchen-deals/":[
+  ("Choose capacity for your routine","Compare usable capacity with the portions you actually prepare. Check dimensions, counter clearance, storage space and whether the advertised capacity refers to the whole appliance or its usable container."),
+  ("Check cleaning and replacement parts","Review which components can be washed, how the appliance is maintained and whether filters, blades or other consumables need replacing. These costs can matter more than a small initial discount.")
+ ],
+ "home-deals/":[
+  ("Measure the complete route into the room","Compare product dimensions with the intended space, doorways, stairs and turning clearance. For furniture, check assembly dimensions and whether the item arrives in multiple boxes."),
+  ("Read materials and delivery terms","Check care instructions, load limits, weather suitability and assembly requirements. For bulky items, understand delivery, collection and return costs before ordering.")
+ ],
+ "beauty-deals/":[
+  ("Compare the exact formula and size","Check ingredients, shade, concentration, pack size and intended use. Compare cost per ounce or unit rather than relying on a percentage badge."),
+  ("Check compatible refills and care","For electric grooming or oral-care devices, verify replacement heads, blades and chargers. Follow the product label and manufacturer instructions; a lower price does not establish suitability or effectiveness.")
+ ],
+ "tools-deals/":[
+  ("Confirm battery and accessory compatibility","For cordless tools, check the voltage platform, battery type, charger inclusion and compatibility with equipment you already own. For hand tools, compare sizes, materials and the exact kit contents."),
+  ("Plan for the full job and safe use","Include bits, blades, attachments and protective equipment in the budget. Read the manufacturer's instructions and confirm that the tool is suitable for the material and task.")
+ ],
+ "deals-under-25/":[
+  ("Compare unit cost, not only the pack price","For multipacks and consumables, divide the price by the quantity or usable amount. Check whether a low-priced listing is a smaller refill, accessory or add-on rather than the complete product."),
+  ("Keep the final total under budget","Shipping, taxes, subscriptions and required accessories can push a product above $25. Confirm the final checkout total; this page only lists products when a recent Amazon price check supports the displayed budget.")
+ ],
+ "deals-under-50/":[
+  ("Check what is included in the box","For compact appliances and electronics, verify whether batteries, chargers, cables, mounting parts or other required accessories are included in the selected version."),
+  ("Compare the full cost of ownership","Consider consumables, replacement parts, warranty and return terms as well as the initial price. A product is not a good value if the cheaper configuration cannot do the job you need.")
+ ]
+}
 def e(s):return escape(str(s or ""),quote=True)
 def base_url():
     s=(os.getenv("SITE_BASE_URL") or "https://www.newestpicks.com").strip().rstrip("/")
@@ -28,8 +67,8 @@ def base_url():
 CSS="""
 *{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,sans-serif;background:#f3f7f5;color:#142d26}a{color:#095541}.wrap{width:min(1040px,calc(100% - 32px));margin:auto}nav{background:#095541;color:#fff;padding:15px 0}nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{color:white;text-decoration:none}nav .logo{font-size:23px;font-weight:850}nav .logo span{color:#75e4ba}main{padding:26px 0 45px}.hero,.panel,.tile{background:#fff;border:1px solid #dce7e1;border-radius:14px;padding:22px;margin:0 0 16px}.hero{padding:clamp(22px,4vw,38px);background:linear-gradient(120deg,#e7f9ef,#fff 72%)}h1{font-size:clamp(30px,5vw,45px);line-height:1.14;letter-spacing:-1px;margin:0 0 12px}h2{font-size:22px;line-height:1.3}h3{font-size:18px;line-height:1.35;margin:0 0 8px}.lead{font-size:18px;color:#52665e}.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:bold;color:#095541}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}.tile{display:block;text-decoration:none;color:inherit;margin:0}.tile:hover{border-color:#095541}.tile p,.note{color:#52665e;font-size:14px}.button{display:inline-block;background:#ffd51a;color:#202000;border-radius:24px;padding:10px 18px;text-decoration:none;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{padding:11px;text-align:left;vertical-align:top;border-bottom:1px solid #dce7e1}.scroll{overflow-x:auto}.photo{max-width:100%;width:260px;height:240px;object-fit:contain}.crumb{font-size:13px;color:#52665e}footer{padding:20px 0;border-top:1px solid #dce7e1;font-size:13px;color:#52665e}.paid{font-size:12px;color:#52665e}
 """
-GTM_HEAD = "<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script><!-- End Google Tag Manager -->"
-GTM_BODY = "<!-- Google Tag Manager (noscript) --><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-PLTTF4WB\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\" title=\"Google Tag Manager\"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"
+GTM_HEAD = "<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5J2QMVVQ');</script><!-- End Google Tag Manager -->"
+GTM_BODY = "<!-- Google Tag Manager (noscript) --><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-5J2QMVVQ\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\" title=\"Google Tag Manager\"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"
 TRACK = """<script>document.addEventListener('click',function(e){const a=e.target.closest('a[href]');if(!a)return;try{const u=new URL(a.href);if(['amazon.com','www.amazon.com'].includes(u.hostname)&&u.searchParams.get('tag')==='newestpicks20-20'){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'affiliate_click',affiliate_network:'amazon',product_asin:(u.pathname.match(/\\/dp\\/([A-Z0-9]{10})/)||[])[1]||'',page_path:location.pathname});}}catch(_){}});</script>"""
 CSS += """
 a:focus-visible,button:focus-visible{outline:3px solid #168866;outline-offset:4px}.skip{position:absolute;left:12px;top:-100px;background:white;padding:12px;z-index:10}.skip:focus{top:12px}.tile{transition:border-color .15s}.panel p{max-width:78ch}.button{min-height:44px}.product-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #dce7e1}.toc{background:#fff;color:#142d26}.toc a{display:inline-block;padding:5px 0}.toc li{margin:2px 0}@media(max-width:600px){nav .wrap{gap:12px}nav a{padding:5px 0}.hero,.panel,.tile{padding:17px}.product-choice .button{width:100%;text-align:center}.lead{font-size:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -63,6 +102,52 @@ def section(t,p):return f'<section class="panel"><h2>{e(t)}</h2><p>{e(p)}</p></s
 def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>{e(t)}</h3><p>{e(d)}</p></a>'
 def grid(content):return '<div class="grid">'+content+'</div>'
 def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/dp/{e(asin)}?tag=newestpicks20-20">Check price on Amazon</a> <span class="paid">Paid link</span>'
+def current_price(d,now):
+    p=d.get("reportedPrice")
+    if not isinstance(p,dict) or p.get("sourceType")!="amazon_creators_api" or p.get("currency")!="USD":
+        return None
+    if type(p.get("amountCents")) is not int or p["amountCents"]<=0:
+        return None
+    try:
+        checked=datetime.fromisoformat(str(p["checkedAt"]).replace("Z","+00:00"))
+        expires=datetime.fromisoformat(str(p["hideAfter"]).replace("Z","+00:00"))
+        if checked.tzinfo is None: checked=checked.replace(tzinfo=timezone.utc)
+        if expires.tzinfo is None: expires=expires.replace(tzinfo=timezone.utc)
+    except (KeyError,TypeError,ValueError):
+        return None
+    if checked>now or expires<=now:
+        return None
+    return p
+
+def usd_cents(value):
+    return "$"+format(value/100,",.2f")
+
+def shop_product_cards(selected,now,active):
+    cards=[]
+    theme_by_category={"electronics":"electronics-deals","kitchen":"kitchen-deals","home":"home-deals","beauty":"beauty-deals","tools":"tools-deals","coupon":"amazon-coupons","toys":"amazon-deals"}
+    for d in selected:
+        asin=d["asin"]; title=d["t"][:150]; detail="/product/"+asin.lower()+"/"
+        price=current_price(d,now)
+        if d.get("sourceType")=="creators_api" and d.get("img"):
+            media=f'<img src="{e(d["img"])}" alt="{e(title)}" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+        else:
+            media=ed.image(theme_by_category.get(d.get("cat"),"amazon-deals"),"shop-product-illustration")+'<span class="shop-image-note">Category illustration</span>'
+        price_html=('<div class="shop-price"><strong>'+usd_cents(price["amountCents"])+'</strong>'
+            +('<span>Reference '+usd_cents(price["referenceCents"])+'</span>' if type(price.get("referenceCents")) is int and price["referenceCents"]>price["amountCents"] else '')
+            +'<small>Recent Amazon price check. Price can change before checkout.</small></div>') if price else '<div class="shop-price-missing">Current price not recently confirmed. Check Amazon before buying.</div>'
+        promotion=''
+        if active(d,now) and isinstance(d.get("promo"),dict):
+            promo=d["promo"]; pct=promo.get("percent")
+            if type(pct) is int and 0<pct<100:
+                if promo.get("discountBasis")=="amazon_api":
+                    promotion=f'<span class="shop-promo">{pct}% Amazon-reported savings</span>'
+                else:
+                    promotion=f'<span class="shop-promo reported">{pct}% reported discount</span><small class="shop-promo-note">External report; verify eligibility and final price on Amazon.</small>'
+        cards.append('<article class="shop-product"><a class="shop-product-media" href="'+e(detail)+'" aria-label="View '+e(title)+'">'+media+'</a><div class="shop-product-copy">'+promotion+'<h3><a href="'+e(detail)+'">'+e(title)+'</a></h3>'+price_html+'<div class="shop-product-action">'+buy(asin)+'</div></div></article>')
+    return '<section class="shop-products"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>Product picks for this category</h2></div><p class="note">Product details open on NewestPicks. The Amazon button is the affiliate link.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
+
+
+.shop-products{margin:26px 0 30px}.shop-products-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:14px}.shop-products-heading h2{font-size:27px;letter-spacing:-.035em;margin:0}.shop-products-heading .kicker{margin:0 0 5px}.shop-products-heading .note{max-width:330px;margin:0}.shop-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.shop-product{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #e3e5df;border-radius:9px}.shop-product-media{position:relative;display:grid;place-items:center;min-height:190px;padding:12px;background:#f6f8f5;text-decoration:none}.shop-product-media img{display:block;width:100%;height:190px;object-fit:contain}.shop-product-illustration{width:100%;height:170px;object-fit:contain}.shop-image-note{position:absolute;bottom:7px;right:9px;padding:2px 6px;background:#fff;border-radius:4px;color:#626a63;font-size:10px}.shop-product-copy{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;flex:1}.shop-product-copy h3{font-size:16px;line-height:1.35;margin:0;min-height:2.7em}.shop-product-copy h3 a{color:#222923;text-decoration:none}.shop-product-copy h3 a:hover{color:#245449}.shop-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}.shop-price strong{font-size:21px;color:#245449}.shop-price span{font-size:12px;color:#626a63}.shop-price small{width:100%;font-size:10px;color:#626a63;line-height:1.35}.shop-price-missing{font-size:12px;color:#626a63;background:#f7f8f5;padding:7px 9px;border-radius:5px}.shop-promo{font-size:11px;font-weight:750;color:#8b252b;background:#f8e9e8;padding:4px 7px;border-radius:4px}.shop-promo.reported{background:#f5efe1;color:#70552b}.shop-promo-note{font-size:10px;color:#626a63}.shop-product-action{width:100%;margin-top:auto}.shop-product-action .button{width:100%;text-align:center;border-radius:5px}.shop-product-action .paid{display:block;text-align:center;margin-top:4px}@media(max-width:600px){.shop-products-heading{display:block}.shop-products-heading .note{margin-top:5px}.shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-product-media{min-height:145px;padding:8px}.shop-product-media img{height:145px}.shop-product-illustration{height:130px}.shop-product-copy{padding:10px}.shop-product-copy h3{font-size:13px;min-height:3.9em}.shop-price strong{font-size:17px}.shop-price-missing{font-size:10px}.shop-product-action .button{font-size:12px;padding:9px 7px}}
 def generate(dest,items,now,active):
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
@@ -88,25 +173,38 @@ def generate(dest,items,now,active):
         if kind=="coupon":
             selected=[d for d in approved if active(d,now) and (d.get("promo") or {}).get("code")]
             catalog="/#/coupons"
-        elif kind.startswith("budget"):
-            selected=[d for d in approved if d.get("cat") in ("kitchen","home","electronics")]
-            catalog="/#/all"
+        elif kind=="budget25":
+            selected=[d for d in approved if (p:=current_price(d,now)) and p["amountCents"]<=2500]
+            catalog="/#/all?budget=25"
+        elif kind=="budget50":
+            selected=[d for d in approved if (p:=current_price(d,now)) and p["amountCents"]<=5000]
+            catalog="/#/all?budget=50"
         elif kind:
             selected=[d for d in approved if d.get("cat")==kind]
             catalog="/#/category/"+kind
         else:
-            selected=approved
-            catalog="/#/"
-        # Text-only selections avoid republishing unlicensed imagery or static stale prices.
+            selected=[d for d in approved if active(d,now)]
+            catalog="/#/all?offer=deals"
         selected=selected[:12]
-        rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">Browse the full catalog</a></p>'
         body+=section(h1,p1)+section(h2,p2)
-        if rows:
-            body+='<section class="panel"><h2>Products to compare on Amazon</h2><p class="note">Independent research picks. Check the exact listing for current price, coupon eligibility and availability. As an Amazon Associate I earn from qualifying purchases.</p>'+rows+'</section>'
+        for extra_title,extra_text in SHOP_DETAILS[path]:
+            body+=section(extra_title,extra_text)
+        body+=section("How NewestPicks presents prices and promotions","We show a price only when a recent Amazon Creators API check is available. Other listings link to Amazon so you can see the current price there. External discount reports are labelled as reports, not checkout-confirmed savings. Always verify the selected variant and final order total.")
+        if selected:
+            body+=shop_product_cards(selected,now,active)
+        elif kind=="coupon":
+            body+='<section class="panel"><h2>No active coupon codes currently confirmed</h2><p>Coupon availability changes by product, account and variant. We do not display expired codes as active. Browse the catalog or check Amazon for current offers.</p></section>'
+        elif kind.startswith("budget"):
+            budget="$25" if kind=="budget25" else "$50"
+            body+=f'<section class="panel"><h2>No recent price checks confirm products under {budget}</h2><p>We will not label a product as being within this budget without a recent Amazon price check. Check the live listing and final checkout total before buying.</p></section>'
+        else:
+            body+='<section class="panel"><h2>No recently reported offers in this category</h2><p>Browse the full product catalog for additional picks. We do not describe products as discounted unless a recent promotion is available.</p></section>'
         body+='<h2>Explore more shopping categories</h2>'+shop_links
         body+='<h2>Buying guides</h2>'+section_tiles
         schema={"@context":"https://schema.org","@type":"CollectionPage","name":title,"description":desc,"url":base+"/"+path,"inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}}
+        if selected:
+            schema["mainEntity"]={"@type":"ItemList","numberOfItems":len(selected),"itemListElement":[{"@type":"ListItem","position":i+1,"url":base+"/product/"+d["asin"].lower()+"/","name":d["t"]} for i,d in enumerate(selected)]}
         add(path,title,desc,body,schema=schema)
     for key,(title,desc) in SECTIONS.items():
         add(key+"/",title,desc,hero(title,desc)+article_grid([a for a in articles if a["section"]==key]))
