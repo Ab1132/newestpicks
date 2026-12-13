@@ -393,7 +393,7 @@ def price(d):
   label="Preço típico anterior" if d.get("priceBasis")=="typical" else "Referência informada"
   was=f'<span class="price-before">{label}: <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
   date_label="Registro" if d.get("priceDateKind")=="observed" else "Pesquisa"
-  return f'<div class="price-history"><span class="history-label">Preço informado por fonte independente</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div><small>{date_label}: {e(d["date"])} · <a href="{e(d["priceSource"])}" target="_blank" rel="nofollow noopener">Fonte</a> · confirme na Amazon</small></div>'
+  return f'<div class="price-history"><span class="history-label">Preço informado por fonte independente</span><div class="price-line"><strong>{brl(d["price"])}</strong>{was}</div><small>{date_label}: {e(d["date"])} · <a href="{e(d["priceSource"])}" target="_blank" rel="nofollow noopener">Fonte</a> · confirme na loja</small></div>'
  if d.get("price"):
   ref=d.get("reference")
   was=f'<span class="price-before">De <s>{brl(ref)}</s></span>' if ref and ref>d["price"] else ""
@@ -593,6 +593,12 @@ def restore_observed_prices():
    from urllib.parse import urlsplit
    src=urlsplit(str(p.get("source","")))
    if src.scheme!="https" or src.hostname not in ("www.amazon.com.br","amazon.com.br") or not re.search(r"/(?:dp|gp/product)/"+re.escape(d["id"])+r"(?:/|$)",src.path):continue
+   d.update(priceSource=p["source"],priceBasis="reported",priceDateKind="observed")
+  if d["store"]=="ml" and p.get("source"):
+   from urllib.parse import urlsplit
+   src=urlsplit(str(p["source"]))
+   ident=d.get("catalogId",d["id"]).lower()
+   if src.scheme!="https" or src.hostname not in ("farejapreco.com.br","descontinho.app","achadosbr.redevix.com","www.mercadolivre.com.br","produto.mercadolivre.com.br","mercadolivre.com.br") or ident not in src.path.lower().replace("mlb-","mlb"):continue
    d.update(priceSource=p["source"],priceBasis="reported",priceDateKind="observed")
   d.update(price=amount,reference=ref if isinstance(ref,int) and ref>amount else None,date=date)
   d["discount"]=int(100*(d["reference"]-amount)/d["reference"]) if d["reference"] else 0
