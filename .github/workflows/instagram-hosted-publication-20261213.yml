@@ -67,8 +67,10 @@ jobs:
           done
           git config user.name newestpicks-bot
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin feat/social-official-apis
+          git rebase origin/feat/social-official-apis
           git add social-assets/reels/2026-12-13-*.mp4
-          git commit -m 'Host five Full HD Instagram Reels'
+          git commit -m 'Host five Full HD Instagram Reels' || true
           git push origin HEAD:feat/social-official-apis
           export ASSET_SHA=$(git rev-parse HEAD)
           echo "ASSET_SHA=$ASSET_SHA" >> "$GITHUB_ENV"
