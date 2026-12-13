@@ -12,7 +12,8 @@ for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "cat
 home = (root / "index.html").read_text(encoding="utf-8")
 assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
-assert 'GTM-PLTTF4WB' in home
+assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
+assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
 urls = ET.parse(root / "sitemap.xml").findall("{*}url/{*}loc")
 assert urls, "Empty sitemap"
 for loc in urls:
