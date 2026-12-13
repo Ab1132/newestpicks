@@ -79,6 +79,16 @@ else:
 assert "Sitemap: https://www.newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
+# Verify that every generated public storefront page uses the same current GTM container.
+for file in root.rglob("index.html"):
+    raw=file.read_text(encoding="utf-8")
+    assert "GTM-5J2QMVVQ" in raw, f"Missing current GTM container: {file.relative_to(root)}"
+    assert "GTM-PLTTF4WB" not in raw, f"Obsolete GTM container remains: {file.relative_to(root)}"
+br_home=root/"br"/"index.html"
+if br_home.is_file():
+    br_html=br_home.read_text(encoding="utf-8")
+    assert "googletagmanager.com/ns.html?id=GTM-5J2QMVVQ" in br_html, "Brazil storefront is missing GTM noscript fallback"
+
 # Verify metadata for every generated content and admin page, excluding verification tokens.
 import re
 from html import unescape
