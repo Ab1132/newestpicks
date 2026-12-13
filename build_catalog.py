@@ -550,6 +550,17 @@ const browseSavings=(d,now=Date.now())=>{const live=filterPrice(d,now),amount=br
     assert sum(snapshot['categoryCounts'].values())==len(all_items)
     assert all(d['cat'] in CATS for d in all_items)
     # Move the main storefront script into a cacheable asset to keep HTML lightweight.
+
+    # Feature only ordinary offers with an actual observed price and discount.
+    # Coupon-dependent prices and expired codes remain in the catalog, not the carousel.
+    strip_start=public_html.index("function refreshStrip(path,p){")
+    strip_end=public_html.index("\nfunction updateStripButtons",strip_start)
+    public_html=public_html[:strip_start]+"""function featuredOffer(d,now=Date.now()){if(d.linkOnly||!d.img||d.promo?.code)return false;const p=filterPrice(d,now)!==null?d.reportedPrice:d.historicalPrice;const pct=active(d,now)?d.promo.percent:d.historicalPromo?.percent;return !!p&&!p.code&&Number.isInteger(p.amountCents)&&p.amountCents>0&&Number.isInteger(pct)&&pct>0&&pct<100;}
+function featuredProducts(items,now=Date.now()){return items.filter(d=>featuredOffer(d,now)).sort((a,b)=>Number(active(b,now)&&filterPrice(b,now)!==null)-Number(active(a,now)&&filterPrice(a,now)!==null)||browseDiscount(b,now)-browseDiscount(a,now)||(Date.parse(b.reportedPrice?.checkedAt||b.historicalPrice?.checkedAt)||0)-(Date.parse(a.reportedPrice?.checkedAt||a.historicalPrice?.checkedAt)||0)).slice(0,15);}
+function refreshStrip(path,p){const section=document.getElementById('featured-strip'),track=document.getElementById('strip-track');const ds=featuredProducts(products);section.hidden=path!=='/'||p.size>0||!ds.length;if(section.hidden)return;const key=JSON.stringify(ds.map(d=>[d.asin,d.img,active(d),browseDiscount(d),browsePrice(d),saved.has(d.asin)]));if(track.dataset.key!==key){track.dataset.key=key;track.innerHTML=ds.map(card).join('');const first=track.querySelector('img');if(first){first.loading='eager';first.fetchPriority='high';}}document.getElementById('strip-title').textContent='Featured price & discount picks';document.getElementById('strip-caption').textContent='No coupon required · dated prices and discounts · verify on Amazon';updateStripButtons();}"""+public_html[strip_end:]
+    # Put coupon offers in a distinct destination; keep the usual product grid available.
+    public_html=public_html.replace('Shop product picks','Shop product picks',1)
+    public_html=public_html.replace('<div class="strip-head">','<div class="strip-head">',1)
     # Keep inline script for verifier compatibility; trim duplicated initial records instead.
     initial_start=public_html.index('const products=')+len('const products=')
     _,initial_end=json.JSONDecoder().raw_decode(public_html[initial_start:])
