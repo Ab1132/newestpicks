@@ -343,7 +343,40 @@ def refresh_images():
  print("BR image coverage:",sum(bool(d.get("img")) for d in PRODUCTS),"/",len(PRODUCTS),"Amazon:",sum(bool(d.get("img")) and d["store"]=="amazon" for d in PRODUCTS),"ML:",sum(bool(d.get("img")) and d["store"]=="ml" for d in PRODUCTS))
 
 GTM="""<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script>"""
-US_JS="""(function(){try{const u=new URL(location.href),p=u.searchParams.get('market');if(p==='us'||p==='br'){localStorage.setItem('np_market',p);u.searchParams.delete('market');history.replaceState(null,'',u.pathname+u.search+u.hash);if(p==='br'&&location.pathname==='/')location.replace('/br/');return;}if(location.pathname!=='/'||location.hash)return;const tracking=new URLSearchParams(location.search);if([...tracking.keys()].some(k=>!/^utm_|^(gclid|fbclid|msclkid)$/.test(k)))return;const brTarget='/br/'+location.search;const saved=localStorage.getItem('np_market');if(saved==='us')return;if(saved==='br'){location.replace(brTarget);return;}fetch('/market-region.json',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.market==='br'&&location.pathname==='/'&&!location.hash&&!localStorage.getItem('np_market'))location.replace(brTarget);}).catch(()=>{});}catch(e){}})();"""
+US_JS="""(function(){
+try{
+ const u=new URL(location.href),p=u.searchParams.get('market');
+ const get=()=>{try{return localStorage.getItem('np_market')}catch(e){return null}};
+ const set=v=>{try{localStorage.setItem('np_market',v)}catch(e){}};
+ if(p==='us'||p==='br'){
+  set(p);u.searchParams.delete('market');history.replaceState(null,'',u.pathname+u.search+u.hash);
+  if(p==='br'&&location.pathname==='/')location.replace('/br/'+u.search);
+  return;
+ }
+ if(location.pathname!=='/'||location.hash)return;
+ const tracking=new URLSearchParams(location.search);
+ if([...tracking.keys()].some(k=>!/^utm_|^(gclid|fbclid|msclkid)$/.test(k)))return;
+ const target='/br/'+location.search;
+ const saved=get();
+ if(saved==='us')return;
+ if(saved==='br'){location.replace(target);return;}
+ const localBR=()=>{
+  try{
+   const lang=(navigator.language||'').toLowerCase();
+   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+   return lang==='pt-br'&&['America/Sao_Paulo','America/Bahia','America/Belem','America/Fortaleza','America/Recife','America/Maceio','America/Araguaina','America/Santarem','America/Manaus','America/Boa_Vista','America/Porto_Velho','America/Rio_Branco','America/Cuiaba','America/Campo_Grande','America/Eirunepe','America/Noronha','Brazil/East','Brazil/West','Brazil/Acre','Brazil/DeNoronha'].includes(tz);
+  }catch(e){return false}
+ };
+ const go=()=>{if(location.pathname==='/'&&!location.hash&&!get())location.replace(target)};
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),2200);
+ fetch('/api/market-region',{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+ .then(r=>r.ok?r.json():null)
+ .then(d=>{if(d?.market==='br'||localBR())go()})
+ .catch(()=>{if(localBR())go()})
+ .finally(()=>clearTimeout(timer));
+}catch(e){}
+})();"""
 
 def alternates():
  return '<link rel="alternate" hreflang="en-US" href="'+BASE+'/"><link rel="alternate" hreflang="pt-BR" href="'+BASE+'/br/"><link rel="alternate" hreflang="x-default" href="'+BASE+'/">'
