@@ -139,8 +139,8 @@ def generate(dest,items,now,active):
             selected=[d for d in approved if d.get("cat")==kind]
             catalog="/#/category/"+kind
         else:
-            selected=[d for d in approved if active(d,now) or current_price(d)]
-            catalog="/#/all?offer=deals"
+            selected=approved
+            catalog="/#/all"
         selected.sort(key=lambda d:(bool(current_price(d)),bool(active(d,now)),str(d.get("observedAt") or "")),reverse=True)
         selected=selected[:12]
         body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">Browse the full catalog</a></p>'
