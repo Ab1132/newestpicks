@@ -90,6 +90,34 @@ def generate(dest,items,now,active):
     section_tiles=grid(''.join(link(base,k+"/",v[0],v[1]) for k,v in SECTIONS.items()))
     approved=[d for d in items if d.get("enabled") is True and d.get("imageAuthorized") is True and re.fullmatch("[A-Z0-9]{10}",str(d.get("asin",""))) and d.get("t") and d.get("img")]
     approved.sort(key=lambda d:(active(d,now),str(d.get("observedAt") or d.get("observedOn") or "")),reverse=True)
+    approved_by_asin={d["asin"]:d for d in approved}
+    def current_price(d):
+        if not isinstance(d,dict): return None
+        p=d.get("reportedPrice")
+        if not isinstance(p,dict) or p.get("sourceType")!="amazon_creators_api" or p.get("currency")!="USD": return None
+        amount=p.get("amountCents")
+        if type(amount) is not int or amount<=0: return None
+        try:
+            checked=datetime.fromisoformat(str(p.get("checkedAt","")).replace("Z","+00:00"))
+            expiry=datetime.fromisoformat(str(p.get("hideAfter","")).replace("Z","+00:00"))
+        except (TypeError,ValueError): return None
+        if checked.tzinfo is None: checked=checked.replace(tzinfo=timezone.utc)
+        if expiry.tzinfo is None: expiry=expiry.replace(tzinfo=timezone.utc)
+        if not checked<=now<expiry: return None
+        code=p.get("code")
+        if code and (not active(d,now) or code!=(d.get("promo") or {}).get("code")): return None
+        return p
+    def product_price(d):
+        p=current_price(d)
+        if not p: return '<p class="ed-price-note">Current price not available in our feed. Check Amazon for the latest price.</p>'
+        amount=p["amountCents"]/100
+        comparison=''
+        reference=p.get("referenceCents")
+        if type(reference) is int and reference>p["amountCents"]:
+            label="List price" if p.get("referenceType")=="amazon_uvp" else "Reference price"
+            comparison='<span class="ed-price-before">'+label+': <s>$'+format(reference/100,",.2f")+'</s></span><span class="ed-price-savings">Save $'+format((reference-p["amountCents"])/100,",.2f")+'</span>'
+        checked=str(p.get("checkedAt",""))[:10]
+        return '<div class="ed-price"><strong>$'+format(amount,",.2f")+'</strong>'+comparison+'<small>Amazon price data · checked '+e(checked)+' · price may change.</small></div>'
     # Research entries are not indexed until they have appropriate rights and substantial unique content.
     def offer(d):
         if not active(d,now):return "No current promotion confirmed."
@@ -126,255 +154,6 @@ def generate(dest,items,now,active):
         add(path,title,desc,body,schema=schema)
     for key,(title,desc) in SECTIONS.items():
         add(key+"/",title,desc,hero(title,desc)+article_grid([a for a in articles if a["section"]==key]))
-    approved_by_asin={d["asin"]:d for d in approved}
-    def current_price(d):
-        if not isinstance(d,dict): return None
-        p=d.get("reportedPrice")
-        if not isinstance(p,dict) or p.get("sourceType")!="amazon_creators_api" or p.get("currency")!="USD": return None
-        amount=p.get("amountCents")
-        if type(amount) is not int or amount<=0: return None
-        try:
-            checked=datetime.fromisoformat(str(p.get("checkedAt","")).replace("Z","+00:00"))
-            expiry=datetime.fromisoformat(str(p.get("hideAfter","")).replace("Z","+00:00"))
-        except (TypeError,ValueError): return None
-        if checked.tzinfo is None: checked=checked.replace(tzinfo=timezone.utc)
-        if expiry.tzinfo is None: expiry=expiry.replace(tzinfo=timezone.utc)
-        if not checked<=now<expiry: return None
-        code=p.get("code")
-        if code and (not active(d,now) or code!=(d.get("promo") or {}).get("code")): return None
-        return p
-    def product_price(d):
-        p=current_price(d)
-        if not p: return '<p class="ed-price-note">Current price not available in our feed. Check Amazon for the latest price.</p>'
-        amount=p["amountCents"]/100
-        comparison=''
-        reference=p.get("referenceCents")
-        if type(reference) is int and reference>p["amountCents"]:
-            label="List price" if p.get("referenceType")=="amazon_uvp" else "Reference price"
-            comparison=f'<span class="ed-price-before">{label}: <s>
-    guide_targets={
-        "electronics-deals-buying-guide":(("electronics",),("usb","cable","charger","hub","adapter","headphone")),
-        "kitchen-deals-buying-guide":(("kitchen",),("pan","cookware","skillet","pot")),
-        "home-deals-buying-guide":(("home",),("shelf","cabinet","table","storage","chair")),
-        "beauty-deals-buying-guide":(("beauty",),("toothbrush","brush head","trimmer","shaver")),
-        "amazon-home-office-buying-checklist":(("home","electronics"),("monitor stand","desk","monitor","keyboard","mouse","lamp")),
-        "how-to-compare-amazon-deals":((),()),
-        "amazon-deals-budget-checklist":((),()),
-        "how-to-use-amazon-coupons":((),()),
-    }
-    for a in articles:
-        a=dict(a)
-        path=a["section"]+"/"+a["slug"]+"/"
-        if not a.get("products") and a["slug"] in guide_targets:
-            cats,terms=guide_targets[a["slug"]]
-            candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
-            seen=set()
-            picks_for_guide=[]
-            for d in candidates:
-                if d["asin"] in seen:continue
-                if a["slug"]=="how-to-use-amazon-coupons" and not (active(d,now) and (d.get("promo") or {}).get("code")):continue
-                seen.add(d["asin"])
-                picks_for_guide.append([d["t"][:150],d["asin"]])
-                if len(picks_for_guide)>=6:break
-            a["products"]=picks_for_guide
-        body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
-        if a.get("products"):
-            body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
-            body+=ed.products(a,approved_by_asin,buy,base,product_price)
-        else:
-            body+=ed.hero(a,SECTIONS[a["section"]][0])
-            if a["slug"] in guide_targets:
-                cats,_=guide_targets[a["slug"]]
-                href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
-                body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
-        if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
-        if a.get("rows"):
-            columns=[p[0] for p in a["products"]]
-            body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
-        contents=''.join(f'<li><a href="#topic-{i}">{e(t)}</a></li>' for i,(t,p) in enumerate(a["parts"],1))
-        reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
-        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="/#/all">Browse product picks</a></aside></div>'
-        if a.get("sources"):
-            body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
-        asins={p[1] for p in a.get("products",[])}
-        related=[x for x in articles if x["slug"]!=a["slug"]]
-        related.sort(key=lambda x:(len(asins.intersection(p[1] for p in x.get("products",[]))),ed.theme(x["slug"])==ed.theme(a["slug"]),x["section"]==a["section"]),reverse=True)
-        body+='<section class="ed-related"><h2>Keep exploring</h2>'+article_grid(related[:3])+'</section>'
-        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","mainEntityOfPage":base+"/"+path,"image":base+"/editorial-media/"+ed.theme(a["slug"])+".svg","author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}",str(a.get("published",""))):
-            schema["datePublished"]=a["published"]
-        add(path,a["title"],a["desc"],body,schema=schema)
-    add("about/","About NewestPicks & editorial standards","Learn how NewestPicks researches Amazon deals and compares products.",hero("About NewestPicks","Independent shopping research for the US market.")+section("Editorial approach","Our guides and comparisons use published product information and practical purchase criteria. We distinguish research-based analysis from hands-on testing, and do not fabricate ratings or reviews.")+section("Reported deals","Promotions can change or end early. We keep research entries separate from indexed editorial content and expire reported offers after their freshness window. Verify eligibility and the final total before checkout.")+section("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases. Paid links are labeled. Amazon is responsible for the purchase, delivery and returns.")+section_tiles)
-    add("privacy/","Privacy Policy","Read the NewestPicks Privacy Policy, including website analytics, affiliate links and our planned Pinterest API integration.",hero("Privacy Policy","NewestPicks | Last updated: December 11, 2026.")+section("Who we are","NewestPicks is an independent shopping research and affiliate website operated under the NewestPicks name. This Privacy Policy covers newestpicks.com, www.newestpicks.com and the planned NewestPicks social publishing integration. We do not operate Amazon or Pinterest, and visitors do not need an account with either service to browse our website.")+section("Information we collect","Our hosting provider may process IP addresses, browser and device details, requested pages, timestamps and technical logs to deliver and protect the website. We use Google Tag Manager and Google Analytics to measure visits, navigation and outbound affiliate clicks. Analytics may use cookies or similar identifiers. Saved product identifiers are stored locally in your browser. If you contact us, we receive the information you choose to provide. We do not collect payment card details or process purchases.")+section("How we use information","We use this information to operate and secure the site, understand its performance, improve shopping content, measure referrals, respond to requests and comply with applicable legal obligations. Where required by law, processing is based on consent, legitimate interests or another applicable legal basis.")+section("Pinterest integration (planned)","Our proposed integration is an internal content publishing tool for the NewestPicks business account. It is not available to website visitors and does not require them to sign in to Pinterest. If API access is approved, the authorized account administrator will use Pinterest OAuth to grant only the permissions needed to identify the account, select a board and create individually reviewed Pins. Pins will use original or appropriately licensed media and link to NewestPicks. We will not access other people's private accounts, collect Pinterest passwords, sell Pinterest API data, combine it with external advertising profiles or use it to train AI models.")+section("Pinterest credentials and data","Pinterest access credentials will be held in restricted server-side secret storage, not embedded in public pages or logs. Account and board information will be requested only when needed to operate the integration. We will not retain Pinterest API response data except where explicitly permitted by Pinterest. The administrator can revoke the app's authorization in Pinterest settings; we will remove associated credentials when access is disconnected. The integration is not currently authorized to publish Pins.")+section("Service providers and affiliate links","Vercel provides website hosting; Google provides tag management and analytics; GitHub hosts our code and restricted automation. These services process information according to their applicable terms and privacy notices. Amazon handles purchases and affiliate attribution under its own privacy policy. Pinterest handles its own platform data under its privacy policy. We may disclose information to service providers for these purposes or when legally required. We do not sell Pinterest API information.")+section("Retention and security","Browser-saved picks remain on your device until cleared. Hosting and analytics records are retained according to the relevant service configuration and provider policies. We retain communications only as needed to respond or meet legal obligations. We restrict access to credentials and use HTTPS; no method of transmission or storage is completely secure.")+section("Your privacy choices and rights","You can clear browser storage and cookies, use browser privacy controls, and disable Google Analytics with Google's opt-out add-on. Depending on applicable law, you may have rights to access, correct, delete or restrict processing of personal information, withdraw consent, object to processing or complain to a competent authority. If information is processed outside your country, applicable safeguards and provider terms may apply.")+section("Children","NewestPicks is a general-audience shopping website and is not directed to children under 13. Our planned Pinterest integration is for authorized adult account administrators.")+section("Contact and updates","For privacy questions, data access or deletion requests, contact the NewestPicks operator at newestpicks81@gmail.com or through the official NewestPicks Facebook page linked below. We will publish changes to this Privacy Policy on this page with a revised date.")+'''<section class="panel"><h2>Contact and provider privacy resources</h2><p>Email: <a href="mailto:newestpicks81@gmail.com">newestpicks81@gmail.com</a></p><p><a href="https://www.facebook.com/1451697621368544" rel="noopener">Contact NewestPicks on Facebook</a></p><p><a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out</a> · <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a> · <a href="https://policy.pinterest.com/en/privacy-policy">Pinterest Privacy Policy</a></p></section>''')
-    add("affiliate-disclosure/","Affiliate disclosure","Understand how NewestPicks may earn commissions from Amazon links.",hero("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases.")+section("Paid links","Some links take you to Amazon using our affiliate tracking ID. We may receive a commission on qualifying purchases. We do not process orders or payments.")+section("Editorial independence","Our published guides distinguish research from hands-on testing. A commission does not establish product quality. Confirm the exact product, price and terms on Amazon before buying."))
-    add("terms/","Terms of Service","Terms governing use of NewestPicks, its shopping research and affiliate links.",hero("Terms of Service","Last updated: December 11, 2026.")+section("Use of NewestPicks","NewestPicks provides independent shopping research, reported offers, product comparisons and buying guides for informational purposes. By using the site, you agree to these terms to the extent permitted by applicable law.")+section("Affiliate links and purchases","As an Amazon Associate I earn from qualifying purchases. NewestPicks does not sell products, process payments or fulfill orders. Purchases, delivery, warranties and returns are governed by the applicable merchant terms. Review the final price and conditions on Amazon before purchasing.")+section("Accuracy and availability","Prices, discounts, coupon eligibility and availability may change at any time. Reported offers are not a guarantee of savings or eligibility. Research-based content is not necessarily based on hands-on testing. We may correct or remove information as needed.")+section("Acceptable use","Do not use the site unlawfully, interfere with its operation, distribute malicious content or attempt unauthorized access. Respect intellectual property rights. Third-party product names, images and trademarks belong to their respective owners.")+section("External services and social platforms","Links to Amazon and other services are subject to those services' terms and privacy policies. NewestPicks may use its own authorized social media accounts to distribute original shopping content. Visitors are not required to authorize a social account to browse the site.")+section("Limitations","The website is provided as available. To the extent permitted by applicable law, NewestPicks makes no guarantee of uninterrupted access or the accuracy of third-party information. Nothing in these terms excludes rights or remedies that cannot lawfully be excluded.")+section("Updates","We may update these terms by publishing a revised version on this page. Review our privacy information and affiliate disclosure for additional details.")+f'<section class="panel"><a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/about/">About NewestPicks</a></section>')
-    # Keep the old directory URL working without publishing photo-less listings.
-    directory=hero("Explore Amazon product picks","Browse our catalog of products with photos.")+'<p><a href="'+e(base)+'/#/all">Browse all products</a></p>'
-    add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
-    for d in approved:
-        a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p>{product_price(d)}<p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
-        add("product/"+a.lower()+"/",title,desc,body,index=False)
-    register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
-    root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
-    for p in sorted(set(paths)):
-        u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
-        SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
-    ElementTree(root).write(dest/"sitemap.xml",encoding="utf-8",xml_declaration=True)
-    (dest/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+base+"/sitemap.xml\n",encoding="utf-8")
-    # Preserve webmaster verification files if the owner adds them to the repository.
-    for p in list(ROOT.glob("google*.html"))+[ROOT/"BingSiteAuth.xml"]:
-        if p.is_file() and p.name!="index.html": (dest/p.name).write_bytes(p.read_bytes())
-    print("SEO:",len(paths),"indexable editorial URLs;",len(approved),"noindex product research pages")
-+f'{reference/100:,.2f}</s></span><span class="ed-price-savings">Save 
-    guide_targets={
-        "electronics-deals-buying-guide":(("electronics",),("usb","cable","charger","hub","adapter","headphone")),
-        "kitchen-deals-buying-guide":(("kitchen",),("pan","cookware","skillet","pot")),
-        "home-deals-buying-guide":(("home",),("shelf","cabinet","table","storage","chair")),
-        "beauty-deals-buying-guide":(("beauty",),("toothbrush","brush head","trimmer","shaver")),
-        "amazon-home-office-buying-checklist":(("home","electronics"),("monitor stand","desk","monitor","keyboard","mouse","lamp")),
-        "how-to-compare-amazon-deals":((),()),
-        "amazon-deals-budget-checklist":((),()),
-        "how-to-use-amazon-coupons":((),()),
-    }
-    for a in articles:
-        a=dict(a)
-        path=a["section"]+"/"+a["slug"]+"/"
-        if not a.get("products") and a["slug"] in guide_targets:
-            cats,terms=guide_targets[a["slug"]]
-            candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
-            seen=set()
-            picks_for_guide=[]
-            for d in candidates:
-                if d["asin"] in seen:continue
-                if a["slug"]=="how-to-use-amazon-coupons" and not (active(d,now) and (d.get("promo") or {}).get("code")):continue
-                seen.add(d["asin"])
-                picks_for_guide.append([d["t"][:150],d["asin"]])
-                if len(picks_for_guide)>=6:break
-            a["products"]=picks_for_guide
-        body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
-        if a.get("products"):
-            body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
-            body+=ed.products(a,approved_by_asin,buy,base,product_price)
-        else:
-            body+=ed.hero(a,SECTIONS[a["section"]][0])
-            if a["slug"] in guide_targets:
-                cats,_=guide_targets[a["slug"]]
-                href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
-                body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
-        if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
-        if a.get("rows"):
-            columns=[p[0] for p in a["products"]]
-            body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
-        contents=''.join(f'<li><a href="#topic-{i}">{e(t)}</a></li>' for i,(t,p) in enumerate(a["parts"],1))
-        reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
-        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="/#/all">Browse product picks</a></aside></div>'
-        if a.get("sources"):
-            body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
-        asins={p[1] for p in a.get("products",[])}
-        related=[x for x in articles if x["slug"]!=a["slug"]]
-        related.sort(key=lambda x:(len(asins.intersection(p[1] for p in x.get("products",[]))),ed.theme(x["slug"])==ed.theme(a["slug"]),x["section"]==a["section"]),reverse=True)
-        body+='<section class="ed-related"><h2>Keep exploring</h2>'+article_grid(related[:3])+'</section>'
-        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","datePublished":a.get("published","2026-12-08"),"mainEntityOfPage":base+"/"+path,"image":base+"/editorial-media/"+ed.theme(a["slug"])+".svg","author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
-        add(path,a["title"],a["desc"],body,schema=schema)
-    add("about/","About NewestPicks & editorial standards","Learn how NewestPicks researches Amazon deals and compares products.",hero("About NewestPicks","Independent shopping research for the US market.")+section("Editorial approach","Our guides and comparisons use published product information and practical purchase criteria. We distinguish research-based analysis from hands-on testing, and do not fabricate ratings or reviews.")+section("Reported deals","Promotions can change or end early. We keep research entries separate from indexed editorial content and expire reported offers after their freshness window. Verify eligibility and the final total before checkout.")+section("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases. Paid links are labeled. Amazon is responsible for the purchase, delivery and returns.")+section_tiles)
-    add("privacy/","Privacy Policy","Read the NewestPicks Privacy Policy, including website analytics, affiliate links and our planned Pinterest API integration.",hero("Privacy Policy","NewestPicks | Last updated: December 11, 2026.")+section("Who we are","NewestPicks is an independent shopping research and affiliate website operated under the NewestPicks name. This Privacy Policy covers newestpicks.com, www.newestpicks.com and the planned NewestPicks social publishing integration. We do not operate Amazon or Pinterest, and visitors do not need an account with either service to browse our website.")+section("Information we collect","Our hosting provider may process IP addresses, browser and device details, requested pages, timestamps and technical logs to deliver and protect the website. We use Google Tag Manager and Google Analytics to measure visits, navigation and outbound affiliate clicks. Analytics may use cookies or similar identifiers. Saved product identifiers are stored locally in your browser. If you contact us, we receive the information you choose to provide. We do not collect payment card details or process purchases.")+section("How we use information","We use this information to operate and secure the site, understand its performance, improve shopping content, measure referrals, respond to requests and comply with applicable legal obligations. Where required by law, processing is based on consent, legitimate interests or another applicable legal basis.")+section("Pinterest integration (planned)","Our proposed integration is an internal content publishing tool for the NewestPicks business account. It is not available to website visitors and does not require them to sign in to Pinterest. If API access is approved, the authorized account administrator will use Pinterest OAuth to grant only the permissions needed to identify the account, select a board and create individually reviewed Pins. Pins will use original or appropriately licensed media and link to NewestPicks. We will not access other people's private accounts, collect Pinterest passwords, sell Pinterest API data, combine it with external advertising profiles or use it to train AI models.")+section("Pinterest credentials and data","Pinterest access credentials will be held in restricted server-side secret storage, not embedded in public pages or logs. Account and board information will be requested only when needed to operate the integration. We will not retain Pinterest API response data except where explicitly permitted by Pinterest. The administrator can revoke the app's authorization in Pinterest settings; we will remove associated credentials when access is disconnected. The integration is not currently authorized to publish Pins.")+section("Service providers and affiliate links","Vercel provides website hosting; Google provides tag management and analytics; GitHub hosts our code and restricted automation. These services process information according to their applicable terms and privacy notices. Amazon handles purchases and affiliate attribution under its own privacy policy. Pinterest handles its own platform data under its privacy policy. We may disclose information to service providers for these purposes or when legally required. We do not sell Pinterest API information.")+section("Retention and security","Browser-saved picks remain on your device until cleared. Hosting and analytics records are retained according to the relevant service configuration and provider policies. We retain communications only as needed to respond or meet legal obligations. We restrict access to credentials and use HTTPS; no method of transmission or storage is completely secure.")+section("Your privacy choices and rights","You can clear browser storage and cookies, use browser privacy controls, and disable Google Analytics with Google's opt-out add-on. Depending on applicable law, you may have rights to access, correct, delete or restrict processing of personal information, withdraw consent, object to processing or complain to a competent authority. If information is processed outside your country, applicable safeguards and provider terms may apply.")+section("Children","NewestPicks is a general-audience shopping website and is not directed to children under 13. Our planned Pinterest integration is for authorized adult account administrators.")+section("Contact and updates","For privacy questions, data access or deletion requests, contact the NewestPicks operator at newestpicks81@gmail.com or through the official NewestPicks Facebook page linked below. We will publish changes to this Privacy Policy on this page with a revised date.")+'''<section class="panel"><h2>Contact and provider privacy resources</h2><p>Email: <a href="mailto:newestpicks81@gmail.com">newestpicks81@gmail.com</a></p><p><a href="https://www.facebook.com/1451697621368544" rel="noopener">Contact NewestPicks on Facebook</a></p><p><a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out</a> · <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a> · <a href="https://policy.pinterest.com/en/privacy-policy">Pinterest Privacy Policy</a></p></section>''')
-    add("affiliate-disclosure/","Affiliate disclosure","Understand how NewestPicks may earn commissions from Amazon links.",hero("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases.")+section("Paid links","Some links take you to Amazon using our affiliate tracking ID. We may receive a commission on qualifying purchases. We do not process orders or payments.")+section("Editorial independence","Our published guides distinguish research from hands-on testing. A commission does not establish product quality. Confirm the exact product, price and terms on Amazon before buying."))
-    add("terms/","Terms of Service","Terms governing use of NewestPicks, its shopping research and affiliate links.",hero("Terms of Service","Last updated: December 11, 2026.")+section("Use of NewestPicks","NewestPicks provides independent shopping research, reported offers, product comparisons and buying guides for informational purposes. By using the site, you agree to these terms to the extent permitted by applicable law.")+section("Affiliate links and purchases","As an Amazon Associate I earn from qualifying purchases. NewestPicks does not sell products, process payments or fulfill orders. Purchases, delivery, warranties and returns are governed by the applicable merchant terms. Review the final price and conditions on Amazon before purchasing.")+section("Accuracy and availability","Prices, discounts, coupon eligibility and availability may change at any time. Reported offers are not a guarantee of savings or eligibility. Research-based content is not necessarily based on hands-on testing. We may correct or remove information as needed.")+section("Acceptable use","Do not use the site unlawfully, interfere with its operation, distribute malicious content or attempt unauthorized access. Respect intellectual property rights. Third-party product names, images and trademarks belong to their respective owners.")+section("External services and social platforms","Links to Amazon and other services are subject to those services' terms and privacy policies. NewestPicks may use its own authorized social media accounts to distribute original shopping content. Visitors are not required to authorize a social account to browse the site.")+section("Limitations","The website is provided as available. To the extent permitted by applicable law, NewestPicks makes no guarantee of uninterrupted access or the accuracy of third-party information. Nothing in these terms excludes rights or remedies that cannot lawfully be excluded.")+section("Updates","We may update these terms by publishing a revised version on this page. Review our privacy information and affiliate disclosure for additional details.")+f'<section class="panel"><a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/about/">About NewestPicks</a></section>')
-    # Keep the old directory URL working without publishing photo-less listings.
-    directory=hero("Explore Amazon product picks","Browse our catalog of products with photos.")+'<p><a href="'+e(base)+'/#/all">Browse all products</a></p>'
-    add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
-    for d in approved:
-        a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p>{product_price(d)}<p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
-        add("product/"+a.lower()+"/",title,desc,body,index=False)
-    register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
-    root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
-    for p in sorted(set(paths)):
-        u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
-        SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
-    ElementTree(root).write(dest/"sitemap.xml",encoding="utf-8",xml_declaration=True)
-    (dest/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+base+"/sitemap.xml\n",encoding="utf-8")
-    # Preserve webmaster verification files if the owner adds them to the repository.
-    for p in list(ROOT.glob("google*.html"))+[ROOT/"BingSiteAuth.xml"]:
-        if p.is_file() and p.name!="index.html": (dest/p.name).write_bytes(p.read_bytes())
-    print("SEO:",len(paths),"indexable editorial URLs;",len(approved),"noindex product research pages")
-+f'{(reference-p["amountCents"])/100:,.2f}</span>'
-        checked=str(p.get("checkedAt",""))[:10]
-        return f'<div class="ed-price"><strong>
-    guide_targets={
-        "electronics-deals-buying-guide":(("electronics",),("usb","cable","charger","hub","adapter","headphone")),
-        "kitchen-deals-buying-guide":(("kitchen",),("pan","cookware","skillet","pot")),
-        "home-deals-buying-guide":(("home",),("shelf","cabinet","table","storage","chair")),
-        "beauty-deals-buying-guide":(("beauty",),("toothbrush","brush head","trimmer","shaver")),
-        "amazon-home-office-buying-checklist":(("home","electronics"),("monitor stand","desk","monitor","keyboard","mouse","lamp")),
-        "how-to-compare-amazon-deals":((),()),
-        "amazon-deals-budget-checklist":((),()),
-        "how-to-use-amazon-coupons":((),()),
-    }
-    for a in articles:
-        a=dict(a)
-        path=a["section"]+"/"+a["slug"]+"/"
-        if not a.get("products") and a["slug"] in guide_targets:
-            cats,terms=guide_targets[a["slug"]]
-            candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
-            seen=set()
-            picks_for_guide=[]
-            for d in candidates:
-                if d["asin"] in seen:continue
-                if a["slug"]=="how-to-use-amazon-coupons" and not (active(d,now) and (d.get("promo") or {}).get("code")):continue
-                seen.add(d["asin"])
-                picks_for_guide.append([d["t"][:150],d["asin"]])
-                if len(picks_for_guide)>=6:break
-            a["products"]=picks_for_guide
-        body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
-        if a.get("products"):
-            body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
-            body+=ed.products(a,approved_by_asin,buy,base,product_price)
-        else:
-            body+=ed.hero(a,SECTIONS[a["section"]][0])
-            if a["slug"] in guide_targets:
-                cats,_=guide_targets[a["slug"]]
-                href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
-                body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
-        if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
-        if a.get("rows"):
-            columns=[p[0] for p in a["products"]]
-            body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
-        contents=''.join(f'<li><a href="#topic-{i}">{e(t)}</a></li>' for i,(t,p) in enumerate(a["parts"],1))
-        reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
-        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="/#/all">Browse product picks</a></aside></div>'
-        if a.get("sources"):
-            body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
-        asins={p[1] for p in a.get("products",[])}
-        related=[x for x in articles if x["slug"]!=a["slug"]]
-        related.sort(key=lambda x:(len(asins.intersection(p[1] for p in x.get("products",[]))),ed.theme(x["slug"])==ed.theme(a["slug"]),x["section"]==a["section"]),reverse=True)
-        body+='<section class="ed-related"><h2>Keep exploring</h2>'+article_grid(related[:3])+'</section>'
-        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","datePublished":a.get("published","2026-12-08"),"mainEntityOfPage":base+"/"+path,"image":base+"/editorial-media/"+ed.theme(a["slug"])+".svg","author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
-        add(path,a["title"],a["desc"],body,schema=schema)
-    add("about/","About NewestPicks & editorial standards","Learn how NewestPicks researches Amazon deals and compares products.",hero("About NewestPicks","Independent shopping research for the US market.")+section("Editorial approach","Our guides and comparisons use published product information and practical purchase criteria. We distinguish research-based analysis from hands-on testing, and do not fabricate ratings or reviews.")+section("Reported deals","Promotions can change or end early. We keep research entries separate from indexed editorial content and expire reported offers after their freshness window. Verify eligibility and the final total before checkout.")+section("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases. Paid links are labeled. Amazon is responsible for the purchase, delivery and returns.")+section_tiles)
-    add("privacy/","Privacy Policy","Read the NewestPicks Privacy Policy, including website analytics, affiliate links and our planned Pinterest API integration.",hero("Privacy Policy","NewestPicks | Last updated: December 11, 2026.")+section("Who we are","NewestPicks is an independent shopping research and affiliate website operated under the NewestPicks name. This Privacy Policy covers newestpicks.com, www.newestpicks.com and the planned NewestPicks social publishing integration. We do not operate Amazon or Pinterest, and visitors do not need an account with either service to browse our website.")+section("Information we collect","Our hosting provider may process IP addresses, browser and device details, requested pages, timestamps and technical logs to deliver and protect the website. We use Google Tag Manager and Google Analytics to measure visits, navigation and outbound affiliate clicks. Analytics may use cookies or similar identifiers. Saved product identifiers are stored locally in your browser. If you contact us, we receive the information you choose to provide. We do not collect payment card details or process purchases.")+section("How we use information","We use this information to operate and secure the site, understand its performance, improve shopping content, measure referrals, respond to requests and comply with applicable legal obligations. Where required by law, processing is based on consent, legitimate interests or another applicable legal basis.")+section("Pinterest integration (planned)","Our proposed integration is an internal content publishing tool for the NewestPicks business account. It is not available to website visitors and does not require them to sign in to Pinterest. If API access is approved, the authorized account administrator will use Pinterest OAuth to grant only the permissions needed to identify the account, select a board and create individually reviewed Pins. Pins will use original or appropriately licensed media and link to NewestPicks. We will not access other people's private accounts, collect Pinterest passwords, sell Pinterest API data, combine it with external advertising profiles or use it to train AI models.")+section("Pinterest credentials and data","Pinterest access credentials will be held in restricted server-side secret storage, not embedded in public pages or logs. Account and board information will be requested only when needed to operate the integration. We will not retain Pinterest API response data except where explicitly permitted by Pinterest. The administrator can revoke the app's authorization in Pinterest settings; we will remove associated credentials when access is disconnected. The integration is not currently authorized to publish Pins.")+section("Service providers and affiliate links","Vercel provides website hosting; Google provides tag management and analytics; GitHub hosts our code and restricted automation. These services process information according to their applicable terms and privacy notices. Amazon handles purchases and affiliate attribution under its own privacy policy. Pinterest handles its own platform data under its privacy policy. We may disclose information to service providers for these purposes or when legally required. We do not sell Pinterest API information.")+section("Retention and security","Browser-saved picks remain on your device until cleared. Hosting and analytics records are retained according to the relevant service configuration and provider policies. We retain communications only as needed to respond or meet legal obligations. We restrict access to credentials and use HTTPS; no method of transmission or storage is completely secure.")+section("Your privacy choices and rights","You can clear browser storage and cookies, use browser privacy controls, and disable Google Analytics with Google's opt-out add-on. Depending on applicable law, you may have rights to access, correct, delete or restrict processing of personal information, withdraw consent, object to processing or complain to a competent authority. If information is processed outside your country, applicable safeguards and provider terms may apply.")+section("Children","NewestPicks is a general-audience shopping website and is not directed to children under 13. Our planned Pinterest integration is for authorized adult account administrators.")+section("Contact and updates","For privacy questions, data access or deletion requests, contact the NewestPicks operator at newestpicks81@gmail.com or through the official NewestPicks Facebook page linked below. We will publish changes to this Privacy Policy on this page with a revised date.")+'''<section class="panel"><h2>Contact and provider privacy resources</h2><p>Email: <a href="mailto:newestpicks81@gmail.com">newestpicks81@gmail.com</a></p><p><a href="https://www.facebook.com/1451697621368544" rel="noopener">Contact NewestPicks on Facebook</a></p><p><a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out</a> · <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a> · <a href="https://policy.pinterest.com/en/privacy-policy">Pinterest Privacy Policy</a></p></section>''')
-    add("affiliate-disclosure/","Affiliate disclosure","Understand how NewestPicks may earn commissions from Amazon links.",hero("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases.")+section("Paid links","Some links take you to Amazon using our affiliate tracking ID. We may receive a commission on qualifying purchases. We do not process orders or payments.")+section("Editorial independence","Our published guides distinguish research from hands-on testing. A commission does not establish product quality. Confirm the exact product, price and terms on Amazon before buying."))
-    add("terms/","Terms of Service","Terms governing use of NewestPicks, its shopping research and affiliate links.",hero("Terms of Service","Last updated: December 11, 2026.")+section("Use of NewestPicks","NewestPicks provides independent shopping research, reported offers, product comparisons and buying guides for informational purposes. By using the site, you agree to these terms to the extent permitted by applicable law.")+section("Affiliate links and purchases","As an Amazon Associate I earn from qualifying purchases. NewestPicks does not sell products, process payments or fulfill orders. Purchases, delivery, warranties and returns are governed by the applicable merchant terms. Review the final price and conditions on Amazon before purchasing.")+section("Accuracy and availability","Prices, discounts, coupon eligibility and availability may change at any time. Reported offers are not a guarantee of savings or eligibility. Research-based content is not necessarily based on hands-on testing. We may correct or remove information as needed.")+section("Acceptable use","Do not use the site unlawfully, interfere with its operation, distribute malicious content or attempt unauthorized access. Respect intellectual property rights. Third-party product names, images and trademarks belong to their respective owners.")+section("External services and social platforms","Links to Amazon and other services are subject to those services' terms and privacy policies. NewestPicks may use its own authorized social media accounts to distribute original shopping content. Visitors are not required to authorize a social account to browse the site.")+section("Limitations","The website is provided as available. To the extent permitted by applicable law, NewestPicks makes no guarantee of uninterrupted access or the accuracy of third-party information. Nothing in these terms excludes rights or remedies that cannot lawfully be excluded.")+section("Updates","We may update these terms by publishing a revised version on this page. Review our privacy information and affiliate disclosure for additional details.")+f'<section class="panel"><a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/about/">About NewestPicks</a></section>')
-    # Keep the old directory URL working without publishing photo-less listings.
-    directory=hero("Explore Amazon product picks","Browse our catalog of products with photos.")+'<p><a href="'+e(base)+'/#/all">Browse all products</a></p>'
-    add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
-    for d in approved:
-        a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p>{product_price(d)}<p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
-        add("product/"+a.lower()+"/",title,desc,body,index=False)
-    register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
-    root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
-    for p in sorted(set(paths)):
-        u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
-        SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
-    ElementTree(root).write(dest/"sitemap.xml",encoding="utf-8",xml_declaration=True)
-    (dest/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+base+"/sitemap.xml\n",encoding="utf-8")
-    # Preserve webmaster verification files if the owner adds them to the repository.
-    for p in list(ROOT.glob("google*.html"))+[ROOT/"BingSiteAuth.xml"]:
-        if p.is_file() and p.name!="index.html": (dest/p.name).write_bytes(p.read_bytes())
-    print("SEO:",len(paths),"indexable editorial URLs;",len(approved),"noindex product research pages")
-+f'{amount:,.2f}</strong>{comparison}<small>Amazon price data · checked {e(checked)} · price may change.</small></div>'
     # Shopping-first landings: keep existing social URLs useful and show real
     # catalog products before editorial copy. Only use authorized catalog photos.
     guide_targets={
@@ -425,7 +204,7 @@ def generate(dest,items,now,active):
         related=[x for x in articles if x["slug"]!=a["slug"]]
         related.sort(key=lambda x:(len(asins.intersection(p[1] for p in x.get("products",[]))),ed.theme(x["slug"])==ed.theme(a["slug"]),x["section"]==a["section"]),reverse=True)
         body+='<section class="ed-related"><h2>Keep exploring</h2>'+article_grid(related[:3])+'</section>'
-        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","datePublished":a.get("published","2026-12-08"),"mainEntityOfPage":base+"/"+path,"image":base+"/editorial-media/"+ed.theme(a["slug"])+".svg","author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
+        schema={"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"inLanguage":"en-US","mainEntityOfPage":base+"/"+path,"image":base+"/editorial-media/"+ed.theme(a["slug"])+".svg","author":{"@type":"Organization","name":"NewestPicks","url":base+"/about/"},"publisher":{"@type":"Organization","name":"NewestPicks"}}
         add(path,a["title"],a["desc"],body,schema=schema)
     add("about/","About NewestPicks & editorial standards","Learn how NewestPicks researches Amazon deals and compares products.",hero("About NewestPicks","Independent shopping research for the US market.")+section("Editorial approach","Our guides and comparisons use published product information and practical purchase criteria. We distinguish research-based analysis from hands-on testing, and do not fabricate ratings or reviews.")+section("Reported deals","Promotions can change or end early. We keep research entries separate from indexed editorial content and expire reported offers after their freshness window. Verify eligibility and the final total before checkout.")+section("Affiliate disclosure","As an Amazon Associate I earn from qualifying purchases. Paid links are labeled. Amazon is responsible for the purchase, delivery and returns.")+section_tiles)
     add("privacy/","Privacy Policy","Read the NewestPicks Privacy Policy, including website analytics, affiliate links and our planned Pinterest API integration.",hero("Privacy Policy","NewestPicks | Last updated: December 11, 2026.")+section("Who we are","NewestPicks is an independent shopping research and affiliate website operated under the NewestPicks name. This Privacy Policy covers newestpicks.com, www.newestpicks.com and the planned NewestPicks social publishing integration. We do not operate Amazon or Pinterest, and visitors do not need an account with either service to browse our website.")+section("Information we collect","Our hosting provider may process IP addresses, browser and device details, requested pages, timestamps and technical logs to deliver and protect the website. We use Google Tag Manager and Google Analytics to measure visits, navigation and outbound affiliate clicks. Analytics may use cookies or similar identifiers. Saved product identifiers are stored locally in your browser. If you contact us, we receive the information you choose to provide. We do not collect payment card details or process purchases.")+section("How we use information","We use this information to operate and secure the site, understand its performance, improve shopping content, measure referrals, respond to requests and comply with applicable legal obligations. Where required by law, processing is based on consent, legitimate interests or another applicable legal basis.")+section("Pinterest integration (planned)","Our proposed integration is an internal content publishing tool for the NewestPicks business account. It is not available to website visitors and does not require them to sign in to Pinterest. If API access is approved, the authorized account administrator will use Pinterest OAuth to grant only the permissions needed to identify the account, select a board and create individually reviewed Pins. Pins will use original or appropriately licensed media and link to NewestPicks. We will not access other people's private accounts, collect Pinterest passwords, sell Pinterest API data, combine it with external advertising profiles or use it to train AI models.")+section("Pinterest credentials and data","Pinterest access credentials will be held in restricted server-side secret storage, not embedded in public pages or logs. Account and board information will be requested only when needed to operate the integration. We will not retain Pinterest API response data except where explicitly permitted by Pinterest. The administrator can revoke the app's authorization in Pinterest settings; we will remove associated credentials when access is disconnected. The integration is not currently authorized to publish Pins.")+section("Service providers and affiliate links","Vercel provides website hosting; Google provides tag management and analytics; GitHub hosts our code and restricted automation. These services process information according to their applicable terms and privacy notices. Amazon handles purchases and affiliate attribution under its own privacy policy. Pinterest handles its own platform data under its privacy policy. We may disclose information to service providers for these purposes or when legally required. We do not sell Pinterest API information.")+section("Retention and security","Browser-saved picks remain on your device until cleared. Hosting and analytics records are retained according to the relevant service configuration and provider policies. We retain communications only as needed to respond or meet legal obligations. We restrict access to credentials and use HTTPS; no method of transmission or storage is completely secure.")+section("Your privacy choices and rights","You can clear browser storage and cookies, use browser privacy controls, and disable Google Analytics with Google's opt-out add-on. Depending on applicable law, you may have rights to access, correct, delete or restrict processing of personal information, withdraw consent, object to processing or complain to a competent authority. If information is processed outside your country, applicable safeguards and provider terms may apply.")+section("Children","NewestPicks is a general-audience shopping website and is not directed to children under 13. Our planned Pinterest integration is for authorized adult account administrators.")+section("Contact and updates","For privacy questions, data access or deletion requests, contact the NewestPicks operator at newestpicks81@gmail.com or through the official NewestPicks Facebook page linked below. We will publish changes to this Privacy Policy on this page with a revised date.")+'''<section class="panel"><h2>Contact and provider privacy resources</h2><p>Email: <a href="mailto:newestpicks81@gmail.com">newestpicks81@gmail.com</a></p><p><a href="https://www.facebook.com/1451697621368544" rel="noopener">Contact NewestPicks on Facebook</a></p><p><a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out</a> · <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a> · <a href="https://policy.pinterest.com/en/privacy-policy">Pinterest Privacy Policy</a></p></section>''')
