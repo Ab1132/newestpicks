@@ -224,15 +224,18 @@ def main():
         value=p.get('amountCents'); checked=parse_date(p.get('checkedAt')); code=p.get('code','')
         source=urlsplit(str(p.get('source','')))
         if type(value) is not int or not 0<value<=100000000 or not checked or not checked<=now: continue
-        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co','www.birdxdeal.com','dealschecked.com','onecutecouponer.com') or source.username or source.password: continue
+        if source.scheme!='https' or source.netloc not in ('checkeddealsusa.com','wowpriced.com','trackpin.co','www.birdxdeal.com','dealschecked.com','onecutecouponer.com','www.basketprice.com','www.getfindsy.com','www.outletpicks.com','www.nabstash.com') or source.username or source.password: continue
         if source.netloc=='www.birdxdeal.com' and (source.path!='/p.php' or not re.fullmatch(r'id=\d+',source.query) or (d.get('promo') or {}).get('code')): continue
         if source.netloc=='trackpin.co' and source.path.rstrip('/')!='/p/'+d['asin']: continue
         if source.netloc=='dealschecked.com' and (not source.path.startswith('/deals/') or not source.path.lower().endswith('-'+d['asin'].lower()) or code): continue
         if source.netloc=='onecutecouponer.com' and (d['asin']!='B0HKFMR5VC' or source.path!='/amazon-deals/december112026/' or code!='8U5RFRHR'): continue
+        if source.netloc=='www.basketprice.com' and {'B0CF88RN17':'/p/jack-rose-travel-steamer-for-clothes-100-240v-portable-iron','B0D24LTPS7':'/p/national-geographic-kids-magic-kit-with-45-tricks-for-kids'}.get(d['asin'])!=source.path: continue
+        if source.netloc in ('www.getfindsy.com','www.outletpicks.com') and (not source.path.startswith('/deals/') or not source.path.lower().rstrip('/').endswith('-'+d['asin'].lower()) or code): continue
+        if source.netloc=='www.nabstash.com' and (d['asin']!='B0H7T1L789' or source.path!='/p.php' or source.query!='id=94246'): continue
         if code and code!=(d.get('promo') or {}).get('code'): continue
         price_end=checked+timedelta(hours=24)
         if code and parse_date(d['promo'].get('hideAfter')): price_end=min(price_end,parse_date(d['promo']['hideAfter']))
-        d['historicalPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc=='www.birdxdeal.com' else ''),'code':code}
+        d['historicalPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc in ('www.birdxdeal.com','www.nabstash.com') else ''),'code':code}
         reference=p.get('referenceCents')
         kind=p.get('referenceType')
         if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):
