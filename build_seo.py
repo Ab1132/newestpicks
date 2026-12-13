@@ -273,7 +273,7 @@ def generate(dest,items,now,active):
     add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
     for d in approved:
         a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/{a}?tag=newestpicks20-20"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"></a><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
+        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p><p>Check the exact model, selected variant and current terms on Amazon before ordering.</p>{buy(a)}</section>'+section_tiles
         add("product/"+a.lower()+"/",title,desc,body,index=False)
     register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
     root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
