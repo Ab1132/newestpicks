@@ -510,7 +510,7 @@ def generate(dest):
    links=match.group(2)
    assert links.count('<a ')>=4, 'Expected storefront navigation links'
    return match.group(1)+'<div class="np-nav-links">'+links+'</div>'+match.group(3)
-  markup,n=re.subn(r'(<nav class="nav"><div class="wrap"><a class="logo"[^>]*>.*?</a>)(.*?)(<(?:form|div) class="search"\b)',wrap_nav,markup,count=1,flags=re.S)
+  markup,n=re.subn(r'(<nav class="nav"><div class="wrap"><a class="logo"[^>]*>.*?</a>)(.*?)(<(?:form|div) class="search"(?=[\s>]))',wrap_nav,markup,count=1,flags=re.S)
   assert n==1, 'Missing storefront navigation'
   return markup
  html=mobile_nav(html)
