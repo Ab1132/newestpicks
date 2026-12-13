@@ -90,7 +90,7 @@ def generate(dest,items,now,active):
     shop_links=grid(''.join(link(base,path,cfg[0],cfg[1]) for path,cfg in SHOP_PAGES.items()))
     def coupon_end(d):
         label=str(((d.get("promo") or {}).get("reportedEnd")) or "").strip()
-        match=re.fullmatch(r"([A-Za-z]{3})\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?",label)
+        match=re.fullmatch(r"([A-Za-z]{3})\s+(\d{1,2})(?:,?\s+(\d{4}))?",label)
         if not match:return None
         months={"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,"Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
         if match.group(1) not in months:return None
