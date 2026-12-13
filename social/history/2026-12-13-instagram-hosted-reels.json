@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-13",
+  "additionalPosts": [
+    {
+      "network": "instagram",
+      "slug": "chopper-cleanup",
+      "destination": "https://www.newestpicks.com/blog/vegetable-chopper-vs-knife/?utm_source=instagram&utm_medium=social&utm_campaign=reels_20261213_chopper-cleanup#product-picks",
+      "status": "published",
+      "container_id": "18036584648683763",
+      "id": "18136710013776031",
+      "url": "https://www.instagram.com/reel/Dg5J-itPLGd/",
+      "mediaType": "REELS",
+      "resolution": "1080x1920"
+    },
+    {
+      "network": "instagram",
+      "slug": "office-setup",
+      "destination": "https://www.newestpicks.com/blog/amazon-home-office-buying-checklist/?utm_source=instagram&utm_medium=social&utm_campaign=reels_20261213_office-setup#product-picks",
+      "status": "published",
+      "container_id": "18036584741683763",
+      "id": "17998992825079148",
+      "url": "https://www.instagram.com/reel/Dg5KDwfBf0u/",
+      "mediaType": "REELS",
+      "resolution": "1080x1920"
+    },
+    {
+      "network": "instagram",
+      "slug": "brush-heads",
+      "destination": "https://www.newestpicks.com/blog/beauty-deals-buying-guide/?utm_source=instagram&utm_medium=social&utm_campaign=reels_20261213_brush-heads#product-picks",
+      "status": "published",
+      "container_id": "18036584909683763",
+      "id": "17920418178490867",
+      "url": "https://www.instagram.com/reel/Dg5KOx5uSh2/",
+      "mediaType": "REELS",
+      "resolution": "1080x1920"
+    },
+    {
+      "network": "instagram",
+      "slug": "cookware-fit",
+      "destination": "https://www.newestpicks.com/blog/kitchen-deals-buying-guide/?utm_source=instagram&utm_medium=social&utm_campaign=reels_20261213_cookware-fit#product-picks",
+      "status": "published",
+      "container_id": "18036585089683763",
+      "id": "18087519842378292",
+      "url": "https://www.instagram.com/reel/Dg5KUG5Pi2J/",
+      "mediaType": "REELS",
+      "resolution": "1080x1920"
+    },
+    {
+      "network": "instagram",
+      "slug": "usb-c-check",
+      "destination": "https://www.newestpicks.com/blog/electronics-deals-buying-guide/?utm_source=instagram&utm_medium=social&utm_campaign=reels_20261213_usb-c-check#product-picks",
+      "status": "published",
+      "container_id": "18036585221683763",
+      "id": "18105196181077452",
+      "url": "https://www.instagram.com/reel/Dg5KZ-yBD6R/",
+      "mediaType": "REELS",
+      "resolution": "1080x1920"
+    }
+  ],
+  "errors": {}
+}
