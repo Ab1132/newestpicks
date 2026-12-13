@@ -71,7 +71,7 @@ if snapshot.get("fullCatalog") is True:
     assert all(d.get("img") for d in all_items), "Missing product photo"
     home_bytes=len(home.encode("utf-8"))
     print(f"Homepage HTML: {home_bytes:,} bytes; {len(all_items)} products in JSON; {len(seed)} initial products")
-    assert home_bytes<100000, "Homepage HTML exceeds 100 KB budget"
+    assert home_bytes<80000, "Homepage HTML exceeds 80 KB budget"
 else:
     assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://www.newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
