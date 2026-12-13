@@ -1,5 +1,4 @@
 const crypto = require("node:crypto");
-const { put } = require("@vercel/blob");
 
 const REDIRECT_URI = process.env.X_OAUTH_REDIRECT_URI;
 const SCOPES = ["tweet.read", "tweet.write", "users.read", "offline.access", "media.write"];
@@ -22,7 +21,7 @@ function isAdmin(req) {
     crypto.timingSafeEqual(a,b) && crypto.timingSafeEqual(c,d);
 }
 function sign(value) {
-  return crypto.createHmac("sha256", process.env.X_OAUTH_STATE_SECRET).update(value).digest("base64url");
+  return crypto.createHmac("sha256", (process.env.X_OAUTH_STATE_SECRET_ENC || process.env.X_OAUTH_STATE_SECRET)).update(value).digest("base64url");
 }
 module.exports = async function handler(req,res) {
   if (req.method !== "GET") return res.status(405).send("Method not allowed.");
@@ -34,12 +33,6 @@ module.exports = async function handler(req,res) {
   const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
   const payload = Buffer.from(JSON.stringify({state,verifier,createdAt:Date.now()})).toString("base64url");
   const cookieValue = payload + "." + sign(payload);
-  try {
-    await put("x-oauth/pending.json", JSON.stringify({state,verifier,createdAt:Date.now()}), {
-      access:"private", addRandomSuffix:false, allowOverwrite:true, token:process.env.BLOB_READ_WRITE_TOKEN,
-      contentType:"application/json"
-    });
-  } catch (e) { return res.status(500).send("Could not store the secure OAuth session. Check private Blob configuration."); }
   const url = new URL("https://x.com/i/oauth2/authorize");
   url.searchParams.set("response_type","code");
   url.searchParams.set("client_id",process.env.X_OAUTH_CLIENT_ID);
