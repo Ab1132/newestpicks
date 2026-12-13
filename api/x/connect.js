@@ -26,7 +26,7 @@ function sign(value) {
 module.exports = async function handler(req,res) {
   if (req.method !== "GET") return res.status(405).send("Method not allowed.");
   if (!isAdmin(req)) return unauthorized(res);
-  const required = ["X_OAUTH_CLIENT_ID","X_OAUTH_STATE_SECRET_ENC","X_OAUTH_REDIRECT_URI","BLOB_READ_WRITE_TOKEN","X_CONNECT_USER","X_CONNECT_PASSWORD_ENC"];
+  const required = ["X_OAUTH_CLIENT_ID","X_OAUTH_CLIENT_SECRET","X_OAUTH_STATE_SECRET_ENC","X_OAUTH_REDIRECT_URI","BLOB_READ_WRITE_TOKEN","X_CONNECT_USER","X_CONNECT_PASSWORD_ENC"];
   if (required.some(k => !process.env[k])) return res.status(503).send("X OAuth service is not fully configured. Check Vercel environment variables.");
   const state = crypto.randomBytes(32).toString("base64url");
   const verifier = crypto.randomBytes(48).toString("base64url");
