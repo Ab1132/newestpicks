@@ -289,7 +289,7 @@ def main():
     # IndexNow verification requires a public key file at the site root.
     # Publish only filenames whose entire contents match the key, never .env/credentials.
     for key_file in ROOT.glob("*.txt"):
-        if re.fullmatch(r"[A-Za-z0-9-]{8,128}\.txt",key_file.name) and key_file.read_text(encoding="utf-8").strip()==key_file.stem:
+        if re.fullmatch(r"[0-9a-f]{32}\.txt",key_file.name) and key_file.read_text(encoding="utf-8").strip()==key_file.stem:
             shutil.copyfile(key_file,dest/key_file.name)
 
     # Keep the public favicon URL stable, but publish a 96px version of the
