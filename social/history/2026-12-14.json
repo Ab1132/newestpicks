@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-14",
+  "campaignPlan": "social/campaigns/2026-12-14-planned.json",
+  "posts": [
+    {
+      "campaign_id": "2026-12-14-air-fryer-capacity",
+      "network": "facebook",
+      "status": "published",
+      "id": "1451697621368544_122106618351574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122106618351574818",
+      "mediaType": "IMAGE"
+    },
+    {
+      "campaign_id": "2026-12-14-cordless-drill-12v-18v",
+      "network": "facebook",
+      "status": "published",
+      "id": "1451697621368544_122106618459574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122106618459574818",
+      "mediaType": "IMAGE"
+    },
+    {
+      "campaign_id": "2026-12-14-nvme-ssd-compatibility",
+      "network": "facebook",
+      "status": "published",
+      "id": "1451697621368544_122106618585574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122106618585574818",
+      "mediaType": "IMAGE"
+    },
+    {
+      "campaign_id": "2026-12-14-air-purifier-filter-cost",
+      "network": "facebook",
+      "status": "published",
+      "id": "1451697621368544_122106618753574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122106618753574818",
+      "mediaType": "IMAGE"
+    },
+    {
+      "campaign_id": "2026-12-14-stand-mixer-bowl-capacity",
+      "network": "facebook",
+      "status": "published",
+      "id": "1451697621368544_122106618933574818",
+      "url": "https://www.facebook.com/122104671381574818/posts/122106618933574818",
+      "mediaType": "IMAGE"
+    }
+  ],
+  "errors": {
+    "threads": "HTTP 401; code=190; subcode=0; reason=None",
+    "instagram": "Awaiting original public YouTube MP4 for these new campaigns; do not substitute old Reels.",
+    "pinterest": "Art hosted; Pinterest account publishing handled via connected Pinterest app, not Meta pipeline."
+  }
+}
