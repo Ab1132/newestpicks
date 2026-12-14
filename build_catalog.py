@@ -286,6 +286,7 @@ def main():
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','coupons.js','coupons.css','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
+    shutil.copyfile(ROOT/'affiliate-analytics.js',dest/'affiliate-analytics.js')
     # IndexNow verification requires a public key file at the site root.
     # Publish only filenames whose entire contents match the key, never .env/credentials.
     for key_file in ROOT.glob("*.txt"):
@@ -347,6 +348,7 @@ def main():
     old_icon='<link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">'
     assert old_icon in public_html
     public_html=public_html.replace(old_icon,f'<link rel="icon" type="image/png" sizes="{w}x{h}" href="/favicon.png">',1)
+    public_html=public_html.replace("</head>",'<script src="/affiliate-analytics.js" defer></script></head>',1)
     # Administrative pages are noindex but still have descriptive metadata.
     for name,desc in {
         'capturar.html':'Ferramenta de revisão e captura de produtos para o catálogo NewestPicks.',
