@@ -184,6 +184,7 @@ for i,choice in enumerate(featured):
 
     if i<4:assert detail in home and amazon in home, f"Homepage spotlight link missing: {asin}"
 assert 'curated_product_click' in (root/"affiliate-analytics.js").read_text(encoding="utf-8")
+assert 'class="merchant" data-store="ml" data-affiliate="true" href="https://meli.la/2LBqFrs"' in (root/"br/index.html").read_text(encoding="utf-8"), "Brazilian Mercado Livre footer affiliate link is not measured"
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
     assert event in home, f"Missing interaction event: {event}"
 for d in snapshot["items"]:
@@ -237,9 +238,10 @@ click('https://www.amazon.com/dp/B0FQFB8FMG?tag=someoneelse-20');
 click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20');
 click('https://produto.mercadolivre.com.br/MLB-1',{affiliate:'true',store:'ml'});
 click('https://www.newestpicks.com/amazon-deals/');
+click('https://meli.la/2LBqFrs',{affiliate:'true',store:'ml'});
 const hits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click');
-assert.equal(hits.length,3,'Must record only valid affiliate departures');
-assert.deepEqual(Array.from(hits.map(x=>x[2].market)),['US','BR','BR']);
+assert.equal(hits.length,4,'Must record only valid affiliate departures, including Mercado Livre short links');
+assert.deepEqual(Array.from(hits.map(x=>x[2].market)),['US','BR','BR','BR']);
 assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
 assert.equal(hits[2][2].affiliate_network,'mercadolivre');
 assert.equal(hits[0][2].send_to,'G-T8EWC5BSV9');
@@ -254,7 +256,7 @@ assert.equal(selections.length,2,'Must record selected list items');
 assert.ok(selections.every(x=>x[2].items[0].item_id==='B0FQFB8FMG'));
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='purchase').length,0,'Never synthesize Amazon purchases');
 
-assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
+assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,5);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
 """
 with tempfile.TemporaryDirectory() as tmp:
