@@ -68,6 +68,7 @@ def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>
 def grid(content):return '<div class="grid">'+content+'</div>'
 def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/dp/{e(asin)}?tag=newestpicks20-20">Check price on Amazon</a> <span class="paid">Paid link</span>'
 def generate(dest,items,now,active):
+    global CSS
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
     ed.write_assets(dest)
@@ -126,16 +127,14 @@ def generate(dest,items,now,active):
         except (TypeError,ValueError):checked=""
         target=e(base)+"/#/deal/"+e(asin)
         url=e(d.get("url") or ("https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
-        if expired:
-            action='<span class="coupon-expired">Expired</span>'
-        elif code:
+        if code:
             action='<button class="coupon-reveal" type="button" data-coupon-code="'+e(code)+'" aria-expanded="false">Reveal code</button><span class="coupon-code" hidden></span><a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Redeem on Amazon</a>'
         else:
             action='<a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Activate on Amazon</a>'
         source=str(promo.get("source") or d.get("researchSource") or "")
         kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
         discount=(str(promo.get("percent"))+"% OFF*") if promo.get("percent") else "Coupon offer"
-        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+("Expired" if expired else "Reported offer")+((" · "+("Ended " if expired else "Ends ")+e(end)) if end else "")+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
+        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
     coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;button.textContent="Copy code";button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
     SHOP_DETAILS={
       "amazon-deals/":[("Compare the exact listing","Match the model number, size, colour, pack quantity and seller. Similar photos can represent different versions or included accessories."),("Verify the checkout total","Check delivery, tax, coupon eligibility and the selected variant. A reported discount is not a guarantee that the offer will apply to your account.")],
@@ -218,11 +217,11 @@ def generate(dest,items,now,active):
         body+=section("Price and promotion accuracy","We show a current price only when a recent Amazon Creators API check is available. Otherwise, any dated price is labelled as a past report, not a live price. Third-party discount reports are not Amazon-confirmed. Always verify the exact variant and final checkout total.")
         if kind=="coupon":
             active_cards=''.join(coupon_card(d,False) for d in selected)
-            expired_cards=''.join(coupon_card(d,True) for d in expired[:12])
+            expired_cards=''.join(coupon_card(d,False) for d in expired)
             body+='<p class="coupon-note"><strong>Reported promotions only.</strong> A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
-            body+='<section><h2>Active coupons</h2><p class="note">'+str(len(selected))+' recently checked active coupon offers.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No recently checked active coupons. Check back after the next source update.</p>')+'</div></section>'
-            body+='<section><h2>Expired coupons</h2><p class="note">'+str(len(expired))+' past coupon offers are kept separate from live promotions.</p><div class="coupon-list">'+(expired_cards or '<p class="coupon-empty">No expired coupons are currently listed.</p>')+'</div></section>'
-            body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons and expired offers →</a></p>'+coupon_script
+            body+='<section><h2>Recently checked coupons</h2><p class="note">'+str(len(selected))+' recently checked active coupon offers.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No recently checked active coupons. Check back after the next source update.</p>')+'</div></section>'
+            body+='<section><h2>More reported coupons</h2><p class="note">'+str(len(expired))+' additional reported coupon offers.</p><div class="coupon-list">'+(expired_cards or '<p class="coupon-empty">No additional coupons are currently listed.</p>')+'</div></section>'
+            body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons →</a></p>'+coupon_script
         elif selected:
             body+=shop_product_cards(selected)
         elif kind.startswith("budget"):
