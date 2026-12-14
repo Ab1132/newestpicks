@@ -139,6 +139,17 @@ print(f"Metadata validated: {metadata_count} HTML pages, titles up to 60 charact
 
 # Regression checks for commercial landing pages and client-side scripts.
 from build_seo import SHOP_PAGES
+# SEO hub pages describe their actual URL, never impersonate the root WebSite.
+for directory in ("deals/", "blog/", "comparisons/", "reviews/"):
+    raw=(root/directory/"index.html").read_text(encoding="utf-8")
+    fragments=re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw.split("</head>",1)[0],flags=re.S)
+    schemas=[json.loads(fragment) for fragment in fragments]
+    matches=[schema for schema in schemas if schema.get("@type")=="CollectionPage"]
+    assert len(matches)==1, f"Missing or ambiguous CollectionPage schema: {directory}"
+    schema=matches[0]
+    assert schema.get("url")=="https://www.newestpicks.com/"+directory, f"Wrong page URL in schema: {directory}"
+    assert schema.get("isPartOf",{}).get("@id")=="https://www.newestpicks.com/#website", f"Broken WebSite relationship: {directory}"
+    assert schema.get("name") and schema.get("description"), f"Incomplete collection metadata: {directory}"
 import shutil, subprocess, tempfile
 for path in SHOP_PAGES:
     assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
