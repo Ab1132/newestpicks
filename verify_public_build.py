@@ -112,7 +112,7 @@ for path in SHOP_PAGES:
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
     commercial=(root/path/"index.html").read_text(encoding="utf-8")
     if path=="amazon-coupons/":
-        assert "Active coupons" in commercial and "Expired coupons" in commercial, "Coupon landing page must separate active and expired offers"
+        assert "Reported coupons" in commercial and "Some codes may no longer work" in commercial, "Coupon landing page must preserve reported offers and disclose uncertainty"
     else:
         assert "Price and promotion accuracy" in commercial, f"Missing price transparency on {path}"
         assert any(marker in commercial for marker in ("shop-product-grid","No recent Amazon price checks confirm products under","No recently collected products in this category","No active promotions recently confirmed")), f"Missing product grid or honest empty state: {path}"
@@ -134,11 +134,22 @@ node=shutil.which("node")
 assert node, "Node.js required for the storefront syntax check"
 subprocess.run([node,"--check",str(root/"coupons.js")],check=True)
 coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
-for feature in ("function showCoupons","Active coupons","Expired coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate"):
+for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
     assert feature in coupon_js, f"Missing coupon page feature: {feature}"
 coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
-for feature in ("Active coupons","Expired coupons","Reveal code","Redeem on Amazon","data-coupon-code"):
+for feature in ("Reported coupons","data-coupon-code","Some codes may no longer work"):
     assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
+assert "Expired coupons" not in coupon_page and 'class="coupon-expired"' not in coupon_page, "SEO coupons must have no expired labels"
+assert "Expired coupons" not in coupon_js and '<span class="coupon-expired">' not in coupon_js, "Storefront coupons must have no expired labels"
+def reported_coupon(d):
+    promo=d.get("promo") or {}
+    return bool(promo.get("code")) or str(d.get("couponType") or promo.get("couponType") or "").lower() in ("clip","activate","clip_coupon")
+expected_coupons=[d for d in snapshot["items"] if reported_coupon(d)]
+assert coupon_page.count('<article class="coupon-card">')==len(expected_coupons), "SEO coupon landing page lost catalog coupon records"
+if any((d.get("promo") or {}).get("code") for d in expected_coupons):
+    assert 'Reveal code' in coupon_page and 'Redeem on Amazon' in coupon_page, "Coupon reveal and redemption missing"
+if any(not (d.get("promo") or {}).get("code") for d in expected_coupons):
+    assert 'Activate on Amazon' in coupon_page, "Clip coupon activation missing"
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]
