@@ -21,6 +21,10 @@ for changed_article in ("blog/how-to-use-amazon-coupons/","comparisons/airpods-p
 # and on search landing pages (including Beauty and Electronics).
 favicon_tag='<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'
 assert favicon_tag in home, "Missing standard homepage favicon"
+# The Organization rich result expects a 112px+ square logo, not just a 96px favicon.
+logo=(root/"brand-logo.png").read_bytes()
+assert logo[:8]==b"\x89PNG\r\n\x1a\n" and int.from_bytes(logo[16:20],"big")==192 and int.from_bytes(logo[20:24],"big")==192, "Invalid 192px brand logo"
+assert "https://www.newestpicks.com/brand-logo.png" in home and '"logo"' in home, "Organization logo JSON-LD missing"
 for target in ("beauty-deals/","blog/electronics-deals-buying-guide/"):
     page=(root/target/"index.html").read_text(encoding="utf-8")
     assert favicon_tag in page.split("</head>",1)[0], f"Inconsistent Google favicon on {target}"
@@ -94,6 +98,16 @@ for directory in ("blog/","comparisons/","reviews/"):
     directory_html=(root/directory/"index.html").read_text(encoding="utf-8")
     assert "How to use" in directory_html or "What research-based reviews cover" in directory_html, f"Directory content missing: {directory}"
     assert directory_html.count('href="https://www.newestpicks.com/')>=1, f"No crawlable related links in directory {directory}"
+# High-intent research guides must have original content, a crawlable internal route and a truthful modified date.
+for guide in ("usb-c-charger-watts-cable-guide","cordless-drill-12v-vs-18v-buying-guide","air-fryer-size-capacity-buying-guide","electric-toothbrush-head-compatibility-guide"):
+    path="blog/"+guide+"/"
+    url="https://www.newestpicks.com/"+path
+    assert url in seen, f"New buyer guide omitted from sitemap: {path}"
+    html=(root/path/"index.html").read_text(encoding="utf-8")
+    assert 'dateModified' in html and '2026-12-14' in html, f"Missing honest update date on {path}"
+    assert 'Sources and specifications' in html and html.count('id="topic-')>=7, f"Research guide lacks sources or original content: {path}"
+    assert ('href="/'+path+'"') in home, f"Homepage lacks guide link: {path}"
+    assert '<meta name="robots" content="index,follow">' in html, f"Guide is not indexable: {path}"
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
 # Ensure all generated public index pages use the current GTM container.

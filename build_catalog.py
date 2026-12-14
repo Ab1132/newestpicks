@@ -310,6 +310,7 @@ def main():
         assert len(raw) == h*(stride+1)
         previous = bytearray(stride)
         scaled = bytearray()
+        logo_scaled = bytearray()
         def paeth(a,b,c):
             p = a+b-c
             da,db,dc = abs(p-a),abs(p-b),abs(p-c)
@@ -327,12 +328,16 @@ def main():
                 row[x]=(row[x]+predictor)&255
             enlarged=b'\x00'+b''.join(bytes(row[x:x+4])*3 for x in range(0,stride,4))
             scaled.extend(enlarged*3)
+            brand_row=b'\x00'+b''.join(bytes(row[x:x+4])*6 for x in range(0,stride,4))
+            logo_scaled.extend(brand_row*6)
             previous=row
         def chunk(kind,data):
             return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
         icon.write_bytes(png[:8]+chunk(b'IHDR',struct.pack('>IIBBBBB',96,96,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(scaled,9))+chunk(b'IEND',b''))
+        (dest/'brand-logo.png').write_bytes(png[:8]+chunk(b'IHDR',struct.pack('>IIBBBBB',192,192,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(logo_scaled,9))+chunk(b'IEND',b''))
         w=h=96
     assert w==h and w>=48, 'Public favicon must be square and at least 48px'
+    assert (dest/'brand-logo.png').is_file(), 'Organization logo must be at least 112 pixels'
     old_icon='<link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">'
     assert old_icon in public_html
     public_html=public_html.replace(old_icon,f'<link rel="icon" type="image/png" sizes="{w}x{h}" href="/favicon.png">',1)
@@ -380,13 +385,13 @@ def main():
     public_html=public_html.replace('<a class="hero-primary" href="#/all">Browse all products</a>','<a class="hero-primary" href="#/?sort=off">Shop top discounts</a> <a href="#/all">All products</a>',1)
     public_html=public_html.replace('Featured deals','Featured deals').replace('Check offer on Amazon','Check on Amazon')
     # Shareable editorial destinations use stable URLs and do not advertise expired discounts.
-    public_html=public_html.replace('</footer>','<p><a href="/blog/practical-kitchen-gifts/">Kitchen gift ideas</a> · <a href="/blog/headphone-gift-buying-guide/">Headphone gift guide</a> · <a href="/blog/vegetable-chopper-vs-knife/">Meal prep guide</a></p></footer>',1)
+    public_html=public_html.replace('</footer>','<p><a href="/blog/practical-kitchen-gifts/">Kitchen gift ideas</a> · <a href="/blog/headphone-gift-buying-guide/">Headphone gift guide</a> · <a href="/blog/vegetable-chopper-vs-knife/">Meal prep guide</a></p><p><strong>Practical buying guides:</strong> <a href="/blog/usb-c-charger-watts-cable-guide/">USB-C chargers</a> · <a href="/blog/cordless-drill-12v-vs-18v-buying-guide/">Cordless drills</a> · <a href="/blog/air-fryer-size-capacity-buying-guide/">Air fryer sizes</a> · <a href="/blog/electric-toothbrush-head-compatibility-guide/">Toothbrush refills</a></p></footer>',1)
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)
     # Describe the actual site, not unverified prices, ratings or offers.
     schema={"@context":"https://schema.org","@graph":[
-        {"@type":"Organization","@id":"https://www.newestpicks.com/#organization","name":"NewestPicks","url":"https://www.newestpicks.com/"},
+        {"@type":"Organization","@id":"https://www.newestpicks.com/#organization","name":"NewestPicks","url":"https://www.newestpicks.com/","logo":{"@type":"ImageObject","url":"https://www.newestpicks.com/brand-logo.png","width":192,"height":192}},
         {"@type":"WebSite","@id":"https://www.newestpicks.com/#website","name":"NewestPicks","url":"https://www.newestpicks.com/","inLanguage":"en-US","publisher":{"@id":"https://www.newestpicks.com/#organization"}},
         {"@type":"WebPage","@id":"https://www.newestpicks.com/#webpage","url":"https://www.newestpicks.com/","name":"Newest Amazon deals & coupon finds","description":"Independent Amazon US shopping research, reported promotions and buying guides.","isPartOf":{"@id":"https://www.newestpicks.com/#website"},"inLanguage":"en-US"}
     ]}
