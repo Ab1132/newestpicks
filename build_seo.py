@@ -133,7 +133,7 @@ def generate(dest,items,now,active):
             action='<a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Activate on Amazon</a>'
         source=str(promo.get("source") or d.get("researchSource") or "")
         kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
-        discount=(str(promo.get("percent"))+"% OFF*") if promo.get("percent") else "Coupon offer"
+        discount=("Reported "+str(promo.get("percent"))+"% off*") if promo.get("percent") else "Coupon offer"
         return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
     coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;button.textContent="Copy code";button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
     SHOP_DETAILS={
@@ -190,10 +190,8 @@ def generate(dest,items,now,active):
 
     for path,(title,desc,kind,h1,p1,h2,p2) in SHOP_PAGES.items():
         if kind=="coupon":
-            selected=[d for d in approved if is_coupon(d) and active(d,now) and (coupon_end(d) is None or coupon_end(d)>now)]
-            expired=[d for d in approved if is_coupon(d) and coupon_end(d) is not None and coupon_end(d)<=now]
+            selected=[d for d in approved if is_coupon(d)]
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
-            expired.sort(key=lambda d:coupon_end(d),reverse=True)
             catalog="/#/coupons"
         elif kind=="budget25":
             selected=[d for d in approved if (p:=current_price(d)) and p["amountCents"]<=2500]
@@ -217,10 +215,9 @@ def generate(dest,items,now,active):
         body+=section("Price and promotion accuracy","We show a current price only when a recent Amazon Creators API check is available. Otherwise, any dated price is labelled as a past report, not a live price. Third-party discount reports are not Amazon-confirmed. Always verify the exact variant and final checkout total.")
         if kind=="coupon":
             active_cards=''.join(coupon_card(d,False) for d in selected)
-            expired_cards=''.join(coupon_card(d,False) for d in expired)
-            body+='<p class="coupon-note"><strong>Reported promotions only.</strong> A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
-            body+='<section><h2>Recently checked coupons</h2><p class="note">'+str(len(selected))+' recently checked active coupon offers.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No recently checked active coupons. Check back after the next source update.</p>')+'</div></section>'
-            body+='<section><h2>More reported coupons</h2><p class="note">'+str(len(expired))+' additional reported coupon offers.</p><div class="coupon-list">'+(expired_cards or '<p class="coupon-empty">No additional coupons are currently listed.</p>')+'</div></section>'
+            
+            body+='<p class="coupon-note"><strong>Reported promotions only.</strong> Some codes may no longer work. A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
+            body+='<section><h2>Reported coupons</h2><p class="note">'+str(len(selected))+' reported coupon records. Some codes may no longer work.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No reported coupons are currently listed.</p>')+'</div></section>'
             body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons →</a></p>'+coupon_script
         elif selected:
             body+=shop_product_cards(selected)
