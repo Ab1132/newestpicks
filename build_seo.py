@@ -276,7 +276,7 @@ def generate(dest,items,now,active):
           +'<div class="curated-actions"><a class="curated-detail" href="'+e(detail)+'" data-curated-asin="'+e(asin)+'" data-curated-action="details">View product details</a>'
           +'<a class="button" href="'+e(merchant)+'" target="_blank" rel="sponsored nofollow noopener" data-curated-asin="'+e(asin)+'" data-curated-action="amazon">Check on Amazon</a><span class="paid">Paid link · final price at Amazon</span></div></div></article>')
     curated_title="10 Amazon Products Worth Comparing"
-    curated_desc="Browse ten researched US Amazon product picks with photos, practical purchase checks and links to independent buying guides. Current prices and deals are not verified."
+    curated_desc="Compare 10 researched Amazon products with photos, buying checklists and related guides. Verify prices, availability and discounts on Amazon."
     curated_body=(hero(curated_title,"Ten existing catalog products that connect to our shopping guides. Compare suitability before checking the retailer's current price.")
         +section("How these picks were selected","These editorial picks connect recognizable consumer shopping categories to buying guides visitors have explored on NewestPicks. They are not ranked by verified sales, discounts, reviews or hands-on testing. We cannot confirm today's prices or stock; use each retailer listing for current offers.")
         +'<section aria-label="Ten products to compare"><h2>Compare the exact products</h2><p class="note">Product images and titles open NewestPicks detail pages. Only the clearly marked Amazon buttons lead to an external affiliate listing.</p><div class="curated-grid">'
