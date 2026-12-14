@@ -29,8 +29,8 @@ def base_url():
 CSS="""
 *{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,sans-serif;background:#f3f7f5;color:#142d26}a{color:#095541}.wrap{width:min(1040px,calc(100% - 32px));margin:auto}nav{background:#095541;color:#fff;padding:15px 0}nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{color:white;text-decoration:none}nav .logo{font-size:23px;font-weight:850}nav .logo span{color:#75e4ba}main{padding:26px 0 45px}.hero,.panel,.tile{background:#fff;border:1px solid #dce7e1;border-radius:14px;padding:22px;margin:0 0 16px}.hero{padding:clamp(22px,4vw,38px);background:linear-gradient(120deg,#e7f9ef,#fff 72%)}h1{font-size:clamp(30px,5vw,45px);line-height:1.14;letter-spacing:-1px;margin:0 0 12px}h2{font-size:22px;line-height:1.3}h3{font-size:18px;line-height:1.35;margin:0 0 8px}.lead{font-size:18px;color:#52665e}.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:bold;color:#095541}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}.tile{display:block;text-decoration:none;color:inherit;margin:0}.tile:hover{border-color:#095541}.tile p,.note{color:#52665e;font-size:14px}.button{display:inline-block;background:#ffd51a;color:#202000;border-radius:24px;padding:10px 18px;text-decoration:none;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{padding:11px;text-align:left;vertical-align:top;border-bottom:1px solid #dce7e1}.scroll{overflow-x:auto}.photo{max-width:100%;width:260px;height:240px;object-fit:contain}.crumb{font-size:13px;color:#52665e}footer{padding:20px 0;border-top:1px solid #dce7e1;font-size:13px;color:#52665e}.paid{font-size:12px;color:#52665e}
 """
-GTM_HEAD = "<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PLTTF4WB');</script><!-- End Google Tag Manager -->"
-GTM_BODY = "<!-- Google Tag Manager (noscript) --><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-PLTTF4WB\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\" title=\"Google Tag Manager\"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"
+GTM_HEAD = "<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5J2QMVVQ');</script><!-- End Google Tag Manager -->"
+GTM_BODY = "<!-- Google Tag Manager (noscript) --><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-5J2QMVVQ\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\" title=\"Google Tag Manager\"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"
 TRACK = """<script>document.addEventListener('click',function(e){const a=e.target.closest('a[href]');if(!a)return;try{const u=new URL(a.href);if(['amazon.com','www.amazon.com'].includes(u.hostname)&&u.searchParams.get('tag')==='newestpicks20-20'){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'affiliate_click',affiliate_network:'amazon',product_asin:(u.pathname.match(/\\/dp\\/([A-Z0-9]{10})/)||[])[1]||'',page_path:location.pathname});}}catch(_){}});</script>"""
 CSS += """
 a:focus-visible,button:focus-visible{outline:3px solid #168866;outline-offset:4px}.skip{position:absolute;left:12px;top:-100px;background:white;padding:12px;z-index:10}.skip:focus{top:12px}.tile{transition:border-color .15s}.panel p{max-width:78ch}.button{min-height:44px}.product-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #dce7e1}.toc{background:#fff;color:#142d26}.toc a{display:inline-block;padding:5px 0}.toc li{margin:2px 0}@media(max-width:600px){nav .wrap{gap:12px}nav a{padding:5px 0}.hero,.panel,.tile{padding:17px}.product-choice .button{width:100%;text-align:center}.lead{font-size:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -68,6 +68,7 @@ def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>
 def grid(content):return '<div class="grid">'+content+'</div>'
 def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/dp/{e(asin)}?tag=newestpicks20-20">Check price on Amazon</a> <span class="paid">Paid link</span>'
 def generate(dest,items,now,active):
+    global CSS
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
     ed.write_assets(dest)
@@ -126,47 +127,107 @@ def generate(dest,items,now,active):
         except (TypeError,ValueError):checked=""
         target=e(base)+"/#/deal/"+e(asin)
         url=e(d.get("url") or ("https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
-        if expired:
-            action='<span class="coupon-expired">Expired</span>'
-        elif code:
+        if code:
             action='<button class="coupon-reveal" type="button" data-coupon-code="'+e(code)+'" aria-expanded="false">Reveal code</button><span class="coupon-code" hidden></span><a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Redeem on Amazon</a>'
         else:
             action='<a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Activate on Amazon</a>'
         source=str(promo.get("source") or d.get("researchSource") or "")
         kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
-        discount=(str(promo.get("percent"))+"% OFF*") if promo.get("percent") else "Coupon offer"
-        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+("Expired" if expired else "Reported offer")+((" · "+("Ended " if expired else "Ends ")+e(end)) if end else "")+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
+        discount=("Reported "+str(promo.get("percent"))+"% off*") if promo.get("percent") else "Coupon offer"
+        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
     coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;button.textContent="Copy code";button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
+    SHOP_DETAILS={
+      "amazon-deals/":[("Compare the exact listing","Match the model number, size, colour, pack quantity and seller. Similar photos can represent different versions or included accessories."),("Verify the checkout total","Check delivery, tax, coupon eligibility and the selected variant. A reported discount is not a guarantee that the offer will apply to your account.")],
+      "amazon-coupons/":[("Know which type of coupon you are using","A listing coupon may need to be clipped, a promotional code may need to be entered at checkout, and some discounts apply automatically. Do not assume offers can be combined."),("Recheck the exact variant","A code may apply only to a selected size, colour, seller or account. Confirm that Amazon accepts it in the final order summary.")],
+      "electronics-deals/":[("Compare exact model numbers","Check the generation, capacity, supported standards, connectors and included accessories. Similar product names do not guarantee identical specifications."),("Check compatibility before ordering","Confirm ports, wireless standards, operating-system support, power requirements and whether you need extra cables, adapters or a charger.")],
+      "kitchen-deals/":[("Choose capacity for your routine","Compare usable capacity, dimensions, counter clearance and storage space. Check whether the advertised capacity refers to the whole appliance or its usable container."),("Check cleaning and replacement parts","Review dishwasher-safe components, filters, blades and other consumables. These costs can matter more than a small initial discount.")],
+      "home-deals/":[("Measure the space and delivery route","Compare product dimensions with the intended room, doorways, stairs and turning clearance. For furniture, check assembly dimensions and delivery conditions."),("Review materials and maintenance","Check care instructions, load limits, weather suitability and assembly requirements. Confirm return costs for bulky products.")],
+      "beauty-deals/":[("Compare the exact formula and size","Check ingredients, shade, concentration, pack size and intended use. Compare cost per ounce or unit rather than relying on a percentage badge."),("Check compatible refills and care","For electric grooming devices, verify replacement heads, blades and chargers. Follow the manufacturer's instructions; a discount does not establish suitability or effectiveness.")],
+      "tools-deals/":[("Confirm battery and accessory compatibility","For cordless tools, check voltage, battery platform, charger inclusion and compatibility with equipment you own. For hand tools, compare dimensions, materials and kit contents."),("Plan for the whole job","Include bits, blades, attachments and protective equipment in the budget. Read the manufacturer's instructions and confirm that the tool is suitable for the task.")],
+      "deals-under-25/":[("Compare the complete product","Check whether a low-priced listing is a refill, accessory or smaller pack rather than the complete product. Compare unit cost and shipping."),("Verify the final budget","Shipping, taxes and required accessories can push a product above $25. We only label an item under this budget when a recent Amazon price check supports it.")],
+      "deals-under-50/":[("Check what is included","For appliances and electronics, verify whether batteries, chargers, cables, mounting parts and other required accessories are included in the selected version."),("Compare total ownership cost","Consider consumables, replacement parts, warranty and return terms as well as the initial price. Confirm the final checkout total before purchase.")]
+    }
+    def current_price(d):
+        p=d.get("reportedPrice")
+        if not isinstance(p,dict) or p.get("sourceType")!="amazon_creators_api" or p.get("currency")!="USD" or type(p.get("amountCents")) is not int or p["amountCents"]<=0:return None
+        try:
+            checked=datetime.fromisoformat(str(p["checkedAt"]).replace("Z","+00:00"))
+            expiry=datetime.fromisoformat(str(p["hideAfter"]).replace("Z","+00:00"))
+            if checked.tzinfo is None:checked=checked.replace(tzinfo=timezone.utc)
+            if expiry.tzinfo is None:expiry=expiry.replace(tzinfo=timezone.utc)
+        except (KeyError,TypeError,ValueError):return None
+        return p if checked<=now and expiry>now else None
+    def price_display(d):
+        money=lambda n:"$"+format(n/100,",.2f")
+        p=current_price(d)
+        if p:
+            amount=p["amountCents"];reference=p.get("referenceCents")
+            ref=type(reference) is int and reference>amount
+            return '<div class="shop-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if ref else '')+(('<small>Save '+money(reference-amount)+' vs. reference</small>') if ref else '')+'<span>Recent Amazon price check · can change at checkout.</span></div>'
+        h=d.get("historicalPrice")
+        if isinstance(h,dict) and type(h.get("amountCents")) is int and h["amountCents"]>0:
+            try:date=datetime.fromisoformat(str(h["checkedAt"]).replace("Z","+00:00")).strftime("%b %d, %Y")
+            except (TypeError,ValueError):date="date not confirmed"
+            ref=h.get("referenceCents");has_ref=type(ref) is int and ref>h["amountCents"]
+            return '<div class="shop-price historical"><strong>'+money(h["amountCents"])+'</strong>'+(('<s>'+money(ref)+'</s>') if has_ref else '')+'<span>Last reported '+e(date)+' · not current. Verify on Amazon.</span></div>'
+        return '<div class="shop-price-missing">Price not recently confirmed. Check Amazon before buying.</div>'
+    def shop_product_cards(selected):
+        cards=[]
+        for d in selected:
+            asin=d["asin"];title=d["t"][:150];detail="/product/"+asin.lower()+"/"
+            promo=d.get("promo") or {};historic=d.get("historicalPromo") or {}
+            offer_badge=""
+            if active(d,now) and type(promo.get("percent")) is int and 0<promo["percent"]<100:
+                label="Amazon-reported" if promo.get("discountBasis")=="amazon_api" else "Reported"
+                offer_badge='<span class="shop-promo">'+str(promo["percent"])+'% '+label+' discount</span>'
+            elif type(historic.get("percent")) is int and 0<historic["percent"]<100:
+                offer_badge='<span class="shop-promo past">'+str(historic["percent"])+'% past offer · not current</span>'
+            cards.append('<article class="shop-product"><a class="shop-product-media" href="'+e(detail)+'" aria-label="View '+e(title)+'"><img src="'+e(d["img"])+'" alt="'+e(title)+'" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><div class="shop-product-copy">'+offer_badge+'<h3><a href="'+e(detail)+'">'+e(title)+'</a></h3>'+price_display(d)+'<div class="shop-product-action">'+buy(asin)+'</div></div></article>')
+        return '<section class="shop-products"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>Product picks for this category</h2></div><p class="note">Photos and product details open on NewestPicks. Only the Amazon button opens the affiliate listing.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
+    CSS += """
+    .shop-products{margin:26px 0 30px}.shop-products-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:14px}.shop-products-heading h2{font-size:27px;letter-spacing:-.035em;margin:0}.shop-products-heading .kicker{margin:0 0 5px}.shop-products-heading .note{max-width:330px;margin:0}.shop-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.shop-product{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #e3e5df;border-radius:9px}.shop-product-media{display:grid;place-items:center;min-height:190px;padding:12px;background:#f6f8f5;text-decoration:none}.shop-product-media img{display:block;width:100%;height:190px;object-fit:contain}.shop-product-copy{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;flex:1}.shop-product-copy h3{font-size:16px;line-height:1.35;margin:0;min-height:2.7em}.shop-product-copy h3 a{color:#222923;text-decoration:none}.shop-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}.shop-price strong{font-size:21px;color:#245449}.shop-price s{font-size:12px;color:#626a63}.shop-price span{width:100%;font-size:10px;color:#626a63;line-height:1.35}.shop-price small{font-size:11px;color:#245449;font-weight:700}.shop-price.historical strong{color:#626a63}.shop-price-missing{font-size:12px;color:#626a63;background:#f7f8f5;padding:7px 9px;border-radius:5px}.shop-promo{font-size:11px;font-weight:750;color:#8b252b;background:#f8e9e8;padding:4px 7px;border-radius:4px}.shop-promo.past{background:#eff1ee;color:#626a63}.shop-product-action{width:100%;margin-top:auto}.shop-product-action .button{width:100%;text-align:center;border-radius:5px}.shop-product-action .paid{display:block;text-align:center;margin-top:4px}@media(max-width:600px){.shop-products-heading{display:block}.shop-products-heading .note{margin-top:5px}.shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-product-media{min-height:145px}.shop-product-media img{height:145px}.shop-product-copy{padding:10px}.shop-product-copy h3{font-size:13px;min-height:3.9em}.shop-price strong{font-size:17px}.shop-price-missing{font-size:10px}.shop-product-action .button{font-size:12px;padding:9px 7px}}
+    """
+
     for path,(title,desc,kind,h1,p1,h2,p2) in SHOP_PAGES.items():
         if kind=="coupon":
-            selected=[d for d in approved if is_coupon(d) and active(d,now) and (coupon_end(d) is None or coupon_end(d)>now)]
-            expired=[d for d in approved if is_coupon(d) and coupon_end(d) is not None and coupon_end(d)<=now]
+            selected=[d for d in approved if is_coupon(d)]
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
-            expired.sort(key=lambda d:coupon_end(d),reverse=True)
             catalog="/#/coupons"
-        elif kind.startswith("budget"):
-            selected=[d for d in approved if d.get("cat") in ("kitchen","home","electronics")]
-            catalog="/#/all"
+        elif kind=="budget25":
+            selected=[d for d in approved if (p:=current_price(d)) and p["amountCents"]<=2500]
+            catalog="/#/all?budget=25"
+        elif kind=="budget50":
+            selected=[d for d in approved if (p:=current_price(d)) and p["amountCents"]<=5000]
+            catalog="/#/all?budget=50"
         elif kind:
             selected=[d for d in approved if d.get("cat")==kind]
             catalog="/#/category/"+kind
         else:
-            selected=approved
-            catalog="/#/"
-        selected=selected[:12]
+            selected=[d for d in approved if active(d,now)]
+            catalog="/#/all?offer=deals"
+        selected=selected[:48 if kind=="coupon" else 12]
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
         body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
         body+=section(h1,p1)+section(h2,p2)
+        for extra_title,extra_text in SHOP_DETAILS[path]:
+            body+=section(extra_title,extra_text)
+        body+=section("Price and promotion accuracy","We show a current price only when a recent Amazon Creators API check is available. Otherwise, any dated price is labelled as a past report, not a live price. Third-party discount reports are not Amazon-confirmed. Always verify the exact variant and final checkout total.")
         if kind=="coupon":
             active_cards=''.join(coupon_card(d,False) for d in selected)
-            expired_cards=''.join(coupon_card(d,True) for d in expired[:12])
-            body+='<p class="coupon-note"><strong>Reported promotions only.</strong> A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
-            body+='<section><h2>Active coupons</h2><p class="note">'+str(len(selected))+' recently checked active coupon offers.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No recently checked active coupons. Check back after the next source update.</p>')+'</div></section>'
-            body+='<section><h2>Expired coupons</h2><p class="note">'+str(len(expired))+' past coupon offers are kept separate from live promotions.</p><div class="coupon-list">'+(expired_cards or '<p class="coupon-empty">No expired coupons are currently listed.</p>')+'</div></section>'
-            body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons and expired offers →</a></p>'+coupon_script
-        elif rows:
-            body+='<section class="panel"><h2>Products to compare on Amazon</h2><p class="note">Independent research picks. Check the exact listing for current price, coupon eligibility and availability. As an Amazon Associate I earn from qualifying purchases.</p>'+rows+'</section>'
+            
+            body+='<p class="coupon-note"><strong>Reported promotions only.</strong> Some codes may no longer work. A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
+            body+='<section><h2>Reported coupons</h2><p class="note">'+str(len(selected))+' reported coupon records. Some codes may no longer work.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No reported coupons are currently listed.</p>')+'</div></section>'
+            body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons →</a></p>'+coupon_script
+        elif selected:
+            body+=shop_product_cards(selected)
+        elif kind.startswith("budget"):
+            budget="$25" if kind=="budget25" else "$50"
+            body+='<section class="panel"><h2>No recent Amazon price checks confirm products under '+budget+'</h2><p>We will not label a product as within this budget without a recent Amazon price check. Browse the full catalog and confirm the live price and final checkout total.</p></section>'
+        elif kind:
+            body+='<section class="panel"><h2>No recently collected products in this category</h2><p>Browse the full catalog for more product picks. Products are shown here only when an authorized product photo is available.</p></section>'
+        else:
+            body+='<section class="panel"><h2>No active promotions recently confirmed</h2><p>We keep expired or unverified offers separate from active promotions. Browse the catalog for other product picks.</p></section>'
         body+='<h2>Explore more shopping categories</h2>'+shop_links
         body+='<h2>Buying guides</h2>'+section_tiles
         schema={"@context":"https://schema.org","@type":"CollectionPage","name":title,"description":desc,"url":base+"/"+path,"inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}}
@@ -235,7 +296,7 @@ def generate(dest,items,now,active):
     add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
     for d in approved:
         a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/{a}?tag=newestpicks20-20"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"></a><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p>{buy(a)}</section>'+section_tiles
+        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p><p>Check the exact model, selected variant and current terms on Amazon before ordering.</p>{buy(a)}</section>'+section_tiles
         add("product/"+a.lower()+"/",title,desc,body,index=False)
     register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
     root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")

@@ -69,12 +69,23 @@ if snapshot.get("fullCatalog") is True:
     assert len(all_items)==snapshot["totalCount"]==len({d["asin"] for d in all_items}), "External catalog count mismatch"
     assert {d["asin"] for d in seed}.issubset({d["asin"] for d in all_items}), "Initial catalog not in snapshot"
     assert all(d.get("img") for d in all_items), "Missing product photo"
-    assert len(home.encode("utf-8"))<80000, "Homepage HTML exceeds 80 KB budget"
-    print(f"Homepage HTML: {len(home.encode('utf-8')):,} bytes; {len(all_items)} products in JSON; {len(seed)} initial products")
+    home_bytes=len(home.encode("utf-8"))
+    print(f"Homepage HTML: {home_bytes:,} bytes; {len(all_items)} products in JSON; {len(seed)} initial products")
+    assert home_bytes<80000, "Homepage HTML exceeds 80 KB budget"
 else:
     assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://www.newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
 print(f"Validated {len(urls)} indexable URLs and public verification files")
+
+# Ensure all generated public index pages use the current GTM container.
+for file in root.rglob("index.html"):
+    raw=file.read_text(encoding="utf-8")
+    assert "GTM-5J2QMVVQ" in raw, f"Missing current GTM container: {file.relative_to(root)}"
+    assert "GTM-PLTTF4WB" not in raw, f"Obsolete GTM container remains: {file.relative_to(root)}"
+br_home=root/"br"/"index.html"
+if br_home.is_file():
+    br_html=br_home.read_text(encoding="utf-8")
+    assert "googletagmanager.com/ns.html?id=GTM-5J2QMVVQ" in br_html, "Brazil storefront is missing GTM noscript fallback"
 
 # Verify metadata for every generated content and admin page, excluding verification tokens.
 import re
@@ -99,6 +110,16 @@ import shutil, subprocess, tempfile
 for path in SHOP_PAGES:
     assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
+    commercial=(root/path/"index.html").read_text(encoding="utf-8")
+    if path=="amazon-coupons/":
+        assert "Reported coupons" in commercial and "Some codes may no longer work" in commercial, "Coupon landing page must preserve reported offers and disclose uncertainty"
+    else:
+        assert "Price and promotion accuracy" in commercial, f"Missing price transparency on {path}"
+        assert any(marker in commercial for marker in ("shop-product-grid","No recent Amazon price checks confirm products under","No recently collected products in this category","No active promotions recently confirmed")), f"Missing product grid or honest empty state: {path}"
+for page in (root/"product").glob("*/index.html"):
+    html=page.read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
+    assert '<img class="photo"' in html and '<a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/' not in html, f"Product detail photo must not be an Amazon link: {page}"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
@@ -113,11 +134,22 @@ node=shutil.which("node")
 assert node, "Node.js required for the storefront syntax check"
 subprocess.run([node,"--check",str(root/"coupons.js")],check=True)
 coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
-for feature in ("function showCoupons","Active coupons","Expired coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate"):
+for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
     assert feature in coupon_js, f"Missing coupon page feature: {feature}"
 coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
-for feature in ("Active coupons","Expired coupons","Reveal code","Redeem on Amazon","data-coupon-code"):
+for feature in ("Reported coupons","data-coupon-code","Some codes may no longer work"):
     assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
+assert "Expired coupons" not in coupon_page and 'class="coupon-expired"' not in coupon_page, "SEO coupons must have no expired labels"
+assert "Expired coupons" not in coupon_js and '<span class="coupon-expired">' not in coupon_js, "Storefront coupons must have no expired labels"
+def reported_coupon(d):
+    promo=d.get("promo") or {}
+    return bool(promo.get("code")) or str(d.get("couponType") or promo.get("couponType") or "").lower() in ("clip","activate","clip_coupon")
+expected_coupons=[d for d in snapshot["items"] if reported_coupon(d)]
+assert coupon_page.count('<article class="coupon-card">')==min(48,len(expected_coupons)), "SEO coupon landing page must show 48 coupon previews without dropping the full catalog"
+if any((d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
+    assert 'Reveal code' in coupon_page and 'Redeem on Amazon' in coupon_page, "Coupon reveal and redemption missing"
+if any(not (d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
+    assert 'Activate on Amazon' in coupon_page, "Clip coupon activation missing"
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]
