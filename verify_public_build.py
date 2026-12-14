@@ -155,6 +155,27 @@ for page in (root/"product").glob("*/index.html"):
     assert '<img class="photo"' in html and '<a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/' not in html, f"Product detail photo must not be an Amazon link: {page}"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
 assert 'event:\'affiliate_click\'' in home
+
+# The storefront showcases four choices, while an indexable guide covers all ten.
+config=json.loads((Path(__file__).resolve().parent/"featured-picks.json").read_text(encoding="utf-8"))
+featured=config["items"]
+assert len(featured)==10 and len({c["asin"] for c in featured})==10, "Featured picks must be unique"
+assert home.count('<article class="np-spot-card">')==4, "Homepage must show four selected products"
+assert 'href="/featured-picks/"' in home and 'Research-based suggestions, not confirmed current deals.' in home, "Featured link or offer disclaimer missing"
+featured_url="https://www.newestpicks.com/featured-picks/"
+assert featured_url in seen, "Ten-product guide missing from sitemap"
+featured_html=(root/"featured-picks"/"index.html").read_text(encoding="utf-8")
+assert '<meta name="robots" content="index,follow">' in featured_html
+assert featured_html.count('<article class="curated-card">')==10, "Ten-product guide must display all selected product cards"
+assert 'not ranked by verified sales, discounts, reviews or hands-on testing' in featured_html, "Selection honesty disclosure missing"
+for i,choice in enumerate(featured):
+    asin=choice["asin"]
+    detail='/product/'+asin.lower()+'/'
+    amazon='https://www.amazon.com/dp/'+asin+'?tag=newestpicks20-20'
+    assert detail in featured_html and amazon in featured_html, f"Featured product links missing: {asin}"
+    assert (root/detail.lstrip("/")/"index.html").is_file(), f"Broken onsite product detail: {asin}"
+    if i<4:assert detail in home and amazon in home, f"Homepage spotlight link missing: {asin}"
+assert 'curated_product_click' in (root/"affiliate-analytics.js").read_text(encoding="utf-8")
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
     assert event in home, f"Missing interaction event: {event}"
 for d in snapshot["items"]:
@@ -208,6 +229,12 @@ assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
 assert.equal(hits[2][2].affiliate_network,'mercadolivre');
 assert.equal(hits[0][2].send_to,'G-T8EWC5BSV9');
 assert.ok(!JSON.stringify(hits).includes('coupon_code'));
+click('https://www.newestpicks.com/product/b0fqfb8fmg/',{curatedAsin:'B0FQFB8FMG',curatedAction:'details'});
+click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20',{curatedAsin:'B0FQFB8FMG',curatedAction:'amazon'});
+const curatedHits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='curated_product_click');
+assert.equal(curatedHits.length,2,'Both onsite and Amazon curated clicks must be tracked');
+assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','amazon']);
+assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
 """
 with tempfile.TemporaryDirectory() as tmp:
