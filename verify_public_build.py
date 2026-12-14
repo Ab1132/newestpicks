@@ -285,8 +285,8 @@ with tempfile.TemporaryDirectory() as tmp:
     fixture.write_text(calc_fixture,encoding="utf-8")
     subprocess.run([node,str(fixture),str(calc_script)],check=True)
 public_keys=[p for p in root.glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}\.txt",p.name) and p.read_text(encoding="utf-8").strip()==p.stem]
-key_debug=[(len(p.stem),bool(re.fullmatch(r"[0-9a-f]{32}\\.txt",p.name)),p.read_text(encoding="utf-8").strip()==p.stem) for p in root.glob("*.txt")]
-assert len(public_keys)==1, f"IndexNow files length/format/checksum diagnostics: {key_debug}"
+# Previously published verification keys remain valid and should not be deleted.
+assert len(public_keys)>=1, "IndexNow verification key file missing from the build output"
 print("SEO shopping calculator and IndexNow public key validated")
 
 
