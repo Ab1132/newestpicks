@@ -424,9 +424,40 @@ def generate(dest,items,now,active):
     # Keep the old directory URL working without publishing photo-less listings.
     directory=hero("Explore Amazon product picks","Browse our catalog of products with photos.")+'<p><a href="'+e(base)+'/#/all">Browse all products</a></p>'
     add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
+    featured_details={d["asin"]:choice for choice,d in featured}
+    CSS+="""
+    .featured-detail{display:grid;grid-template-columns:minmax(180px,34%) minmax(0,1fr);align-items:start;gap:24px}
+    .featured-detail .photo{width:100%;height:auto;max-height:330px;object-fit:contain;background:#f7faf8;border:1px solid #e7ebe7;border-radius:8px;padding:14px}
+    .featured-detail .featured-detail-copy{min-width:0}
+    .featured-detail-kicker{font-size:12px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#306349}
+    .featured-detail h2{margin:5px 0 12px;font-size:24px}
+    .featured-detail p{max-width:66ch;font-size:15px;line-height:1.7;margin:8px 0}
+    .featured-detail .featured-checklist{background:#f3f7f3;border-radius:6px;padding:14px}
+    .featured-detail .button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:14px 0 6px}
+    .featured-detail .paid{display:block}.featured-detail-nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:17px;font-size:14px}
+    .featured-detail-alt{font-size:13px;color:#5c6d61;margin-top:8px}
+    @media(max-width:680px){.featured-detail{grid-template-columns:1fr;gap:15px}.featured-detail .photo{max-height:250px}.featured-detail .button{width:100%;text-align:center}}
+    """
     for d in approved:
         a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p><p>Check the exact model, selected variant and current terms on Amazon before ordering.</p>{buy(a)}</section>'+section_tiles
+        choice=featured_details.get(a)
+        if choice:
+            desc="Research-based buying checklist for "+title[:95]+". Confirm exact model, accessories, final price and seller terms at Amazon."
+            guide="/"+choice["guide"].strip("/")+"/"
+            body=(hero(title,"Research-based buying information, not a confirmed discount or hands-on product review.")
+                +'<section class="panel featured-detail" data-featured-asin="'+e(a)+'" data-featured-title="'+e(title)+'" data-featured-category="'+e(d.get("cat","other"))+'">'
+                +'<div><img class="photo" src="'+e(d["img"])+'" alt="'+e(title)+'" width="380" height="320" referrerpolicy="no-referrer"></div>'
+                +'<div class="featured-detail-copy"><span class="featured-detail-kicker">NewestPicks comparison pick</span>'
+                +'<h2>'+e(choice["heading"])+'</h2><p>'+e(choice["reason"])+'</p>'
+                +'<div class="featured-checklist"><strong>Before buying:</strong> '+e(choice["check"])+'</div>'
+                +'<p>Check the exact model and selected variation. Price, eligibility and inventory may change on the retailer\'s listing. We do not have a recent verified Amazon price for this product.</p>'
+                +buy(a)
+                +'<p class="featured-detail-alt">The Amazon button opens a retailer listing in a new tab. Purchase, delivery, warranty and returns are handled by Amazon or the seller.</p>'
+                +'<nav class="featured-detail-nav" aria-label="More buying information"><a href="'+e(guide)+'">Read the related buying guide</a><a href="/featured-picks/">Compare all 10 products</a></nav>'
+                +'<p class="featured-detail-alt">Product reference: '+e(a)+'</p></div></section>'
+                +'<section class="panel"><h2>How to make a purchase decision</h2><p>Use the linked guide for published product information and practical comparisons. Verify specifications and accessories on the exact listing, then review the merchant\'s final checkout total. A reported promotional percentage is not a guarantee of current savings.</p></section>')
+        else:
+            body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p><p>Check the exact model, selected variant and current terms on Amazon before ordering.</p>{buy(a)}</section>'+section_tiles
         add("product/"+a.lower()+"/",title,desc,body,index=False)
     register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
     root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
