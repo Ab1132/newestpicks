@@ -463,7 +463,7 @@ async function refreshOne(store,id){
 }
 fetch('/api/br-prices?status=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;liveEnabled={amazon:d.enabled?.amazon===true,ml:d.enabled?.ml===true};$('price-status').textContent=(liveEnabled.amazon||liveEnabled.ml)?'Consulta sob demanda nas lojas habilitadas. Resultados válidos por até 5 minutos.':'Preços ao vivo indisponíveis. Os valores registrados são históricos; confirme na loja.';renderLive();}).catch(()=>{});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-refresh-id]');if(b)refreshOne(b.dataset.refreshStore,b.dataset.refreshId);});
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-br-reveal]');if(!b)return;const code=b.dataset.brReveal,slot=b.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;b.textContent='Copiar código';b.setAttribute('aria-expanded','true');return;}try{await navigator.clipboard.writeText(code);b.textContent='Copiado!';}catch(e){b.textContent='Selecione o código';}});function expireBrCoupons(){document.querySelectorAll('[data-br-coupon-end]').forEach(el=>{if(Date.now()>=Date.parse(el.dataset.brCouponEnd))el.hidden=true;});}expireBrCoupons();setInterval(expireBrCoupons,60000);
+/* Brazilian coupon actions live in /br/coupons.js. */
 setInterval(renderLive,30000);
 window.addEventListener('hashchange',route);route();requestAnimationFrame(buttons);document.addEventListener('error',ev=>{const i=ev.target;if(i.tagName==='IMG'&&i.closest('.photo')){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}},true);function expire(){document.querySelectorAll('img[data-image-expiry]').forEach(i=>{if(Date.now()>=Date.parse(i.dataset.imageExpiry)){i.hidden=true;i.removeAttribute('src');const m=i.parentElement.querySelector('.missing');if(m)m.hidden=false;}});}new MutationObserver(expire).observe(document.body,{childList:true,subtree:true});expire();setInterval(expire,60000);})();"""
 def details(d):
@@ -692,31 +692,90 @@ def apply_affiliate_results():
  assert all(d.get("affiliate") and re.fullmatch(r"https://meli\.la/[A-Za-z0-9]+",d["url"]) for d in PRODUCTS if d["store"]=="ml")
  print(f"BR affiliate import: {len(links)} unique links applied; {rejected} rejected products excluded")
 
-# Separate coupon campaigns from ordinary product discounts.
-def br_coupons():
- from datetime import datetime,timezone
+# Brazilian coupon experience only: do not filter past codes out of the catalog.
+BR_COUPON_CSS = """
+.br-coupon-collection{scroll-margin-top:90px;margin:18px 0 24px;padding:20px}
+.br-coupon-heading{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.br-coupon-heading h1,.br-coupon-heading h2{margin:0 0 5px;letter-spacing:-.025em}
+.br-coupon-heading p{margin:0;color:var(--muted)}
+.br-coupon-total{display:inline-flex;align-items:center;background:#e8efe9;color:#245449;border-radius:8px;padding:7px 12px;font-weight:800;font-size:12px}
+.br-coupon-cards{display:grid;gap:12px}
+.br-coupon-card{display:grid;grid-template-columns:105px minmax(0,1fr) minmax(175px,215px);align-items:center;gap:17px;background:#fff;border:1px solid #dfe6df;border-radius:10px;padding:14px}
+.br-coupon-visual{min-height:107px;border-radius:9px;background:linear-gradient(140deg,#e8f4eb,#f9fcf9);border:1px solid #d7e8d9;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;color:#245449}
+.br-coupon-visual .br-coupon-symbol{font-size:31px;line-height:1}
+.br-coupon-visual strong{font-size:14px;line-height:1.2}
+.br-coupon-visual small{font-size:11px;letter-spacing:.06em}
+.br-coupon-info{min-width:0}
+.br-coupon-type{display:inline-block;font-size:10px;letter-spacing:.045em;text-transform:uppercase;font-weight:800;color:#245449;background:#e8efe9;padding:4px 7px;border-radius:4px}
+.br-coupon-off{margin:5px 0;color:#a52d35;font-size:25px;font-weight:850;line-height:1.15}
+.br-coupon-info h3{font-size:16px;line-height:1.3;margin:4px 0 7px}
+.br-coupon-info p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.br-coupon-actions{display:flex;flex-direction:column;gap:8px}
+.br-coupon-reveal{width:100%;min-height:48px;border-radius:7px;border:1px dashed #669e7c;background:#e8f4eb;color:#245449;font-size:13px;font-weight:800;padding:10px;cursor:pointer;line-height:1.4}
+.br-coupon-reveal:hover,.br-coupon-reveal:focus-visible{background:#d6eedc;border-color:#245449}
+.br-coupon-card .br-coupon-open{display:block;width:100%;text-align:center;border-radius:7px;min-height:40px;line-height:1.35;padding:10px 12px;font-size:12px;text-decoration:none}
+.br-code{display:block;overflow-wrap:anywhere;text-align:center;padding:8px;border:1px dashed #8eb69c;background:#f6fbf7;border-radius:6px;color:#214d36;font-size:15px;letter-spacing:.09em;font-weight:800}
+.br-code[hidden]{display:none}
+.br-coupon-disclosure{font-size:12px;color:var(--muted);background:#f7f5ec;border-left:3px solid #c5ae6a;padding:12px;margin:16px 0 0;line-height:1.55}
+.br-coupon-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.br-coupon-footer a{color:#245449;font-weight:800}
+.br-coupon-empty{padding:16px;color:var(--muted);border:1px dashed #dbe5dd;border-radius:8px}
+@media(max-width:760px){.br-coupon-collection{padding:14px}.br-coupon-card{grid-template-columns:82px minmax(0,1fr);gap:11px;padding:11px}.br-coupon-visual{min-height:86px}.br-coupon-visual .br-coupon-symbol{font-size:24px}.br-coupon-off{font-size:21px}.br-coupon-info h3{font-size:14px}.br-coupon-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.br-coupon-actions .br-code{grid-column:1/-1}}
+@media(max-width:420px){.br-coupon-actions{grid-template-columns:1fr}.br-coupon-card{grid-template-columns:72px minmax(0,1fr)}.br-coupon-info p{font-size:11px}}
+"""
+BR_COUPON_JS = r"""(function(){
+document.addEventListener('click',function(event){
+ const button=event.target.closest('button[data-br-reveal]');
+ if(!button)return;
+ const code=button.dataset.brReveal||'',url=button.dataset.brOpen||'';
+ const slot=button.parentElement.querySelector('.br-code');
+ if(slot){slot.hidden=false;slot.textContent=code;}
+ button.setAttribute('aria-expanded','true');
+ button.textContent='Código revelado · abrir Amazon ↗';
+ try{
+  const destination=new URL(url,location.href);
+  if(destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br')
+   window.open(destination.href,'_blank','noopener,noreferrer');
+ }catch(_){}
+ window.dataLayer=window.dataLayer||[];
+ window.dataLayer.push({event:'coupon_reveal',market:'BR',merchant:'amazon'});
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(code).then(()=>{button.textContent='Código copiado · abrir Amazon ↗';},
+    ()=>{button.textContent='Código revelado · abrir Amazon ↗';});
+ }
+});
+})();"""
+def br_coupons(full_page=False):
+ from urllib.parse import urlsplit,urlunsplit,urlencode,parse_qsl
  path=Path(__file__).resolve().parent/"br-coupons.json"
  rows=[]
  if path.is_file():
   data=json.loads(path.read_text(encoding="utf-8"))
   rows=data.get("coupons",[]) if isinstance(data,dict) else []
- now=datetime.now(timezone.utc)
  cards=[]
  for row in rows:
   if not isinstance(row,dict):continue
-  code=row.get("code","")
-  off=row.get("discountLabel","")
-  terms=row.get("terms","")
-  url=row.get("landingUrl","https://www.amazon.com.br/coupons")
-  end=row.get("expiresAt","")
+  code=str(row.get("code") or "").strip().upper()
+  off=str(row.get("discountLabel") or "Cupom").strip()
+  terms=str(row.get("terms") or "Confira as condições na Amazon.").strip()
+  url=str(row.get("landingUrl") or "https://www.amazon.com.br/coupons")
   try:
-   expiry=datetime.fromisoformat(end.replace("Z","+00:00"))
-   if now>=expiry:continue
-  except (ValueError,TypeError):continue
-  if not re.fullmatch(r"[A-Z0-9]{4,24}",code) or not url.startswith("https://www.amazon.com.br/"):continue
-  link=e(url+("?tag="+TAG if "?" not in url else "&tag="+TAG))
-  cards.append(f'<article class="panel br-coupon" data-br-coupon-end="{e(end)}" style="display:flex;flex-direction:column;gap:8px;margin:0"><span class="tag">Amazon Brasil · cupom informado</span><strong style="color:var(--red);font-size:22px">{e(off)}</strong><p style="margin:0">{e(terms)}</p><button type="button" class="codebutton" data-br-reveal="{e(code)}" aria-expanded="false">Revelar código</button><span class="br-code" hidden></span><small>Validade informada: {e(end[:10])} · ainda não testado no checkout</small><a class="buy merchant" data-store="amazon" data-affiliate="true" href="{link}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon →</a></article>')
- return '<section class="panel" id="cupons" style="scroll-margin-top:90px;margin:18px 0"><div class="sectionhead"><div><h2>Cupons da Amazon Brasil</h2><p>Revele e copie o código. Confirme a elegibilidade no checkout.</p></div></div><div class="guidegrid">'+''.join(cards)+'</div><p><a class="buy merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag='+TAG+'" target="_blank" rel="sponsored nofollow noopener">Ver todos os cupons na Amazon →</a></p><small>Fontes consultadas: <a href="https://www.pelando.com.br/cupons-de-descontos/amazon" target="_blank" rel="noopener nofollow">Pelando</a> · <a href="https://garimodeals.com/cupons/amazon/" target="_blank" rel="noopener nofollow">Garimô</a> · <a href="https://ninjadasofertas.com/loja/amazon" target="_blank" rel="noopener nofollow">Ninja das Ofertas</a>. Os códigos são informados por fontes públicas e não foram testados no checkout.</small></section>'
+   p=urlsplit(url)
+   if p.scheme!="https" or p.hostname!="www.amazon.com.br" or p.username or p.password:raise ValueError("invalid destination")
+   query=[(k,v) for k,v in parse_qsl(p.query,keep_blank_values=True) if k.lower()!="tag"]
+   query.append(("tag",TAG))
+   link=urlunsplit((p.scheme,p.netloc,p.path,urlencode(query),p.fragment))
+  except ValueError:
+   link="https://www.amazon.com.br/coupons?tag="+TAG
+  low=terms.lower()
+  category="Eletroportáteis" if "eletroport" in low else "Ventilação" if "ventila" in low else "Brinquedos" if "brinqued" in low else "Benefício Prime" if "prime" in low else "Produtos selecionados"
+  valid_code=bool(re.fullmatch(r"[A-Z0-9]{4,24}",code))
+  action=(f'<button type="button" class="br-coupon-reveal" data-br-reveal="{e(code)}" data-br-open="{e(link)}" aria-expanded="false" aria-label="Revelar e copiar código do cupom {e(category)}, e abrir Amazon">••••{e(code[-2:])} · Revelar e abrir Amazon ↗</button><span class="br-code" hidden></span>' if valid_code else "")
+  cards.append(f'<article class="br-coupon-card"><div class="br-coupon-visual" aria-hidden="true"><span class="br-coupon-symbol">🎟️</span><strong>Amazon</strong><small>BRASIL</small></div><div class="br-coupon-info"><span class="br-coupon-type">Cupom informado · {e(category)}</span><div class="br-coupon-off">{e(off)}</div><h3>Cupom Amazon Brasil — {e(category)}</h3><p>{e(terms)}</p></div><div class="br-coupon-actions">{action}<a class="buy merchant br-coupon-open" data-store="amazon" data-affiliate="true" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon ↗</a></div></article>')
+ heading="h1" if full_page else "h2"
+ more=('<a href="/br/cupons/">Abrir página de cupons →</a>' if not full_page else '<a href="/br/#catalogo">Ver produtos do Brasil →</a>')
+ empty='<p class="br-coupon-empty">Nenhum cupom informado no momento.</p>'
+ return f'<style>{BR_COUPON_CSS}</style><section class="panel br-coupon-collection" id="cupons"><div class="br-coupon-heading"><div><{heading}>Cupons da Amazon Brasil</{heading}><p>Revele, copie e acesse a oferta com um clique.</p></div><span class="br-coupon-total">{len(cards)} cupons informados</span></div><div class="br-coupon-cards">{"".join(cards) if cards else empty}</div><p class="br-coupon-disclosure"><strong>Cupons informados por fontes públicas.</strong> Alguns códigos podem não funcionar. Os descontos dependem de produtos, conta, vendedor e condições da Amazon no checkout. Os códigos não foram verificados individualmente.</p><div class="br-coupon-footer">{more}<a class="merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag={TAG}" rel="sponsored nofollow noopener" target="_blank">Mais cupons na Amazon ↗</a></div></section>'
 
 def generate(dest):
  import_curated()
@@ -756,6 +815,7 @@ def generate(dest):
  assert '.brand-hero' in css and '.product' in css and '.filterpanel' in css
  (br/'style.css').write_text(css,encoding='utf-8')
  (br/'market.js').write_text(JS,encoding='utf-8')
+ (br/'coupons.js').write_text(BR_COUPON_JS,encoding='utf-8')
  (dest/'market-region.json').write_text('{"market":"us"}',encoding='utf-8')
  (br/'market-region.json').write_text('{"market":"br"}',encoding='utf-8')
  (dest/'market-selector.js').write_text(US_JS,encoding='utf-8')
@@ -780,7 +840,7 @@ def generate(dest):
  (br/'catalogo.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
  data=json.dumps(rows[:48],ensure_ascii=False).replace('<','\\u003c')
  cats=''.join(f'<option>{e(c)}</option>' for c in sorted({d['cat'] for d in PRODUCTS}))
- page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script></head><body>{GTM_NOSCRIPT}<div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#cupons">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Maiores descontos</h2><p>Seleção com descontos registrados de 25% ou mais · confirme as condições atuais na loja</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de maiores descontos">{''.join(map(card,featured))}</div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog">{br_coupons()}<header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços e descontos históricos, quando disponíveis. Confira os valores e condições atuais na loja. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><p id="price-status" class="reviewnote compact-disclosure" role="status">Consultas ao vivo dependem da disponibilidade das fontes oficiais.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Desconto mínimo<select id="min"><option value="">Qualquer desconto</option><option value="10">10% ou mais</option><option value="25">25% ou mais</option><option value="50">50% ou mais</option><option value="70">70% ou mais</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="price-high">Maior preço encontrado</option><option value="off">Maior desconto</option><option value="savings">Maior economia</option><option value="az">Nome A–Z</option></select></label></div><div class="filterbottom"><label><input type="checkbox" id="priced"> Apenas produtos com preço encontrado</label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
+ page=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>NewestPicks Brasil | Ofertas e produtos</title><meta name="description" content="Encontre produtos, ofertas e recomendações da Amazon Brasil e do Mercado Livre em um só catálogo."><link rel="canonical" href="{BASE}/br/">{alternates()}<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/storefront-motion-v3.js" defer></script><script src="/br/market.js" defer></script><script src="/br/coupons.js" defer></script></head><body>{GTM_NOSCRIPT}<div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Amazon Brasil + Mercado Livre</span><span class="right">{len(PRODUCTS)} produtos com fotos</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="#/">Início</a><a href="#catalogo">Produtos</a><a href="#cupons">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a><div class="search"><input type="search" id="q" aria-label="Buscar produtos" placeholder="Buscar produtos..."></div></div></nav><section class="wrap brand-hero" id="brand-hero"><div><h2>Encontre algo que vale a pena comprar.</h2><p>Ofertas, produtos e oportunidades na Amazon Brasil e no Mercado Livre.</p></div><div class="hero-actions"><a class="hero-primary" href="#catalogo">Ver todos os produtos</a></div></section><section class="wrap featured-strip" id="featured-strip"><div class="strip-head"><div><h2>Maiores descontos</h2><p>Seleção com descontos registrados de 25% ou mais · confirme as condições atuais na loja</p></div></div><div class="strip-viewport"><div class="strip-track" id="strip-track" tabindex="0" aria-label="Carrossel de maiores descontos">{''.join(map(card,featured))}</div><div class="strip-controls"><button id="strip-prev" aria-label="Produtos anteriores" type="button">‹</button><button id="strip-next" aria-label="Próximos produtos" type="button">›</button></div></div></section><main class="wrap" id="main"><section id="br-catalog">{br_coupons()}<header class="intro catalog-intro" id="catalogo"><h1>Ofertas e produtos no Brasil</h1><span id="count">{len(PRODUCTS)} produtos</span></header><p class="reviewnote compact-disclosure">Preços e descontos históricos, quando disponíveis. Confira os valores e condições atuais na loja. Links de afiliados são identificados; podemos receber comissão por compras qualificadas.</p><p id="price-status" class="reviewnote compact-disclosure" role="status">Consultas ao vivo dependem da disponibilidade das fontes oficiais.</p><section class="filterpanel"><div class="filtertop"><h2>Filtrar produtos</h2><button class="chip" id="reset" type="button">Limpar filtros</button></div><div class="filterfields"><label>Loja<select id="store"><option value="">Todas as lojas</option><option value="amazon">Amazon Brasil</option><option value="ml">Mercado Livre</option></select></label><label>Categoria<select id="cat"><option value="">Todas as categorias</option>{cats}</select></label><label>Orçamento<select id="budget"><option value="">Qualquer valor</option><option value="50">Até R$ 50</option><option value="100">Até R$ 100</option><option value="500">Até R$ 500</option></select></label><label>Desconto mínimo<select id="min"><option value="">Qualquer desconto</option><option value="10">10% ou mais</option><option value="25">25% ou mais</option><option value="50">50% ou mais</option><option value="70">70% ou mais</option></select></label><label>Ordenar<select id="sort"><option value="">Relevância</option><option value="price-low">Menor preço encontrado</option><option value="price-high">Maior preço encontrado</option><option value="off">Maior desconto</option><option value="savings">Maior economia</option><option value="az">Nome A–Z</option></select></label></div><div class="filterbottom"><label><input type="checkbox" id="priced"> Apenas produtos com preço encontrado</label></div></section><div class="grid" id="br-grid">{cards}</div><p class="empty" id="empty" hidden>Nenhum produto encontrado.</p><div style="text-align:center;margin:20px 0"><button type="button" class="chip" id="load-more" hidden>Carregar mais produtos</button></div></section><section id="br-detail" hidden></section></main><footer class="wrap foot"><p><strong>NewestPicks Brasil</strong> · Site independente de descoberta de produtos. Como associado da Amazon, ganho com compras qualificadas. Confira preços e disponibilidade nas lojas.</p><p><a href="/?market=us">United States / English</a> · <a href="https://meli.la/2LBqFrs" rel="sponsored nofollow noopener" target="_blank">Seleção NewestPicks no Mercado Livre (link de afiliado)</a> · <a href="mailto:newestpicks81@gmail.com">Contato</a></p></footer><script id="br-data" type="application/json">{data}</script></body></html>"""
  (br/'index.html').write_text(page,encoding='utf-8')
  html=html.replace('</head>',alternates()+'<script src="/market-selector.js" defer></script></head>',1)
  link='<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="display:block;text-align:center;padding:5px 12px;background:#e5f6e9;color:#075740;font-size:12px;font-weight:700">🇧🇷 Brasil · Português · Ofertas em R$ →</a>'
@@ -973,15 +1033,27 @@ def generate(dest):
  html=html.replace('</head>',search_script+'</head>',1)
  page=page.replace('</head>',search_script+'</head>',1)
  (br/'index.html').write_text(page,encoding='utf-8')
+ # Standalone, indexable coupons destination like a dedicated coupon directory.
+ coupons_dir=br/'cupons';coupons_dir.mkdir(parents=True,exist_ok=True)
+ coupon_doc=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>Cupons Amazon Brasil | NewestPicks</title><meta name="description" content="Veja cupons informados da Amazon Brasil, revele e copie códigos e acesse as ofertas. Confira sempre as condições no checkout."><link rel="canonical" href="{BASE}/br/cupons/"><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/storefront-carousel-v2.css">{GTM}<script src="/br/coupons.js" defer></script></head><body>{GTM_NOSCRIPT}<div class="status"><div class="wrap"><span class="pill">🇧🇷 Brasil · R$</span><span class="pill">Cupons Amazon Brasil</span></div></div><nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><div class="np-nav-links"><a href="/br/">Início</a><a href="/br/#catalogo">Produtos</a><a href="/br/cupons/" aria-current="page">Cupons</a><a href="/?market=us" lang="en-US">🇺🇸 United States</a></div></div></nav><main class="wrap">{br_coupons(True)}</main><footer class="wrap foot"><p>Como associado da Amazon, ganho com compras qualificadas. Os códigos foram informados por fontes públicas e podem não funcionar. Confira as condições no checkout.</p><p><a href="/br/">Voltar ao NewestPicks Brasil</a></p></footer></body></html>"""
+ (coupons_dir/'index.html').write_text(coupon_doc,encoding='utf-8')
  home.write_text(html,encoding='utf-8')
  sitemap=dest/'sitemap.xml';xml=sitemap.read_text(encoding='utf-8')
  assert '</urlset>' in xml and f'<loc>{BASE}/br/</loc>' not in xml
- xml=xml.replace('</urlset>',f'<url><loc>{BASE}/br/</loc></url></urlset>')
+ xml=xml.replace('</urlset>',f'<url><loc>{BASE}/br/</loc></url><url><loc>{BASE}/br/cupons/</loc></url></urlset>')
  ET.fromstring(xml);sitemap.write_text(xml,encoding='utf-8')
  assert {d['store'] for d in PRODUCTS}=={'amazon','ml'}
  assert len({d['id'] for d in PRODUCTS})==len(PRODUCTS)
  assert page.count('<h1>')==1 and "storefront-carousel-v2.css" in page and "storefront-motion-v3.js" in page
  subprocess.run(['node','--check',str(br/'market.js')],check=True)
+ subprocess.run(['node','--check',str(br/'coupons.js')],check=True)
+ coupon_html=(br/'cupons'/'index.html').read_text(encoding='utf-8')
+ coupon_data=json.loads((Path(__file__).resolve().parent/'br-coupons.json').read_text(encoding='utf-8'))['coupons']
+ assert coupon_html.count('<article class="br-coupon-card">')==len(coupon_data), 'All BR coupon records must remain visible, even past their reported dates'
+ assert 'Expired' not in coupon_html and 'Expirado' not in coupon_html, 'Never add expired coupon labels'
+ assert 'data-br-reveal' in coupon_html and 'www.amazon.com.br/' in coupon_html and 'newestpicks-20' in coupon_html, 'Coupon actions and affiliate URLs must work'
+ assert 'expireBrCoupons' not in JS, 'Do not hide past BR coupons'
+ print(f'BR coupons: {len(coupon_data)} records retained; code reveal/open, destination and SEO page validated')
  subprocess.run(['node','--check','api/br-prices.js'],check=True)
  subprocess.run(['node','-e',"const a=require('./api/br-prices.js'), assert=require('node:assert/strict');assert.equal(a.parseML({amount:49.9,regular_amount:79.9,currency_id:'BRL'}).price,4990);assert.equal(a.parseML({amount:49.9,currency_id:'USD'}),null);assert.equal(a.parseAmazon({offersV2:{listings:[]}}),null);assert.equal(a.known.get('amazon:B0DGLXRFXB'),'asin');assert.equal(a.known.get('ml:MLB15826088'),'catalog');console.log('BR live price validation fixtures passed')"],check=True)
  subprocess.run(['node','-e',"const assert=require('node:assert/strict'),fs=require('node:fs'),rows=JSON.parse(fs.readFileSync(process.argv[1],'utf8')),source=fs.readFileSync(process.argv[2],'utf8'),discountOf=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);const match=source.match(/function featuredDeals\\(items\\)\\{[^}]+\\}/);assert.ok(match);const choose=Function('const discountOf=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);'+match[0]+';return featuredDeals;')();const actual=choose(rows);assert.equal(actual.length,15);assert.ok(actual.every(x=>discountOf(x)>=25&&x.affiliate&&x.reference>x.price));assert.deepEqual(actual.map(x=>x.id),choose(rows.slice(0,48)).map(x=>x.id));assert.ok(actual.every((x,i)=>!i||discountOf(actual[i-1])>=discountOf(x)));assert.equal(choose([{id:'low',discount:1,price:2499,reference:2535,affiliate:true}]).length,0);console.log('BR featured carousel: minimum discount, expiry, descending rank, affiliate and initial/full catalog consistency passed');",str(br/'catalogo.json'),str(br/'market.js')],check=True)
