@@ -90,6 +90,10 @@ if snapshot.get("fullCatalog") is True:
 else:
     assert len(seed)==snapshot["totalCount"], "Embedded catalog count mismatch"
 assert "Sitemap: https://www.newestpicks.com/sitemap.xml" in (root/"robots.txt").read_text()
+for directory in ("blog/","comparisons/","reviews/"):
+    directory_html=(root/directory/"index.html").read_text(encoding="utf-8")
+    assert "How to use" in directory_html or "What research-based reviews cover" in directory_html, f"Directory content missing: {directory}"
+    assert directory_html.count('href="https://www.newestpicks.com/')>=1, f"No crawlable related links in directory {directory}"
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
 # Ensure all generated public index pages use the current GTM container.
