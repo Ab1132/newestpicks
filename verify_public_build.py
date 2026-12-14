@@ -235,6 +235,60 @@ with tempfile.TemporaryDirectory() as tmp:
 assert '<nav class="wrap shopnav" aria-label="Shopping categories"><strong>Shop by category</strong>' not in home
 assert '<details class="shopping-guides">' in home
 
+# A genuinely useful, indexable calculator with no remote price requests or invented reviews.
+calc_path=root/"amazon-deal-calculator"/"index.html"
+assert calc_path.is_file() and "https://www.newestpicks.com/amazon-deal-calculator/" in seen, "Deal calculator missing from sitemap"
+calc_html=calc_path.read_text(encoding="utf-8")
+for required in ("Discount and final-price estimator","Compare price per unit","calc-list","calc-unit","/seo-tools/calculator.js","/seo-tools/calculator.css"):
+    assert required in calc_html, f"Deal calculator page missing {required}"
+assert 'href="/amazon-deal-calculator/"' in home, "Home does not link to calculator"
+calc_script=root/"seo-tools"/"calculator.js"
+assert calc_script.is_file()
+calc_js=calc_script.read_text(encoding="utf-8")
+assert "calculator_use" in calc_js and "window.dataLayer" in calc_js, "Calculator telemetry missing"
+assert "fetch(" not in calc_js and "XMLHttpRequest" not in calc_js, "Calculator must work without remote requests"
+subprocess.run([node,"--check",str(calc_script)],check=True)
+# Exercise both calculations using the exact generated JavaScript in a small mocked DOM.
+calc_fixture=r"""
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const events={};
+const values={
+ 'calc-currency':'USD','calc-list':'80','calc-price':'60','calc-coupon':'5',
+ 'calc-shipping':'0','calc-a-price':'12','calc-a-size':'24','calc-b-price':'16',
+ 'calc-b-size':'40','calc-unit':'item'
+};
+const nodes={};
+for(const [id,value] of Object.entries(values))nodes[id]={value,addEventListener:(name,cb)=>events[id+':'+name]=cb};
+for(const id of ['discount-result','unit-result'])nodes[id]={textContent:''};
+nodes['discount-form']={addEventListener:(name,cb)=>events['discount:'+name]=cb};
+nodes['unit-form']={addEventListener:(name,cb)=>events['unit:'+name]=cb};
+const window={dataLayer:[]};
+vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{
+ document:{getElementById:id=>nodes[id]},window,
+ Intl,Number,Math,isNaN,location:{pathname:'/amazon-deal-calculator/'}
+});
+events['discount:submit']({preventDefault(){}});
+assert.match(nodes['discount-result'].textContent,/31\.3% lower/);
+events['unit:submit']({preventDefault(){}});
+assert.match(nodes['unit-result'].textContent,/B has the lower listed unit price/);
+assert.equal(window.dataLayer.length,2);
+nodes['calc-coupon'].value='100';
+events['discount:submit']({preventDefault(){}});
+assert.match(nodes['discount-result'].textContent,/coupon amount cannot be larger/);
+assert.equal(window.dataLayer.length,2);
+console.log('Calculator estimates, unit comparison, invalid coupon and privacy-safe analytics passed');
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    fixture=Path(tmp)/"calculator-check.js"
+    fixture.write_text(calc_fixture,encoding="utf-8")
+    subprocess.run([node,str(fixture),str(calc_script)],check=True)
+public_keys=[p for p in root.glob("*.txt") if re.fullmatch(r"[A-Za-z0-9-]{8,128}\.txt",p.name) and p.read_text(encoding="utf-8").strip()==p.stem]
+assert len(public_keys)==1, "IndexNow verification key file not published correctly"
+print("SEO shopping calculator and IndexNow public key validated")
+
+
 # Do not publish canonical or sitemap targets that redirect to another host.
 for loc in urls:
     raw=(root/urlsplit(loc.text).path.strip('/')/'index.html').read_text(encoding='utf-8')
