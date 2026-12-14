@@ -125,7 +125,7 @@ def generate(dest,items,now,active):
         if not active(d,now):return "No current promotion confirmed."
         return str(d["promo"]["percent"])+"% reported savings; verify at checkout."
     picks=grid(''.join(link(base,"product/"+d["asin"].lower()+"/",d["t"],offer(d)) for d in approved[:24]))
-    add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+grid(''.join(link(base,p,cfg[0],cfg[1]) for p,cfg in SHOP_PAGES.items()))+"<h2>Latest editorial articles</h2>"+article_grid(articles)+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"WebSite","name":"NewestPicks","url":base+"/deals/","inLanguage":"en-US"})
+    add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+grid(''.join(link(base,p,cfg[0],cfg[1]) for p,cfg in SHOP_PAGES.items()))+"<h2>Latest editorial articles</h2>"+article_grid(articles)+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"CollectionPage","name":"Amazon deals, coupon codes & shopping guides","description":"Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.","url":base+"/deals/","inLanguage":"en-US","isPartOf":{"@id":base+"/#website"}})
     shop_links=grid(''.join(link(base,path,cfg[0],cfg[1]) for path,cfg in SHOP_PAGES.items()))+grid(link(base,"amazon-deal-calculator/","Free discount & unit-price calculator","Check a claimed discount and compare the true price per item or ounce."))+grid(link(base,"featured-picks/","10 useful product comparisons","Browse researched products with purchase checklists and links to the exact listings."))
     # Contextual, editorially useful links for pages waiting on Google discovery.
     RELATED_GUIDES={
@@ -354,7 +354,7 @@ def generate(dest,items,now,active):
         intro=hero(title,desc)
         intro+=''.join(section(heading,description) for heading,description in DIRECTORY_ADVICE[key])
         intro+='<h2>Explore our '+e(title.lower())+'</h2>'
-        add(key+"/",title,desc,intro+article_grid([a for a in articles if a["section"]==key]))
+        add(key+"/",title,desc,intro+article_grid([a for a in articles if a["section"]==key]),schema={"@context":"https://schema.org","@type":"CollectionPage","name":title,"description":desc,"url":base+"/"+key+"/","inLanguage":"en-US","isPartOf":{"@id":base+"/#website"}})
 
     approved_by_asin={d["asin"]:d for d in approved}
     # Shopping-first landings: keep existing social URLs useful and show real
