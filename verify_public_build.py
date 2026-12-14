@@ -14,6 +14,9 @@ assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
 assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
 assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
+for changed_article in ("blog/how-to-use-amazon-coupons/","comparisons/airpods-pro-3-vs-beats-solo-4/","reviews/owala-freesip-review/"):
+    article=(root/changed_article/"index.html").read_text(encoding="utf-8")
+    assert '"dateModified": "2026-12-14"' in article or '"dateModified":"2026-12-14"' in article, f"Missing updated article date for {changed_article}"
 # The same stable, high-resolution brand icon must be declared on the homepage
 # and on search landing pages (including Beauty and Electronics).
 favicon_tag='<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'
@@ -55,6 +58,10 @@ for loc in urls:
     assert p.canon==[loc.text], f"Incorrect canonical: {loc.text}"
     assert p.titles==1 and p.h1==1, f"Invalid heading or title: {loc.text}"
     assert p.description==1, f"Missing or duplicate description: {loc.text}"
+    if urlsplit(loc.text).path in ("/electronics-deals/","/home-deals/","/deals-under-25/"):
+        commercial_html=page.read_text(encoding="utf-8")
+        assert 'BreadcrumbList' in commercial_html.split("</head>",1)[0], f"Missing SEO breadcrumb schema: {loc.text}"
+        assert 'Helpful buying guides and comparisons' in commercial_html, f"Missing helpful related links: {loc.text}"
     for href in p.links:
         if href.startswith("#/"): continue
         target=urlsplit(urljoin(loc.text,href))
