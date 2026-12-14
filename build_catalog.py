@@ -286,6 +286,12 @@ def main():
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
     for name in ('index.html','coupons.js','coupons.css','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
         shutil.copyfile(ROOT/name,dest/name)
+    # IndexNow verification requires a public key file at the site root.
+    # Publish only filenames whose entire contents match the key, never .env/credentials.
+    for key_file in ROOT.glob("*.txt"):
+        if re.fullmatch(r"[0-9a-f]{32}\.txt",key_file.name) and key_file.read_text(encoding="utf-8").strip()==key_file.stem:
+            shutil.copyfile(key_file,dest/key_file.name)
+
     # Keep the public favicon URL stable, but publish a 96px version of the
     # existing 32px RGBA brand icon using only the Python standard library.
     import struct, zlib
@@ -385,7 +391,7 @@ def main():
     public_html=public_html.replace('<a class="hero-primary" href="#/all">Browse all products</a>','<a class="hero-primary" href="#/?sort=off">Shop top discounts</a> <a href="#/all">All products</a>',1)
     public_html=public_html.replace('Featured deals','Featured deals').replace('Check offer on Amazon','Check on Amazon')
     # Shareable editorial destinations use stable URLs and do not advertise expired discounts.
-    public_html=public_html.replace('</footer>','<p><a href="/blog/practical-kitchen-gifts/">Kitchen gift ideas</a> · <a href="/blog/headphone-gift-buying-guide/">Headphone gift guide</a> · <a href="/blog/vegetable-chopper-vs-knife/">Meal prep guide</a></p><p><strong>Practical buying guides:</strong> <a href="/blog/usb-c-charger-watts-cable-guide/">USB-C chargers</a> · <a href="/blog/cordless-drill-12v-vs-18v-buying-guide/">Cordless drills</a> · <a href="/blog/air-fryer-size-capacity-buying-guide/">Air fryer sizes</a> · <a href="/blog/electric-toothbrush-head-compatibility-guide/">Toothbrush refills</a></p></footer>',1)
+    public_html=public_html.replace('</footer>','<p><a href="/blog/practical-kitchen-gifts/">Kitchen gift ideas</a> · <a href="/blog/headphone-gift-buying-guide/">Headphone gift guide</a> · <a href="/blog/vegetable-chopper-vs-knife/">Meal prep guide</a></p><p><strong>Practical buying guides:</strong> <a href="/blog/usb-c-charger-watts-cable-guide/">USB-C chargers</a> · <a href="/blog/cordless-drill-12v-vs-18v-buying-guide/">Cordless drills</a> · <a href="/blog/air-fryer-size-capacity-buying-guide/">Air fryer sizes</a> · <a href="/blog/electric-toothbrush-head-compatibility-guide/">Toothbrush refills</a> · <a href="/amazon-deal-calculator/">Free deal calculator</a></p></footer>',1)
     from build_seo import TRACK
     public_html=public_html.replace('</body>',TRACK+'</body>')
     public_html=public_html.replace('</footer>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></footer>',1)

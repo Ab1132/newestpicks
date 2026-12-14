@@ -39,7 +39,7 @@ CSS += "body{background:#fafaf8;color:#222923}a{color:#245449}nav[aria-label=\"M
 CSS += """
 .coupon-list{display:grid;gap:12px;margin:16px 0 28px}.coupon-card{display:grid;grid-template-columns:132px minmax(0,1fr) 180px;gap:18px;align-items:center;background:#fff;border:1px solid #e3e5df;border-radius:8px;padding:13px}.coupon-photo{display:block;aspect-ratio:1/1;border:1px solid #edf0eb;border-radius:6px;overflow:hidden;background:#fff}.coupon-photo img{width:100%;height:100%;object-fit:contain;padding:8px}.coupon-kind{display:inline-block;background:#e8efe9;color:#245449;border-radius:4px;padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.6px}.coupon-discount{font-size:25px;font-weight:900;color:#a52d35;line-height:1.15;margin:7px 0}.coupon-card h3{font-size:16px;margin:0 0 7px}.coupon-card h3 a{text-decoration:none;color:#222923}.coupon-card h3 a:hover{text-decoration:underline}.coupon-price{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:7px 0}.coupon-price strong{font-size:20px;color:#245449}.coupon-price s,.coupon-price small,.coupon-meta,.coupon-terms,.coupon-source{font-size:11px;color:#626a63}.coupon-price small{font-weight:700;color:#245449}.coupon-meta,.coupon-terms{margin:5px 0;line-height:1.4}.coupon-actions{display:flex;flex-direction:column;gap:9px}.coupon-reveal{min-height:42px;background:#e8f4eb;color:#245449;border:1px dashed #7da48b;border-radius:5px;padding:9px;font-weight:800}.coupon-actions .button{display:grid;place-items:center;text-align:center;min-height:42px}.coupon-expired{display:block;background:#eff1ee;color:#626a63;padding:12px;text-align:center;border-radius:5px;font-weight:800}.coupon-code{display:block;padding:8px;border:1px dashed #dce7e1;background:#f7faf8;border-radius:5px;text-align:center;font-weight:800;letter-spacing:1px}.coupon-note{font-size:12px;color:#626a63;background:#f6f3eb;border-left:3px solid #b6a570;padding:10px 12px}.coupon-empty{padding:16px;border:1px dashed #dce7e1;border-radius:7px;color:#626a63;background:#fff}@media(max-width:680px){.coupon-card{grid-template-columns:96px minmax(0,1fr);gap:11px;padding:10px}.coupon-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.coupon-actions .button,.coupon-actions .coupon-reveal{min-height:44px}.coupon-card h3{font-size:14px}.coupon-discount{font-size:21px}}@media(max-width:420px){.coupon-card{grid-template-columns:82px minmax(0,1fr);gap:8px}.coupon-photo img{padding:4px}.coupon-actions{grid-template-columns:1fr}.coupon-card h3{font-size:13px}}
 """
-SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy Policy","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How to Use Amazon Coupon Codes","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala FreeSip 24 oz vs HydroJug Traveler 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip 24 oz: Research & Buying Guide","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","more-picks/":"Amazon Product Picks"}
+SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy Policy","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How to Use Amazon Coupon Codes","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala FreeSip 24 oz vs HydroJug Traveler 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip 24 oz: Research & Buying Guide","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","amazon-deal-calculator/":"Amazon Discount & Unit Price Calculator","more-picks/":"Amazon Product Picks"}
 def seo_title(path,title):
     # Keep descriptive search titles short without changing visible headings or URLs.
     label=SEO_TITLES.get(path,' '.join(str(title).split()))
@@ -51,11 +51,13 @@ def seo_title(path,title):
     return label+suffix
 def document(base,path,title,desc,body,index=True,schema=None):
     nav=''.join(f'<a href="{e(base)}/{key}/">{e(v[0])}</a>' for key,v in SECTIONS.items())
-    nav+='<a href="/amazon-deals/">Deals</a><a href="/amazon-coupons/">Coupons</a>'
+    nav+='<a href="/amazon-deals/">Deals</a><a href="/amazon-coupons/">Coupons</a><a href="/amazon-deal-calculator/">Price calculator</a>'
     canonical=base+"/"+path
     editorial=bool(schema and schema.get('@type')=='Article')
     illustrated=editorial or path in ('blog/','reviews/','comparisons/','deals/')
     layout_css='<link rel="stylesheet" href="/editorial-media/layout.css">' if illustrated else ''
+    if path=="amazon-deal-calculator/":
+        layout_css+='<link rel="stylesheet" href="/seo-tools/calculator.css"><script src="/seo-tools/calculator.js" defer></script>'
     layout_class='wrap editorial-layout' if illustrated else 'wrap'
     cover=(base+'/editorial-media/'+ed.theme(path)+'.svg') if editorial else ''
     cover_meta=f'<meta property="og:image" content="{e(cover)}">' if cover else ''
@@ -83,6 +85,10 @@ def generate(dest,items,now,active):
     global CSS
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
+    import seo_calculator as calc
+    calc_assets=dest/"seo-tools";calc_assets.mkdir(parents=True,exist_ok=True)
+    (calc_assets/"calculator.css").write_text(calc.STYLE,encoding="utf-8")
+    (calc_assets/"calculator.js").write_text(calc.SCRIPT,encoding="utf-8")
     ed.write_assets(dest)
     paths=['']
     def add(path,title,desc,body,index=True,schema=None):
@@ -92,6 +98,10 @@ def generate(dest,items,now,active):
     def tile(a):return ed.tile(base,a)
     def article_grid(a):return '<div class="ed-tile-grid">'+''.join(tile(x) for x in a)+'</div>'
     section_tiles=grid(''.join(link(base,k+"/",v[0],v[1]) for k,v in SECTIONS.items()))
+    add("amazon-deal-calculator/","Amazon Discount & Unit Price Calculator",
+        "Free Amazon deal calculator: estimate a coupon-adjusted final price and compare pack prices per item, ounce or gram. No live-price claims or account required.",
+        calc.BODY,
+        schema={"@context":"https://schema.org","@type":"WebPage","name":"Amazon Discount & Unit Price Calculator","description":"Calculate estimated savings and unit prices without sending prices to a server.","url":base+"/amazon-deal-calculator/","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}})
     approved=[d for d in items if d.get("enabled") is True and d.get("imageAuthorized") is True and re.fullmatch("[A-Z0-9]{10}",str(d.get("asin",""))) and d.get("t") and d.get("img")]
     approved.sort(key=lambda d:(active(d,now),str(d.get("observedAt") or d.get("observedOn") or "")),reverse=True)
     # Research entries are not indexed until they have appropriate rights and substantial unique content.
@@ -100,7 +110,7 @@ def generate(dest,items,now,active):
         return str(d["promo"]["percent"])+"% reported savings; verify at checkout."
     picks=grid(''.join(link(base,"product/"+d["asin"].lower()+"/",d["t"],offer(d)) for d in approved[:24]))
     add("deals/","Amazon deals, coupon codes & shopping guides","Explore Amazon US shopping guides, product comparisons, research-based reviews and reported promotions.",hero("Amazon deals, coupon codes & shopping guides","Shop smarter with original buying advice and clearly labeled research.")+section_tiles+grid(''.join(link(base,p,cfg[0],cfg[1]) for p,cfg in SHOP_PAGES.items()))+"<h2>Latest editorial articles</h2>"+article_grid(articles)+"<h2>Recently collected product research</h2>"+picks+f'<p><a href="{e(base)}/">Open the complete research catalog</a></p>',schema={"@context":"https://schema.org","@type":"WebSite","name":"NewestPicks","url":base+"/deals/","inLanguage":"en-US"})
-    shop_links=grid(''.join(link(base,path,cfg[0],cfg[1]) for path,cfg in SHOP_PAGES.items()))
+    shop_links=grid(''.join(link(base,path,cfg[0],cfg[1]) for path,cfg in SHOP_PAGES.items()))+grid(link(base,"amazon-deal-calculator/","Free discount & unit-price calculator","Check a claimed discount and compare the true price per item or ounce."))
     # Contextual, editorially useful links for pages waiting on Google discovery.
     RELATED_GUIDES={
        "electronics-deals/":[("Electronics buying checklist","blog/electronics-deals-buying-guide/","Compare ports, charging standards, accessories and exact model numbers."),
@@ -253,6 +263,8 @@ def generate(dest,items,now,active):
             body+='<p class="note">Shopping in Brazil? <a href="/br/cupons/" lang="pt-BR">Veja os cupons informados da Amazon Brasil</a>. US and Brazilian promo codes have separate eligibility rules.</p>'
 
         body+=section("Price and promotion accuracy","We show a current price only when a recent Amazon Creators API check is available. Otherwise, any dated price is labelled as a past report, not a live price. Third-party discount reports are not Amazon-confirmed. Always verify the exact variant and final checkout total.")
+        if path in ("amazon-deals/","amazon-coupons/","deals-under-25/","deals-under-50/","kitchen-deals/"):
+            body+='<p>Need to check an advertised saving or compare package sizes? <a href="/amazon-deal-calculator/">Try the free discount and unit-price calculator</a>. Values must be entered from the retailer and are not verified by NewestPicks.</p>'
         if kind=="coupon":
             active_cards=''.join(coupon_card(d,False) for d in selected)
             
@@ -334,6 +346,8 @@ def generate(dest,items,now,active):
         if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
         if a["slug"]=="airpods-pro-3-vs-beats-solo-4":body+='<p class="note">Compare other audio options in our <a href="/electronics-deals/">electronics buying picks</a> and <a href="/blog/headphones-for-commuting-and-travel/">commuting headphones guide</a>.</p>'
         if a["slug"]=="owala-freesip-review":body+='<p class="note">Need more capacity? <a href="/comparisons/owala-freesip-vs-hydrojug-traveler/">Compare the 24 oz FreeSip against the 40 oz HydroJug Traveler</a>.</p>'
+        if a["slug"] in ("how-to-compare-amazon-deals","how-to-use-amazon-coupons","single-serve-coffee-maker-cost-guide"):
+            body+='<p class="note">To compare two reported prices or pack sizes, use the <a href="/amazon-deal-calculator/">free Amazon discount and unit-price calculator</a>. This calculator cannot verify live prices.</p>'
         if a.get("rows"):
             columns=[p[0] for p in a["products"]]
             body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
