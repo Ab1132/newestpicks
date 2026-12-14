@@ -165,6 +165,56 @@ for d in snapshot["items"]:
         assert type(p["referenceCents"]) is int and p["referenceCents"]>p["amountCents"]
 node=shutil.which("node")
 assert node, "Node.js required for the storefront syntax check"
+
+# GA4 measurement bridge covers storefront, indexed SEO and Brazilian coupons.
+bridge=root/"affiliate-analytics.js"
+assert bridge.is_file(), "Missing GA4 affiliate click measurement script"
+bridge_code=bridge.read_text(encoding="utf-8")
+assert "G-T8EWC5BSV9" in bridge_code and "send_page_view:false" in bridge_code, "GA4 stream missing or duplicating page views"
+for path in ("index.html","amazon-deals/index.html","blog/usb-c-charger-watts-cable-guide/index.html","br/index.html","br/cupons/index.html"):
+    raw=(root/path).read_text(encoding="utf-8")
+    assert '<script src="/affiliate-analytics.js" defer></script>' in raw.split("</head>",1)[0], f"Affiliate measurement missing: {path}"
+subprocess.run([node,"--check",str(bridge)],check=True)
+bridge_fixture=r"""
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const handlers={},scripts=[],window={dataLayer:[]};
+const document={
+  head:{appendChild:script=>scripts.push(script.src)},
+  createElement:()=>({}),
+  addEventListener:(type,fn)=>{handlers[type]=fn;}
+};
+const location={href:'https://www.newestpicks.com/',pathname:'/'};
+vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),
+  {window,document,location,URL,Date,encodeURIComponent});
+assert.equal(scripts.length,1);
+assert.match(scripts[0],/gtag\/js\?id=G-T8EWC5BSV9/);
+const cfg=window.dataLayer.find(x=>x[0]==='config');
+assert.equal(cfg[1],'G-T8EWC5BSV9');
+assert.equal(cfg[2].send_page_view,false);
+function click(href,dataset={}){
+  handlers.click({target:{closest:()=>({href,dataset})}});
+}
+click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20');
+click('https://www.amazon.com/dp/B0FQFB8FMG?tag=someoneelse-20');
+click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20');
+click('https://produto.mercadolivre.com.br/MLB-1',{affiliate:'true',store:'ml'});
+click('https://www.newestpicks.com/amazon-deals/');
+const hits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click');
+assert.equal(hits.length,3,'Must record only valid affiliate departures');
+assert.deepEqual(Array.from(hits.map(x=>x[2].market)),['US','BR','BR']);
+assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
+assert.equal(hits[2][2].affiliate_network,'mercadolivre');
+assert.equal(hits[0][2].send_to,'G-T8EWC5BSV9');
+assert.ok(!JSON.stringify(hits).includes('coupon_code'));
+console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    fixture=Path(tmp)/"affiliate-bridge-test.js"
+    fixture.write_text(bridge_fixture,encoding="utf-8")
+    subprocess.run([node,str(fixture),str(bridge)],check=True)
+
 subprocess.run([node,"--check",str(root/"coupons.js")],check=True)
 coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
 for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
