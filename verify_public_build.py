@@ -142,7 +142,7 @@ from build_seo import SHOP_PAGES
 # SEO hub pages describe their actual URL, never impersonate the root WebSite.
 for directory in ("deals/", "blog/", "comparisons/", "reviews/"):
     raw=(root/directory/"index.html").read_text(encoding="utf-8")
-    fragments=re.findall(r'<script type="application/ld\\+json">(.*?)</script>', raw.split("</head>",1)[0],flags=re.S)
+    fragments=re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw.split("</head>",1)[0],flags=re.S)
     schemas=[json.loads(fragment) for fragment in fragments]
     matches=[schema for schema in schemas if schema.get("@type")=="CollectionPage"]
     assert len(matches)==1, f"Missing or ambiguous CollectionPage schema: {directory}"
