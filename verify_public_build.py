@@ -14,6 +14,14 @@ assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
 assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
 assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
+# The same stable, high-resolution brand icon must be declared on the homepage
+# and on search landing pages (including Beauty and Electronics).
+favicon_tag='<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'
+assert favicon_tag in home, "Missing standard homepage favicon"
+for target in ("beauty-deals/","blog/electronics-deals-buying-guide/"):
+    page=(root/target/"index.html").read_text(encoding="utf-8")
+    assert favicon_tag in page.split("</head>",1)[0], f"Inconsistent Google favicon on {target}"
+
 urls = ET.parse(root / "sitemap.xml").findall("{*}url/{*}loc")
 assert urls, "Empty sitemap"
 for loc in urls:
