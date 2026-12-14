@@ -29,6 +29,20 @@
       return {market:'BR',network:'mercadolivre',asin:''};
     return null;
   }
+  // GA4 recommended event for an actual view of one of the curated product
+  // details. No price, order, purchase or customer data is fabricated.
+  const detail=document.querySelector&&document.querySelector('[data-featured-asin]');
+  if(detail&&detail.dataset&&/^[A-Z0-9]{10}$/.test(detail.dataset.featuredAsin||'')){
+    window.gtag('event','view_item',{
+      send_to:measurementId,
+      items:[{
+        item_id:detail.dataset.featuredAsin,
+        item_name:detail.dataset.featuredTitle||detail.dataset.featuredAsin,
+        item_category:detail.dataset.featuredCategory||'other'
+      }],
+      page_path:location.pathname
+    });
+  }
   document.addEventListener('click',function(event){
     const a=event.target&&event.target.closest&&event.target.closest('a[href]');
     if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
@@ -38,6 +52,15 @@
         product_asin:a.dataset.curatedAsin,
         click_target:a.dataset.curatedAction,
         market:'US',
+        page_path:location.pathname,
+        transport_type:'beacon'
+      });
+      // A selection from the curated product list is a shopping-funnel step,
+      // not a purchase or a paid order.
+      window.gtag('event','select_item',{
+        send_to:measurementId,
+        item_list_name:'NewestPicks comparison picks',
+        items:[{item_id:a.dataset.curatedAsin}],
         page_path:location.pathname,
         transport_type:'beacon'
       });
