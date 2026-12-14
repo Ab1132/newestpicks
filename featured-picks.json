@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "selectionBasis": "Editorial shortlist based on existing product research and related onsite guide interest; not a sales ranking or verified live deals.",
+  "market": "US",
+  "items": [
+    {
+      "asin": "B0FQFB8FMG",
+      "heading": "In-ear audio for everyday travel",
+      "reason": "A practical starting point for shoppers comparing pocket-sized earbuds with full-size headphones.",
+      "check": "Confirm the exact generation, fit, compatible device and return conditions.",
+      "guide": "comparisons/airpods-pro-3-vs-beats-solo-4/"
+    },
+    {
+      "asin": "B09715G57M",
+      "heading": "Single-serve coffee at home",
+      "reason": "Useful for people choosing a compact daily brewing setup rather than a larger coffee machine.",
+      "check": "Compare brewer dimensions, pod costs, included accessories and cup clearance.",
+      "guide": "reviews/keurig-k-express-review/"
+    },
+    {
+      "asin": "B085DTZQNZ",
+      "heading": "A carry-friendly water bottle",
+      "reason": "A 24 oz option worth comparing if portability and regular refills matter more than maximum volume.",
+      "check": "Check lid cleaning, bottle dimensions, available replacement parts and the exact color.",
+      "guide": "comparisons/owala-freesip-vs-hydrojug-traveler/"
+    },
+    {
+      "asin": "B0CZPLV566",
+      "heading": "An on-ear listening alternative",
+      "reason": "Relevant for buyers who want to compare a headband design with in-ear earbuds.",
+      "check": "Look at pressure and comfort preferences, connection options and warranty terms.",
+      "guide": "comparisons/airpods-pro-3-vs-beats-solo-4/"
+    },
+    {
+      "asin": "B0764HS4SL",
+      "heading": "Everyday meal-prep accessory",
+      "reason": "A food-prep tool to compare with a knife, especially for shoppers who regularly cut similar vegetables.",
+      "check": "Review blade safety, included attachments and how many parts require washing.",
+      "guide": "blog/vegetable-chopper-vs-knife/"
+    },
+    {
+      "asin": "B0DJMP6T3N",
+      "heading": "Portable upholstery and spot cleaning",
+      "reason": "A compact cleaning-machine category for shoppers dealing with occasional targeted spills.",
+      "check": "Verify exact model 4075, included tools, maintenance needs and cleaning solution requirements.",
+      "guide": "blog/home-deals-buying-guide/"
+    },
+    {
+      "asin": "B0CQVWW5QK",
+      "heading": "Higher-capacity drinkware",
+      "reason": "A 40 oz option for those comparing longer refill intervals against added carrying weight.",
+      "check": "Check fit in your routine, cleaning, handle clearance and bottle dimensions.",
+      "guide": "comparisons/owala-freesip-vs-hydrojug-traveler/"
+    },
+    {
+      "asin": "B089F7N4XF",
+      "heading": "Replacement parts that must fit",
+      "reason": "An example of why toothbrush refill compatibility and price per head matter more than a large discount badge.",
+      "check": "Make sure your handle uses Oral-B iO heads and confirm the quantity and genuine model.",
+      "guide": "blog/electric-toothbrush-head-compatibility-guide/"
+    },
+    {
+      "asin": "B0CTNWBT1Z",
+      "heading": "Compact portable sound",
+      "reason": "A small speaker category for shoppers deciding between personal and shared listening.",
+      "check": "Compare Bluetooth support, battery expectations, charging accessories and return policy.",
+      "guide": "blog/electronics-deals-buying-guide/"
+    },
+    {
+      "asin": "B0GZ8KTZX7",
+      "heading": "Cordless drill and driver projects",
+      "reason": "A tool combination worth researching when a battery system and kit contents will determine long-term value.",
+      "check": "Confirm exactly which batteries, charger, tools and accessories the selected listing includes.",
+      "guide": "blog/cordless-drill-12v-vs-18v-buying-guide/"
+    }
+  ]
+}
