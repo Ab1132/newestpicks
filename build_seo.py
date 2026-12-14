@@ -205,7 +205,7 @@ def generate(dest,items,now,active):
         else:
             selected=[d for d in approved if active(d,now)]
             catalog="/#/all?offer=deals"
-        selected=selected[:12]
+        selected=selected[:48 if kind=="coupon" else 12]
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
         body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
