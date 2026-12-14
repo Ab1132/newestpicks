@@ -1,11 +1,13 @@
 {
   "version": 1,
   "marketplace": "www.amazon.com.br",
-  "lastChecked": "2026-12-13",
+  "lastChecked": "2026-12-14",
   "sourceUrls": [
     "https://www.pelando.com.br/cupons-de-descontos/amazon",
     "https://garimodeals.com/cupons/amazon/",
-    "https://ninjadasofertas.com/loja/amazon"
+    "https://ninjadasofertas.com/loja/amazon",
+    "https://promoos.com.br/lojas/amazon/",
+    "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON"
   ],
   "coupons": [
     {
@@ -47,6 +49,942 @@
       "landingUrl": "https://www.amazon.com.br/coupons",
       "expiresAt": "2026-12-14T03:00:00Z",
       "status": "reported"
+    },
+    {
+      "code": "BEBIDAS15",
+      "discountLabel": "15% OFF",
+      "terms": "Bebidas selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ATIVAR15",
+      "discountLabel": "15% OFF",
+      "terms": "Seleção de Natal",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "LIBERAR15",
+      "discountLabel": "15% OFF",
+      "terms": "Alimentos e snacks selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "PETS10",
+      "discountLabel": "10% OFF",
+      "terms": "Produtos para animais de estimação",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CASA15",
+      "discountLabel": "15% OFF",
+      "terms": "Cuidados pessoais e artigos para casa",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "GAMEAWARDS20",
+      "discountLabel": "20% OFF",
+      "terms": "Jogos e itens participantes",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "AUTO20BF",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos automotivos participantes",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ESPORTE30",
+      "discountLabel": "30% OFF",
+      "terms": "Produtos esportivos selecionados; exclusivo Prime",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "COLECIONAR20",
+      "discountLabel": "20% OFF",
+      "terms": "Colecionáveis selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ACELERA45",
+      "discountLabel": "45% OFF",
+      "terms": "Itens de campanha selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "15MARVEL",
+      "discountLabel": "15% OFF",
+      "terms": "Produtos Marvel e cultura geek selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ESPECIALAPP",
+      "discountLabel": "60% OFF",
+      "terms": "Produtos selecionados no aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "XETPROMO20",
+      "discountLabel": "20% OFF",
+      "terms": "Itens de higiene selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CASANATAL40",
+      "discountLabel": "40% OFF",
+      "terms": "Artigos de casa e entretenimento selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "BELEZA10",
+      "discountLabel": "10% OFF",
+      "terms": "Produtos de beleza asiática",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "BABY10",
+      "discountLabel": "10% OFF",
+      "terms": "Produtos para bebês selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "SNACKS15",
+      "discountLabel": "15% OFF",
+      "terms": "Snacks e produtos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "10OFFAMAZON",
+      "discountLabel": "R$ 10 OFF",
+      "terms": "Primeira compra elegível",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "PRIMEGAME5",
+      "discountLabel": "5% OFF",
+      "terms": "Jogos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "MALAPRIME",
+      "discountLabel": "30% OFF",
+      "terms": "Malas selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "15OFFELETRO",
+      "discountLabel": "15% OFF",
+      "terms": "Eletrodomésticos participantes; exclusivo Prime",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "20OFFAPP",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Primeira compra elegível no aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "MONDELEZ",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos Mondelez selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "NIVEA20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos Nivea selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "PRIMEIRA20BF",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Primeira compra elegível",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CUPOM1212",
+      "discountLabel": "60% OFF",
+      "terms": "Produtos selecionados da campanha 12.12",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "PRO200FF",
+      "discountLabel": "25% OFF",
+      "terms": "Produtos Kérastase e L'Oréal selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "SAMSUNG250",
+      "discountLabel": "R$ 250 OFF",
+      "terms": "Produtos Samsung selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "MODAPRIMEFEM",
+      "discountLabel": "20% OFF",
+      "terms": "Moda feminina selecionada",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "NOVODOT",
+      "discountLabel": "20% OFF",
+      "terms": "Dispositivo Echo Dot selecionado",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ELETRONATAL",
+      "discountLabel": "20% OFF",
+      "terms": "Eletrônicos e eletrodomésticos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "INSTRUMENTOS",
+      "discountLabel": "20% OFF",
+      "terms": "Instrumentos e acessórios musicais selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "COMBO15",
+      "discountLabel": "15% OFF",
+      "terms": "A partir de R$ 10 e três produtos participantes; exclusivo Prime",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "BOLSAS",
+      "discountLabel": "25% OFF",
+      "terms": "Carteiras e bolsas selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "BRINQUEDOS",
+      "discountLabel": "30% OFF",
+      "terms": "Jogos e brinquedos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CONSTRUAAPP",
+      "discountLabel": "60% OFF",
+      "terms": "Itens de construção participantes no aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ESPORTES",
+      "discountLabel": "25% OFF",
+      "terms": "Artigos esportivos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "RELOGIOS",
+      "discountLabel": "30% OFF",
+      "terms": "Relógios selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "NADAR20",
+      "discountLabel": "20% OFF",
+      "terms": "Artigos de natação selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "MODAPRIME20",
+      "discountLabel": "20% OFF",
+      "terms": "Moda masculina selecionada",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "DISCOSVINIL",
+      "discountLabel": "15% OFF",
+      "terms": "Discos de vinil selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "PAPELARIAAPP",
+      "discountLabel": "30% OFF",
+      "terms": "Papelaria no aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CHEGUEI20",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Primeira compra elegível",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "AUTOMOTIVOS",
+      "discountLabel": "60% OFF",
+      "terms": "Peças automotivas participantes",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CAMERAS",
+      "discountLabel": "25% OFF",
+      "terms": "Câmeras e equipamentos de fotografia selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "TECH",
+      "discountLabel": "10% OFF",
+      "terms": "Acessórios de tecnologia participantes",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "COMBO30",
+      "discountLabel": "30% OFF",
+      "terms": "A partir de R$ 10 e seis produtos participantes; exclusivo Prime",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "REFORMA020",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de reforma selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "J4RDIM15",
+      "discountLabel": "15% OFF",
+      "terms": "Jardim e área externa selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "BICI15",
+      "discountLabel": "15% OFF",
+      "terms": "Bicicletas selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "DEVOLTA1000",
+      "discountLabel": "R$ 1.000 OFF",
+      "terms": "Produtos elegíveis de campanha com desconto elevado",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CAMAEBANHO20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de cama e banho selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "CASADECOR",
+      "discountLabel": "40% OFF",
+      "terms": "Produtos de casa e decoração selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "MESAPOSTA10",
+      "discountLabel": "10% OFF",
+      "terms": "Artigos de mesa posta selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "P4NELAS10",
+      "discountLabel": "10% OFF",
+      "terms": "Panelas selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "DESCONTO40",
+      "discountLabel": "40% OFF",
+      "terms": "Itens de reforma e cozinha selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ITENSVERAO20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de verão selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "TERMICOS15",
+      "discountLabel": "15% OFF",
+      "terms": "Garrafas e copos térmicos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "25MODAPRIME",
+      "discountLabel": "25% OFF",
+      "terms": "Moda esportiva selecionada",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "TAVALENDO20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos próximos do vencimento selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "LIMPEZA20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de limpeza e organização selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "ELO20PRIME",
+      "discountLabel": "20% OFF",
+      "terms": "Compras elegíveis acima de R$ 120; desconto máximo R$ 30",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "COZINHA",
+      "discountLabel": "30% OFF",
+      "terms": "Utensílios e produtos de cozinha selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "FERR4MENTA10",
+      "discountLabel": "10% OFF",
+      "terms": "Ferramentas selecionadas no aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "DEVOLTA500",
+      "discountLabel": "R$ 500 OFF",
+      "terms": "Produtos selecionados de campanha",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "FUTEBOL20",
+      "discountLabel": "20% OFF",
+      "terms": "Artigos de futebol selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon",
+      "sourceCheckedAt": "2026-12-14"
+    },
+    {
+      "code": "VIVANATAL",
+      "discountLabel": "R$ 400 OFF",
+      "terms": "Notebooks selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "COZINHANATAL",
+      "discountLabel": "10% OFF",
+      "terms": "Presentes e itens de cozinha selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "CARTAOAMZ15",
+      "discountLabel": "15% OFF",
+      "terms": "Compras elegíveis conforme regras do cartão Amazon",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "CLIQUEEGANHE",
+      "discountLabel": "15% OFF",
+      "terms": "Produtos participantes de campanha",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "SMICE20OFF",
+      "discountLabel": "20% OFF",
+      "terms": "Bebida Smirnoff Ice selecionada",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "TENIS20",
+      "discountLabel": "20% OFF",
+      "terms": "Artigos para tênis selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://promoos.com.br/lojas/amazon/",
+      "sourceCheckedAt": "2026-12-13"
+    },
+    {
+      "code": "15OFF12DO12",
+      "discountLabel": "15% OFF",
+      "terms": "Itens selecionados da campanha 12.12",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "CURTENATAL",
+      "discountLabel": "40% OFF",
+      "terms": "Beleza e itens de mercado selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BLACK120",
+      "discountLabel": "R$ 120 OFF",
+      "terms": "Pedido mínimo de R$ 799 em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "RELOGIOS20",
+      "discountLabel": "20% OFF",
+      "terms": "Relógios selecionados em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BF15PETS",
+      "discountLabel": "15% OFF",
+      "terms": "Produtos de pet selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "ESPORTEPRIME",
+      "discountLabel": "20% OFF",
+      "terms": "Itens esportivos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "ELETROBLACK",
+      "discountLabel": "12% OFF",
+      "terms": "Eletrônicos selecionados; teto informado R$ 300",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BF26OFF10",
+      "discountLabel": "10% OFF",
+      "terms": "Itens para cuidados de salão",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BLACK150",
+      "discountLabel": "R$ 150 OFF",
+      "terms": "Pedido mínimo de R$ 1.499 em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "CASA20BLACK",
+      "discountLabel": "20% OFF",
+      "terms": "Itens para casa na campanha Black Friday",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BLACKSABADO",
+      "discountLabel": "R$ 230 OFF",
+      "terms": "Pedido mínimo de R$ 1.499 em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BLACK75OFF",
+      "discountLabel": "R$ 75 OFF",
+      "terms": "Pedido mínimo de R$ 499 em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "SONHOBLACK15",
+      "discountLabel": "R$ 15 OFF",
+      "terms": "Produtos selecionados em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "INFLUPRIME",
+      "discountLabel": "R$ 150 OFF",
+      "terms": "Pedido mínimo de R$ 500 em campanha anterior",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "MUSICAL20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos musicais participantes",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "FIRE4KBF",
+      "discountLabel": "R$ 240 OFF",
+      "terms": "Dispositivo Fire TV 4K selecionado",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BLACKNUPAY20",
+      "discountLabel": "20% OFF",
+      "terms": "Pagamento NuPay e pedido mínimo R$ 50; teto informado R$ 30",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "PAPELARIA20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de papelaria selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "REFORMA50",
+      "discountLabel": "50% OFF",
+      "terms": "Produtos selecionados para reforma",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "MUSIC20",
+      "discountLabel": "20% OFF",
+      "terms": "Artigos e acessórios musicais",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "AUTOMOTIVO50",
+      "discountLabel": "50% OFF",
+      "terms": "Itens automotivos selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "PESCA20",
+      "discountLabel": "20% OFF",
+      "terms": "Itens de pesca selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BF40",
+      "discountLabel": "40% OFF",
+      "terms": "Itens selecionados na Black Friday",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "CARTEIRA20",
+      "discountLabel": "20% OFF",
+      "terms": "Carteiras selecionadas",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "APPCOMPRA",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Primeira compra elegível pelo aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BUDDEMEYER20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos Buddemeyer selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BF15OFF",
+      "discountLabel": "15% OFF",
+      "terms": "Produtos selecionados da campanha Black Friday",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "COZINHA20",
+      "discountLabel": "20% OFF",
+      "terms": "Produtos de cozinha selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "RECORD10OFF",
+      "discountLabel": "10% OFF",
+      "terms": "Livros da Editora Record selecionados",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "COMPRANOAPP",
+      "discountLabel": "R$ 20 OFF",
+      "terms": "Compras elegíveis feitas pelo aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "CUPOMNOAPP",
+      "discountLabel": "R$ 10 OFF",
+      "terms": "Campanha de compras pelo aplicativo",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
+    },
+    {
+      "code": "BF30",
+      "discountLabel": "30% OFF",
+      "terms": "Produtos selecionados da Black Friday",
+      "landingUrl": "https://www.amazon.com.br/coupons",
+      "status": "reported",
+      "sourceUrl": "https://ninjadasofertas.com/loja/amazon?cupom=CUPOMAMAZON",
+      "sourceCheckedAt": "2026-12-07"
     }
   ]
 }
