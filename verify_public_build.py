@@ -285,7 +285,7 @@ with tempfile.TemporaryDirectory() as tmp:
     fixture.write_text(calc_fixture,encoding="utf-8")
     subprocess.run([node,str(fixture),str(calc_script)],check=True)
 public_keys=[p for p in root.glob("*.txt") if re.fullmatch(r"[A-Za-z0-9-]{8,128}\.txt",p.name) and p.read_text(encoding="utf-8").strip()==p.stem]
-assert len(public_keys)==1, "IndexNow verification key file not published correctly"
+assert len(public_keys)==1, f"IndexNow file mismatch: source_txt={len(list(Path(__file__).resolve().parent.glob('*.txt')))}, output_txt={len(list(root.glob('*.txt')))}, valid={len(public_keys)}"
 print("SEO shopping calculator and IndexNow public key validated")
 
 
