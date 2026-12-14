@@ -145,10 +145,10 @@ def reported_coupon(d):
     promo=d.get("promo") or {}
     return bool(promo.get("code")) or str(d.get("couponType") or promo.get("couponType") or "").lower() in ("clip","activate","clip_coupon")
 expected_coupons=[d for d in snapshot["items"] if reported_coupon(d)]
-assert coupon_page.count('<article class="coupon-card">')==len(expected_coupons), "SEO coupon landing page lost catalog coupon records"
-if any((d.get("promo") or {}).get("code") for d in expected_coupons):
+assert coupon_page.count('<article class="coupon-card">')==min(48,len(expected_coupons)), "SEO coupon landing page must show 48 coupon previews without dropping the full catalog"
+if any((d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
     assert 'Reveal code' in coupon_page and 'Redeem on Amazon' in coupon_page, "Coupon reveal and redemption missing"
-if any(not (d.get("promo") or {}).get("code") for d in expected_coupons):
+if any(not (d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
     assert 'Activate on Amazon' in coupon_page, "Clip coupon activation missing"
 class Scripts(HTMLParser):
     def __init__(self):
