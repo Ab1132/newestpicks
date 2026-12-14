@@ -31,6 +31,17 @@
   }
   document.addEventListener('click',function(event){
     const a=event.target&&event.target.closest&&event.target.closest('a[href]');
+    if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
+       (a.dataset.curatedAction==='details'||a.dataset.curatedAction==='amazon')){
+      window.gtag('event','curated_product_click',{
+        send_to:measurementId,
+        product_asin:a.dataset.curatedAsin,
+        click_target:a.dataset.curatedAction,
+        market:'US',
+        page_path:location.pathname,
+        transport_type:'beacon'
+      });
+    }
     const info=destination(a);
     if(!info)return;
     // Google Analytics custom event; GTM dataLayer messages remain intact.
