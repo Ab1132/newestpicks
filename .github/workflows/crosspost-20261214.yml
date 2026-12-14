@@ -1,0 +1,62 @@
+name: NewestPicks five-topic cross-platform campaign 2026-12-14
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths:
+      - '.github/workflows/crosspost-20261214.yml'
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-crosspost-20261214
+  cancel-in-progress: false
+jobs:
+  post:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/social-official-apis
+      - name: Check date and history safety
+        run: |
+          test "$(TZ=America/Sao_Paulo date +%F)" = '2026-12-14'
+          test ! -e social/history/2026-12-14.json
+          test -f social/campaigns/2026-12-14-planned.json
+      - name: Generate original campaign visuals
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 -m py_compile social/crosspost_20261214.py
+          python3 social/crosspost_20261214.py art
+          test "$(find social-assets -maxdepth 1 -name '2026-12-14-meta-*.jpg' | wc -l)" -eq 5
+          test "$(find social-assets -maxdepth 1 -name '2026-12-14-pinterest-*.jpg' | wc -l)" -eq 5
+      - name: Host visual media on public immutable GitHub commit
+        id: asset
+        run: |
+          git config user.name 'newestpicks-social-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add social-assets/2026-12-14-*.jpg
+          git diff --cached --quiet && exit 1
+          git commit -m 'Host five original NewestPicks cross-platform visuals'
+          git push origin HEAD:feat/social-official-apis
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish verified Facebook and Threads image posts
+        id: publish
+        continue-on-error: true
+        env:
+          ASSET_SHA: ${{ steps.asset.outputs.sha }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_USER_ID: ${{ vars.THREADS_USER_ID || secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python3 social/crosspost_20261214.py publish
+      - name: Persist provider IDs and readback status
+        if: always() && steps.asset.outcome == 'success'
+        run: |
+          if test -f social/history/2026-12-14.json; then
+            git add social/history/2026-12-14.json
+            git diff --cached --quiet || {
+              git commit -m 'Record verified cross-platform social publishing outcome'
+              git push origin HEAD:feat/social-official-apis
+            }
+          fi
