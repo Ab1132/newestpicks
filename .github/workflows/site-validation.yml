@@ -1,0 +1,41 @@
+name: Validate NewestPicks website
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-build:
+    name: Build and test storefronts
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate complete static build and conversions
+        env:
+          SITE_BASE_URL: https://www.newestpicks.com
+        run: |
+          set -euo pipefail
+          python3 build_catalog.py _site
+          python3 build_markets.py _site
+          python3 build_videos.py _site
+          python3 verify_public_build.py _site
