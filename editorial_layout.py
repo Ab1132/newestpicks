@@ -18,10 +18,10 @@ def theme(slug):
     if any(x in slug for x in ("headphone","airpods","beats")): return "audio"
     if any(x in slug for x in ("bottle","owala","hydrojug")): return "bottle"
     if any(x in slug for x in ("coffee","keurig")): return "coffee"
-    if any(x in slug for x in ("kitchen","chopper","cookware")): return "kitchen"
+    if any(x in slug for x in ("kitchen","chopper","cookware","air-fryer")): return "kitchen"
     if any(x in slug for x in ("home","office","garden")): return "home"
-    if "beauty" in slug: return "beauty"
-    if any(x in slug for x in ("electronics","tools")): return "tech"
+    if any(x in slug for x in ("beauty","toothbrush")): return "beauty"
+    if any(x in slug for x in ("electronics","tools","usb-c","cordless-drill")): return "tech"
     return "shopping"
 
 def art(kind):
