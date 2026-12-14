@@ -1,77 +1,77 @@
 {
   "version": 1,
-  "selectionBasis": "Editorial shortlist based on existing product research and related onsite guide interest; not a sales ranking or verified live deals.",
+  "selectionBasis": "Editorial shortlist of existing approved catalog products matched to onsite guide interest. Not verified bestsellers, current promotions, or actual sales conversion ranking.",
   "market": "US",
   "items": [
     {
-      "asin": "B0FQFB8FMG",
-      "heading": "In-ear audio for everyday travel",
-      "reason": "A practical starting point for shoppers comparing pocket-sized earbuds with full-size headphones.",
-      "check": "Confirm the exact generation, fit, compatible device and return conditions.",
-      "guide": "comparisons/airpods-pro-3-vs-beats-solo-4/"
-    },
-    {
-      "asin": "B09715G57M",
-      "heading": "Single-serve coffee at home",
-      "reason": "Useful for people choosing a compact daily brewing setup rather than a larger coffee machine.",
-      "check": "Compare brewer dimensions, pod costs, included accessories and cup clearance.",
-      "guide": "reviews/keurig-k-express-review/"
-    },
-    {
-      "asin": "B085DTZQNZ",
-      "heading": "A carry-friendly water bottle",
-      "reason": "A 24 oz option worth comparing if portability and regular refills matter more than maximum volume.",
-      "check": "Check lid cleaning, bottle dimensions, available replacement parts and the exact color.",
-      "guide": "comparisons/owala-freesip-vs-hydrojug-traveler/"
-    },
-    {
-      "asin": "B0CZPLV566",
-      "heading": "An on-ear listening alternative",
-      "reason": "Relevant for buyers who want to compare a headband design with in-ear earbuds.",
-      "check": "Look at pressure and comfort preferences, connection options and warranty terms.",
-      "guide": "comparisons/airpods-pro-3-vs-beats-solo-4/"
-    },
-    {
       "asin": "B0764HS4SL",
-      "heading": "Everyday meal-prep accessory",
-      "reason": "A food-prep tool to compare with a knife, especially for shoppers who regularly cut similar vegetables.",
-      "check": "Review blade safety, included attachments and how many parts require washing.",
+      "heading": "A vegetable-prep shortcut to compare",
+      "reason": "Useful for cooks considering whether a chopper could simplify repetitive meal preparation.",
+      "check": "Compare usable cutting size, blade handling, the included attachments and cleaning steps.",
       "guide": "blog/vegetable-chopper-vs-knife/"
     },
     {
-      "asin": "B0DJMP6T3N",
-      "heading": "Portable upholstery and spot cleaning",
-      "reason": "A compact cleaning-machine category for shoppers dealing with occasional targeted spills.",
-      "check": "Verify exact model 4075, included tools, maintenance needs and cleaning solution requirements.",
-      "guide": "blog/home-deals-buying-guide/"
+      "asin": "B0DVD67F76",
+      "heading": "Single-serve coffee equipment",
+      "reason": "A coffee system to compare with other one-cup brewers and the ongoing cost of capsules.",
+      "check": "Confirm compatible capsules, cup clearance, machine footprint and typical cost per cup.",
+      "guide": "blog/single-serve-coffee-maker-cost-guide/"
+    },
+    {
+      "asin": "B085DVNHHK",
+      "heading": "A refillable water bottle for daily carry",
+      "reason": "A 32 oz bottle for people balancing capacity, carry weight and refill frequency.",
+      "check": "Check the exact volume, lid cleaning, diameter and compatibility with your daily routine.",
+      "guide": "blog/water-bottle-size-for-work-and-gym/"
+    },
+    {
+      "asin": "B0D5N9L8XC",
+      "heading": "Wireless earbuds for everyday listening",
+      "reason": "A portable listening option for shoppers comparing earbud comfort and charging convenience.",
+      "check": "Check the precise model, fit, charging accessories, connectivity and warranty terms.",
+      "guide": "blog/headphones-for-commuting-and-travel/"
     },
     {
       "asin": "B0CQVWW5QK",
       "heading": "Higher-capacity drinkware",
-      "reason": "A 40 oz option for those comparing longer refill intervals against added carrying weight.",
-      "check": "Check fit in your routine, cleaning, handle clearance and bottle dimensions.",
+      "reason": "A 40 oz option to compare with smaller bottles when fewer refills matter.",
+      "check": "Consider carrying weight, straw cleaning, handle clearance and actual bottle dimensions.",
       "guide": "comparisons/owala-freesip-vs-hydrojug-traveler/"
     },
     {
       "asin": "B089F7N4XF",
-      "heading": "Replacement parts that must fit",
-      "reason": "An example of why toothbrush refill compatibility and price per head matter more than a large discount badge.",
-      "check": "Make sure your handle uses Oral-B iO heads and confirm the quantity and genuine model.",
+      "heading": "Refills that must fit your toothbrush",
+      "reason": "Brush-head compatibility and price per head can matter more than a dramatic sale badge.",
+      "check": "Confirm that your handle uses Oral-B iO heads and verify the exact pack count.",
       "guide": "blog/electric-toothbrush-head-compatibility-guide/"
     },
     {
-      "asin": "B0CTNWBT1Z",
-      "heading": "Compact portable sound",
-      "reason": "A small speaker category for shoppers deciding between personal and shared listening.",
-      "check": "Compare Bluetooth support, battery expectations, charging accessories and return policy.",
+      "asin": "B0DHLFWBQ1",
+      "heading": "Laptop and desktop storage research",
+      "reason": "An M.2 SSD is worth comparing by physical format, connection standard and capacity.",
+      "check": "Confirm motherboard support, slot and clearance, and whether an enclosure is required.",
       "guide": "blog/electronics-deals-buying-guide/"
     },
     {
-      "asin": "B0GZ8KTZX7",
-      "heading": "Cordless drill and driver projects",
-      "reason": "A tool combination worth researching when a battery system and kit contents will determine long-term value.",
-      "check": "Confirm exactly which batteries, charger, tools and accessories the selected listing includes.",
+      "asin": "B0G8ZPL1MH",
+      "heading": "Compact cordless drill kit",
+      "reason": "A kit for smaller home projects where the battery platform and included accessories affect value.",
+      "check": "Verify the charger, battery, drill settings, bits and complete package contents.",
       "guide": "blog/cordless-drill-12v-vs-18v-buying-guide/"
+    },
+    {
+      "asin": "B0CXJ97TV1",
+      "heading": "A home air-cleaning appliance to research",
+      "reason": "An air purifier should be compared by room needs, replacement filter availability and operating costs.",
+      "check": "Look for independently documented filtration performance, replacement-filter price and actual room suitability.",
+      "guide": "blog/home-deals-buying-guide/"
+    },
+    {
+      "asin": "B0000635XA",
+      "heading": "A mixer for frequent home baking",
+      "reason": "A stand mixer deserves a comparison of capacity, storage and attachments before spending more.",
+      "check": "Confirm bowl volume, supported attachments, available counter clearance and package contents.",
+      "guide": "blog/kitchen-deals-buying-guide/"
     }
   ]
 }
