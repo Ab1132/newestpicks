@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "date": "2026-12-14",
+  "status": "PLANNED_NOT_PUBLISHED",
+  "editorial_rule": "Exactly the same five campaign topics are reused across Facebook, Threads, Instagram Reels, and Pinterest in the same campaign; topics/models/video_ids cannot be recycled for later campaigns. Reels reuse public original YouTube MP4, no alternate edit. YouTube separate.",
+  "campaigns": [
+    {
+      "campaign_id": "2026-12-14-air-fryer-capacity",
+      "slug": "air-fryer-capacity",
+      "subject": "Air Fryer Size Guide",
+      "asin": null,
+      "landing_url": "https://www.newestpicks.com/blog/air-fryer-size-capacity-buying-guide/",
+      "youtube_video_id": null,
+      "source_mp4_url": null,
+      "network_publications": {
+        "facebook": [],
+        "threads": [],
+        "instagram": [],
+        "pinterest": []
+      },
+      "status": "planned_not_published"
+    },
+    {
+      "campaign_id": "2026-12-14-cordless-drill-12v-18v",
+      "slug": "cordless-drill-12v-18v",
+      "subject": "12V vs 18V Cordless Drill",
+      "asin": "B0G8ZPL1MH",
+      "landing_url": "https://www.newestpicks.com/blog/cordless-drill-12v-vs-18v-buying-guide/",
+      "youtube_video_id": null,
+      "source_mp4_url": null,
+      "network_publications": {
+        "facebook": [],
+        "threads": [],
+        "instagram": [],
+        "pinterest": []
+      },
+      "status": "planned_not_published"
+    },
+    {
+      "campaign_id": "2026-12-14-nvme-ssd-compatibility",
+      "slug": "nvme-ssd-compatibility",
+      "subject": "NVMe SSD Compatibility",
+      "asin": "B0DHLFWBQ1",
+      "landing_url": "https://www.newestpicks.com/blog/electronics-deals-buying-guide/",
+      "youtube_video_id": null,
+      "source_mp4_url": null,
+      "network_publications": {
+        "facebook": [],
+        "threads": [],
+        "instagram": [],
+        "pinterest": []
+      },
+      "status": "planned_not_published"
+    },
+    {
+      "campaign_id": "2026-12-14-air-purifier-filter-cost",
+      "slug": "air-purifier-filter-cost",
+      "subject": "Air Purifier Filter Costs",
+      "asin": "B0CXJ97TV1",
+      "landing_url": "https://www.newestpicks.com/blog/home-deals-buying-guide/",
+      "youtube_video_id": null,
+      "source_mp4_url": null,
+      "network_publications": {
+        "facebook": [],
+        "threads": [],
+        "instagram": [],
+        "pinterest": []
+      },
+      "status": "planned_not_published"
+    },
+    {
+      "campaign_id": "2026-12-14-stand-mixer-bowl-capacity",
+      "slug": "stand-mixer-bowl-capacity",
+      "subject": "Stand Mixer Bowl Capacity",
+      "asin": "B0000635XA",
+      "landing_url": "https://www.newestpicks.com/blog/kitchen-deals-buying-guide/",
+      "youtube_video_id": null,
+      "source_mp4_url": null,
+      "network_publications": {
+        "facebook": [],
+        "threads": [],
+        "instagram": [],
+        "pinterest": []
+      },
+      "status": "planned_not_published"
+    }
+  ]
+}
