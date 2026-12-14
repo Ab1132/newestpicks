@@ -174,6 +174,14 @@ for i,choice in enumerate(featured):
     amazon='https://www.amazon.com/dp/'+asin+'?tag=newestpicks20-20'
     assert detail in featured_html and amazon in featured_html, f"Featured product links missing: {asin}"
     assert (root/detail.lstrip("/")/"index.html").is_file(), f"Broken onsite product detail: {asin}"
+    product_html=(root/detail.lstrip("/")/"index.html").read_text(encoding="utf-8")
+    assert 'data-featured-asin="'+asin+'"' in product_html, f"Featured product view attribution missing: {asin}"
+    assert 'featured-detail-copy' in product_html and 'Before buying:' in product_html, f"Featured product details are not substantive: {asin}"
+    assert choice["heading"] in product_html, f"Featured buying heading missing: {asin}"
+    assert '<meta name="robots" content="noindex,follow">' in product_html, f"Do not index thin product pages: {asin}"
+    assert product_html.count(amazon)==1 and '<a class="button" rel="sponsored nofollow noopener"' in product_html, f"Expected one compliant affiliate CTA: {asin}"
+    assert ('href="/'+choice["guide"].strip("/")+'/"') in product_html, f"Related buying guide missing: {asin}"
+
     if i<4:assert detail in home and amazon in home, f"Homepage spotlight link missing: {asin}"
 assert 'curated_product_click' in (root/"affiliate-analytics.js").read_text(encoding="utf-8")
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
@@ -204,7 +212,9 @@ const handlers={},scripts=[],window={dataLayer:[]};
 const document={
   head:{appendChild:script=>scripts.push(script.src)},
   createElement:()=>({}),
-  addEventListener:(type,fn)=>{handlers[type]=fn;}
+  addEventListener:(type,fn)=>{handlers[type]=fn;},
+  querySelector:(selector)=>selector==='[data-featured-asin]'?
+    {dataset:{featuredAsin:'B0764HS4SL',featuredTitle:'Fullstar chopper',featuredCategory:'kitchen'}}:null
 };
 const location={href:'https://www.newestpicks.com/',pathname:'/'};
 vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),
@@ -214,6 +224,11 @@ assert.match(scripts[0],/gtag\/js\?id=G-T8EWC5BSV9/);
 const cfg=window.dataLayer.find(x=>x[0]==='config');
 assert.equal(cfg[1],'G-T8EWC5BSV9');
 assert.equal(cfg[2].send_page_view,false);
+const views=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='view_item');
+assert.equal(views.length,1,'Selected-product detail view must be measured once');
+assert.equal(views[0][2].items[0].item_id,'B0764HS4SL');
+assert.equal(views[0][2].items[0].item_category,'kitchen');
+
 function click(href,dataset={}){
   handlers.click({target:{closest:()=>({href,dataset})}});
 }
@@ -234,6 +249,11 @@ click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20',{curatedAsin:'
 const curatedHits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='curated_product_click');
 assert.equal(curatedHits.length,2,'Both onsite and Amazon curated clicks must be tracked');
 assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','amazon']);
+const selections=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='select_item');
+assert.equal(selections.length,2,'Must record selected list items');
+assert.ok(selections.every(x=>x[2].items[0].item_id==='B0FQFB8FMG'));
+assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='purchase').length,0,'Never synthesize Amazon purchases');
+
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
 """
