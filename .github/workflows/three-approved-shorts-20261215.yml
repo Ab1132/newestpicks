@@ -1,0 +1,104 @@
+name: Publish three approved explainer Shorts
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/three-approved-shorts-20261215.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-three-approved-shorts-20261215
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Publish approved videos through YouTube Data API
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json,struct,time,urllib.parse as up,urllib.request as ur
+          from pathlib import Path
+          from daily_publish_media import request,required,assert_id
+          items=json.loads("[{\"key\":\"humidifier\",\"url\":\"https://cdn.creativeclaw.co/u/a028787b/videos/b1150425-1f85-4de0-8c12-8333551d7ef2.mp4\",\"title\":\"That Mist Isn't Steam! How Ultrasonic Humidifiers Work #Shorts\",\"desc\":\"How does an ultrasonic humidifier make mist without boiling water? See the vibrating disc, microscopic droplets and the features worth comparing before you buy.\",\"tags\":[\"Humidifier\",\"HowItWorks\",\"HomeTips\",\"NewestPicks\"]},{\"key\":\"induction\",\"url\":\"https://cdn.creativeclaw.co/u/a028787b/videos/b082d64f-b97c-47c3-bc5a-a423108d6b5c.mp4\",\"title\":\"How Induction Cooktops Heat Your Pan Without a Flame #Shorts\",\"desc\":\"What happens beneath an induction cooktop? Discover the magnetic field, why compatible cookware heats up, and what to check before buying.\",\"tags\":[\"InductionCooktop\",\"KitchenTips\",\"HowItWorks\",\"NewestPicks\"]},{\"key\":\"powerbank\",\"url\":\"https://cdn.creativeclaw.co/u/a028787b/videos/10f113b1-8ed9-4b44-a0cc-6bbbfa784299.mp4\",\"title\":\"Why Your Power Bank Gets Warm (When Should You Worry?) #Shorts\",\"desc\":\"Why do power banks warm up while charging? See how the internal electronics convert energy, learn the warning signs, and compare useful features before buying.\",\"tags\":[\"PowerBank\",\"TechTips\",\"HowItWorks\",\"NewestPicks\"]}]")
+          root='https://www.googleapis.com/youtube/v3/'
+          channel='UCJVCc6oO3Pz_GEqMB2XctXg'
+          c=json.loads(required('YOUTUBE_TOKEN_JSON'))
+          a=request('https://oauth2.googleapis.com/token',form={k:c[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'})
+          token=a['access_token']
+          ch=next((x for x in request(root+'channels?part=id,contentDetails&mine=true',token).get('items',[]) if x['id']==channel),None)
+          assert ch,'Unexpected channel'
+          pl=ch['contentDetails']['relatedPlaylists']['uploads']
+          existing={}
+          page=None
+          while True:
+              q={'part':'snippet','playlistId':pl,'maxResults':50}
+              if page:q['pageToken']=page
+              recent=request(root+'playlistItems?'+up.urlencode(q),token)
+              assert 'items' in recent,'Cannot verify duplicates'
+              for x in recent['items']:
+                  s=x['snippet']
+                  existing[s.get('title','').lower()]=s['resourceId']['videoId']
+              page=recent.get('nextPageToken')
+              if not page:break
+          print('Expected channel verified; duplicate check complete.',flush=True)
+          def validate(data):
+              assert len(data)>100000 and data[4:8]==b'ftyp','Invalid MP4'
+              def boxes(start,end):
+                  p=start
+                  while p+8<=end:
+                      size,kind=struct.unpack_from('>I4s',data,p);h=8
+                      if size==1:size=struct.unpack_from('>Q',data,p+8)[0];h=16
+                      if size==0:size=end-p
+                      assert size>=h and p+size<=end
+                      yield kind,p+h,p+size
+                      p+=size
+              def child(start,end,kind):
+                  return next((a,b) for k,a,b in boxes(start,end) if k==kind)
+              moov=child(0,len(data),b'moov')
+              a,b=child(*moov,b'mvhd')
+              off=a+(20 if data[a]==1 else 12)
+              scale=struct.unpack_from('>I',data,off)[0]
+              dur=struct.unpack_from('>Q' if data[a]==1 else '>I',data,off+4)[0]/scale
+              assert 50<=dur<60,dur
+              tracks={}
+              for k,a,b in boxes(*moov):
+                  if k!=b'trak':continue
+                  mdia=child(a,b,b'mdia');h,_=child(*mdia,b'hdlr')
+                  tk,te=child(a,b,b'tkhd')
+                  tracks[data[h+8:h+12]]=tuple(x/65536 for x in struct.unpack_from('>II',data,te-8))
+              assert b'soun' in tracks and tracks.get(b'vide')==(720,1280),tracks
+              return dur
+          failed=[]
+          for item in items:
+              key=item['key'];title=item['title']
+              try:
+                  if title.lower() in existing:
+                      print('EXISTING_VIDEO',key,existing[title.lower()],flush=True)
+                      continue
+                  with ur.urlopen(ur.Request(item['url'],headers={'User-Agent':'NewestPicks-social/1.0'}),timeout=90) as r:
+                      data=r.read(100*1024*1024+1)
+                  assert len(data)<=100*1024*1024
+                  print('VALIDATED',key,validate(data),flush=True)
+                  desc=item['desc']+'\n\nExplore useful product finds at https://www.newestpicks.com/?utm_source=youtube&utm_medium=social&utm_campaign='+key+'\n\nEducational animation with AI narration. As an Amazon Associate, we earn from qualifying purchases.\n\n'+' '.join('#'+x for x in item['tags'])+' #Shorts'
+                  md={'snippet':{'title':title,'description':desc,'categoryId':'27','defaultLanguage':'en-US','tags':item['tags']+['shorts']},'status':{'privacyStatus':'public','selfDeclaredMadeForKids':False}}
+                  b='NewestPicksApproved20261215'+key
+                  body=(f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode()+json.dumps(md).encode()+f'\r\n--{b}\r\nContent-Type: video/mp4\r\n\r\n'.encode()+data+f'\r\n--{b}--\r\n'.encode())
+                  res=request('https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart',token,body=body,content_type='multipart/related; boundary='+b,method='POST')
+                  vid=assert_id(res,r'[A-Za-z0-9_-]{11}')
+                  print('UPLOAD_ID',key,vid,flush=True)
+                  rows=request(root+'videos?'+up.urlencode({'part':'snippet,status','id':vid}),token).get('items',[])
+                  if rows:
+                      v=rows[0];assert v['snippet']['channelId']==channel
+                      print('CONFIRMED',key,vid,v['status'].get('privacyStatus'),v['status'].get('uploadStatus'),flush=True)
+              except Exception as e:
+                  print('FAILED',key,type(e).__name__,str(e)[:200],flush=True)
+                  failed.append(key)
+          if failed:raise SystemExit(1)
+          PY
