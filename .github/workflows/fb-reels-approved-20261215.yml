@@ -1,0 +1,83 @@
+name: Publish approved December 15 Facebook Reels
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/fb-reels-approved-20261215.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-fb-reels-20261215
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Install free local video encoder
+        run: python3 -m pip install --quiet imageio-ffmpeg
+      - name: Publish approved videos to NewestPicks page
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json,os,re,time,subprocess,urllib.parse as up,urllib.request as ur
+          from pathlib import Path
+          from daily_publish_media import request,required
+          from publish import NoRedirect
+          root='https://graph.facebook.com/v27.0/'
+          uid=required('FB_PAGE_ID');tok=required('FB_PAGE_TOKEN')
+          assert uid=='1451697621368544'
+          profile=request(root+uid+'?fields=id,name',tok)
+          assert profile.get('id')==uid
+          items=json.loads("[[\"toothbrush\",\"How an Electric Toothbrush Works\",\"276ba817-701c-477d-965a-a9b528e9e687\",\"Brushing harder doesn't mean brushing better. See how oscillating bristles work and what to check before buying.\",\"#/deal/B089F7N4XF\",24],[\"vacuum\",\"Why Your Vacuum Loses Suction\",\"58d643eb-41b7-43fc-a374-df3346f1e7c4\",\"Don't replace your vacuum before checking the filter and brush roll. See how airflow affects cleaning.\",\"#/deal/B0H7HZTS83\",24],[\"induction\",\"How Induction Cooktops Heat Your Pan\",\"b082d64f-b97c-47c3-bc5a-a423108d6b5c\",\"How does a cooktop heat a pan without a flame? See the science behind induction.\",\"#/category/kitchen\",15],[\"powerbank\",\"Why Power Banks Get Warm\",\"10f113b1-8ed9-4b44-a0cc-6bbbfa784299\",\"A little warmth can be normal, but excessive heat or swelling is a warning sign. Learn what to check.\",\"#/deal/B0HHDQJXNV\",15],[\"humidifier\",\"That Mist Isn't Steam\",\"b1150425-1f85-4de0-8c12-8333551d7ef2\",\"Discover how ultrasonic humidifiers create tiny droplets and what to compare before buying.\",\"#/category/home\",15]]")
+          recent=request(root+uid+'/published_posts?fields=id,message,created_time,permalink_url&limit=100',tok)
+          assert isinstance(recent.get('data'),list)
+          prior='\n'.join(x.get('message','') for x in recent['data']).lower()
+          fail=[]
+          for key,title,asset,caption,dest,fps in items:
+              try:
+                  marker='newestpicks_20261215_'+key
+                  if marker in prior or title.lower() in prior:
+                      print('EXISTING',key,flush=True);continue
+                  url='https://cdn.creativeclaw.co/u/a028787b/videos/'+asset+'.mp4'
+                  with ur.urlopen(ur.Request(url,headers={'User-Agent':'NewestPicks-social/1.0'}),timeout=60) as r:
+                      data=r.read(100*1024*1024+1)
+                  assert 100000<len(data)<=100*1024*1024 and data[4:8]==b'ftyp'
+                  p=Path('/tmp/'+key+'.mp4');p.write_bytes(data)
+                  if fps<24:
+                      import imageio_ffmpeg
+                      out=Path('/tmp/'+key+'-24.mp4')
+                      subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-i',str(p),'-vf','fps=24','-c:v','libx264','-preset','fast','-crf','20','-c:a','aac','-movflags','+faststart',str(out)],check=True,timeout=120)
+                      p=out
+                  landing='https://www.newestpicks.com/?utm_source=facebook&utm_medium=social&utm_campaign='+marker+dest
+                  caption=title+'\n\n'+caption+'\n\nExplore related product picks: '+landing+'\n\nEducational animation with AI narration. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #HowItWorks'
+                  start=request(root+uid+'/video_reels',tok,form={'upload_phase':'start'})
+                  vid=str(start['video_id']);u=start['upload_url']
+                  parsed=up.urlsplit(u)
+                  assert re.fullmatch('[0-9]+',vid) and parsed.scheme=='https' and parsed.hostname=='rupload.facebook.com' and parsed.path.endswith('/'+vid)
+                  print('CONTAINER',key,vid,flush=True)
+                  payload=p.read_bytes()
+                  rq=ur.Request(u,data=payload,headers={'Authorization':'OAuth '+tok,'offset':'0','file_size':str(len(payload)),'Content-Type':'application/octet-stream'},method='POST')
+                  try:
+                      with ur.build_opener(NoRedirect()).open(rq,timeout=90) as res: uploaded=json.load(res)
+                  except Exception as ex:
+                      raise RuntimeError('Upload transfer failed; no retry') from None
+                  assert uploaded.get('success') is True,'Transfer not confirmed'
+                  finish=request(root+uid+'/video_reels',tok,form={'video_id':vid,'upload_phase':'finish','video_state':'PUBLISHED','title':title,'description':caption})
+                  assert finish.get('success') is True,'Publish request not confirmed'
+                  print('FINISH_ACCEPTED',key,vid,flush=True)
+                  try:
+                      info=request(root+vid+'?fields=id,permalink_url,status',tok)
+                      print('READBACK',key,json.dumps(info),flush=True)
+                  except Exception as e: print('READBACK_PENDING',key,vid,flush=True)
+              except Exception as e:
+                  print('FAILED',key,type(e).__name__,str(e)[:180],flush=True)
+                  fail.append(key)
+          if fail: raise SystemExit(1)
+          PY
