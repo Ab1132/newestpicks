@@ -1,0 +1,97 @@
+name: Reuse approved YouTube Shorts as Instagram Reels
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/approved-reels-20261214.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-approved-reels-20261214
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Publish only original approved public Shorts as Reels
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json, time, datetime as dt, urllib.parse as up
+          from pathlib import Path
+          from daily_publish_media import request, required, assert_id
+          h=Path('social/history/2026-12-14-approved-reels.json')
+          assert not h.exists(),'History exists; reconcile before any retry'
+          result={'posts':[],'errors':[]}
+          def save():
+              h.write_text(json.dumps(result,indent=2)+'\n')
+          save()
+          items=[
+              ('WlwmotPu2Qo','ninja_af101','https://cdn.creativeclaw.co/u/a028787b/videos/e41f233c-67a7-4302-aca0-df6395a6d757.mp4','The soggy fries mistake: learn how hot air circulates in an air fryer. #AirFryer #NinjaAF101'),
+              ('rAwlbpyjitQ','ello_pop_fill','https://cdn.creativeclaw.co/u/a028787b/videos/730cc167-4654-442c-b8dc-891cd74b5f5f.mp4','Why does ice melt more slowly in an insulated bottle? Learn how vacuum insulation reduces heat transfer. #Ello #WaterBottle')]
+          try:
+              c=json.loads(required('YOUTUBE_TOKEN_JSON'))
+              yt=request('https://oauth2.googleapis.com/token',form={k:c[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'})['access_token']
+              videos=request('https://www.googleapis.com/youtube/v3/videos?'+up.urlencode({'part':'snippet,status','id':','.join(i[0] for i in items)}),yt)['items']
+              assert {v['id'] for v in videos}=={i[0] for i in items} and all(v['snippet']['channelId']=='UCJVCc6oO3Pz_GEqMB2XctXg' and v['status']['privacyStatus']=='public' for v in videos),'Both original Shorts must be public'
+              root='https://graph.facebook.com/v27.0/'
+              uid=required('IG_USER_ID'); token=required('IG_ACCESS_TOKEN')
+              assert uid=='17841450512860348'
+              base=root+uid
+              me=request(base+'?fields=id,username,website',token)
+              assert me['id']==uid and me['username'].lower()=='newestpicks'
+              recent=request(base+'/media?'+up.urlencode({'fields':'id,caption,permalink,timestamp,media_product_type','limit':100}),token)['data']
+              quota=request(base+'/content_publishing_limit?fields=quota_usage,config',token)
+              print('IG quota',json.dumps(quota.get('data')),flush=True)
+              tz=dt.timezone(dt.timedelta(hours=-3))
+              today=dt.datetime.now(tz).date()
+              assert today.isoformat()=='2026-12-14','Local date changed'
+              n=sum(1 for p in recent if p.get('media_product_type')=='REELS' and dt.datetime.fromisoformat(p['timestamp'].replace('Z','+00:00')).astimezone(tz).date()==today)
+              for vid,slug,url,hook in items:
+                  marker='short_'+slug
+                  if any(marker in (p.get('caption') or '') or vid in (p.get('caption') or '') or (slug=='ninja_af101' and ('ninja af101' in (p.get('caption') or '').lower() or '#ninjaaf101' in (p.get('caption') or '').lower())) or (slug=='ello_pop_fill' and ('ello pop' in (p.get('caption') or '').lower() or 'vacuum insulation' in (p.get('caption') or '').lower())) for p in recent):
+                      result['posts'].append({'slug':slug,'status':'existing_match_requires_reconciliation'});save();continue
+                  if n>=5:break
+                  caption=hook+'\n\nFind product picks at NewestPicks.com. https://www.newestpicks.com/?utm_source=instagram&utm_medium=social&utm_campaign='+marker+'\n\nIllustrative animation, not a measured product test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #SmartShopping'
+                  rec={'slug':slug,'youtube_id':vid,'status':'creating_container'}
+                  result['posts'].append(rec);save()
+                  cid=assert_id(request(base+'/media',token,form={'media_type':'REELS','video_url':url,'caption':caption,'share_to_feed':'true'}))
+                  rec.update(container_id=cid,status='container_created');save()
+                  for _ in range(25):
+                      state=request(root+cid+'?fields=status_code,status',token).get('status_code')
+                      print('CONTAINER',slug,state,flush=True)
+                      if state=='FINISHED':break
+                      if state in ('ERROR','EXPIRED','PUBLISHED'):raise RuntimeError('Container not publishable: '+str(state))
+                      time.sleep(6)
+                  else:raise RuntimeError('Container not ready; reconcile before retry')
+                  pid=assert_id(request(base+'/media_publish',token,form={'creation_id':cid}))
+                  rec.update(id=pid,status='returned_id');save()
+                  p=request(root+pid+'?fields=id,permalink,media_type,media_product_type',token)
+                  assert p.get('permalink') and p.get('media_product_type')=='REELS'
+                  rec.update(status='published',url=p['permalink']);save();n+=1
+                  print('CONFIRMED',json.dumps(rec),flush=True)
+          except Exception as e:
+              result['errors'].append(str(e) if isinstance(e,RuntimeError) else type(e).__name__);save()
+              print('STOPPED',json.dumps(result),flush=True)
+              raise SystemExit(1)
+          PY
+      - name: Persist exact Reels result
+        if: always()
+        run: |
+          if test -f social/history/2026-12-14-approved-reels.json; then
+            git config user.name newestpicks-bot
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add social/history/2026-12-14-approved-reels.json
+            git commit -m 'Record exact approved Reel publication results'
+            git pull --rebase origin feat/social-official-apis
+            git push origin HEAD:feat/social-official-apis
+          fi
