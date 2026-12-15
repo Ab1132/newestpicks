@@ -1067,4 +1067,68 @@ def generate(dest):
  subprocess.run(['node','-e',"const a=require('./api/br-prices.js'), assert=require('node:assert/strict');assert.equal(a.parseML({amount:49.9,regular_amount:79.9,currency_id:'BRL'}).price,4990);assert.equal(a.parseML({amount:49.9,currency_id:'USD'}),null);assert.equal(a.parseAmazon({offersV2:{listings:[]}}),null);assert.equal(a.known.get('amazon:B0DGLXRFXB'),'asin');assert.equal(a.known.get('ml:MLB15826088'),'catalog');console.log('BR live price validation fixtures passed')"],check=True)
  subprocess.run(['node','-e',"const assert=require('node:assert/strict'),fs=require('node:fs'),rows=JSON.parse(fs.readFileSync(process.argv[1],'utf8')),source=fs.readFileSync(process.argv[2],'utf8'),discountOf=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);const match=source.match(/function featuredDeals\\(items\\)\\{[^}]+\\}/);assert.ok(match);const choose=Function('const discountOf=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);'+match[0]+';return featuredDeals;')();const actual=choose(rows);assert.equal(actual.length,15);assert.ok(actual.every(x=>discountOf(x)>=25&&x.affiliate&&x.reference>x.price));assert.deepEqual(actual.map(x=>x.id),choose(rows.slice(0,48)).map(x=>x.id));assert.ok(actual.every((x,i)=>!i||discountOf(actual[i-1])>=discountOf(x)));assert.equal(choose([{id:'low',discount:1,price:2499,reference:2535,affiliate:true}]).length,0);console.log('BR featured carousel: minimum discount, expiry, descending rank, affiliate and initial/full catalog consistency passed');",str(br/'catalogo.json'),str(br/'market.js')],check=True)
  print(f"Brazil storefront: {len(PRODUCTS)} mixed catalog records, shared US stylesheet and carousel; JavaScript syntax verified")
-if __name__=='__main__':generate(Path(sys.argv[1]))
+
+# Crawlable, editorial category destinations for Brazilian shoppers.
+# Keep the SPA and the complete catalog intact; index only useful collections.
+def generate_br_category_pages(dest):
+ from datetime import datetime,timezone
+ from urllib.parse import quote
+ groups = [
+  ("casa-e-cozinha","Casa e cozinha","Compare utensílios, eletroportáteis e itens para organização.", "Meça a bancada e o espaço de armazenamento antes de comprar. Em eletroportáteis, confirme a tensão (127 V ou 220 V), a capacidade útil, a potência e a facilidade de limpeza. Compare a quantidade de peças e o custo de acessórios de reposição.", "Para panelas, confira diâmetro, material e compatibilidade com o fogão; para organizadores, use as medidas internas do armário."),
+  ("informatica","Informática","Encontre acessórios de computador, periféricos e opções para o escritório.", "Confira o sistema operacional, as portas e os padrões de conexão do seu equipamento. Para memória e armazenamento, valide o formato físico e a compatibilidade com a placa-mãe antes de comparar preços.", "Compare o modelo exato, a garantia nacional e os acessórios inclusos; um adaptador necessário pode alterar o custo final."),
+  ("eletronicos","Eletrônicos","Compare eletrônicos, acessórios e dispositivos para uso diário.", "Confira a geração, os conectores, a fonte de alimentação e as especificações do fabricante. Produtos visualmente parecidos podem ter funções e versões diferentes.", "Em áudio, avalie autonomia e compatibilidade; em carregadores, confirme potência, protocolo de carregamento e cabo incluso."),
+  ("ferramentas","Ferramentas","Pesquise ferramentas e acessórios para manutenção e projetos domésticos.", "Para ferramentas sem fio, confirme a plataforma de bateria, a tensão e se o carregador acompanha o kit. Compare as dimensões, o material e a aplicação indicada pelo fabricante.", "Inclua brocas, lâminas e equipamentos de proteção no orçamento. Não escolha uma ferramenta apenas pelo desconto."),
+  ("beleza","Beleza","Compare itens de beleza e cuidados pessoais disponíveis no catálogo.", "Confira a composição, o volume, a tonalidade e as instruções de uso da versão anunciada. Compare o preço por mililitro ou unidade e a necessidade de refis.", "Em aparelhos de cuidados pessoais, verifique a compatibilidade dos acessórios e a garantia. Uma promoção não comprova eficácia."),
+  ("brinquedos","Brinquedos","Veja brinquedos e opções de presentes para diferentes idades.", "Confira a faixa etária recomendada, as advertências, as dimensões e a quantidade de peças. Verifique a certificação aplicável e se pilhas ou outros acessórios são necessários.", "Para jogos, compare o idioma, o número de jogadores e o tempo de partida antes de escolher."),
+  ("papelaria","Papelaria","Compare materiais escolares, artigos de escritório e organização.", "Compare número de unidades, gramatura, formato do papel e tipo de ponta. Em kits, confira o conteúdo real para evitar pagar por peças que não serão usadas.", "Calcule o preço por unidade em pacotes e confirme se os refis são compatíveis com os materiais que você já possui."),
+  ("esportes","Esportes","Pesquise acessórios de esporte e itens para atividades físicas.", "Confira tamanho, medidas, peso suportado e materiais. Escolha os equipamentos de acordo com a atividade e as instruções do fabricante, não apenas pela aparência.", "Em vestuário e calçados, verifique a tabela de medidas e as condições de troca; em acessórios, confira o encaixe e a manutenção."),
+  ("moda","Moda","Compare roupas, calçados e acessórios do catálogo brasileiro.", "Consulte a tabela de medidas da marca, a composição do tecido e as condições de troca. Compare a mesma cor, tamanho e versão, pois o preço pode variar entre opções.", "Em calçados, confirme a medida do pé; em roupas, confira as dimensões da peça em vez de confiar somente na letra do tamanho."),
+  ("pets","Pets","Compare acessórios e itens para animais de estimação.", "Confira as dimensões, o material e as instruções de limpeza. Escolha itens adequados ao porte do animal e verifique as advertências de segurança.", "Para coleiras e peitorais, use as medidas do animal; para comedouros e camas, confira capacidade e espaço disponível."),
+  ("livros","Livros","Pesquise livros e compare edições e formatos disponíveis.", "Confirme título, autor, idioma, edição e formato. Versões digitais, capa comum e capa dura são produtos distintos e não devem ser comparados apenas pelo preço.", "Em livros didáticos, confira ISBN e ano da edição exigida; em coleções, verifique se o anúncio inclui todos os volumes.")
+ ]
+ chosen=[]
+ for slug,cat,desc,advice,extra in groups:
+  items=[d for d in PRODUCTS if d.get("cat")==cat and d.get("img") and d.get("affiliate") and d.get("kind")=="product"]
+  if len(items)>=8:chosen.append((slug,cat,desc,advice,extra,items))
+ if not chosen:return
+ base=BASE+"/br/"
+ nav=''.join(f'<a href="/br/ofertas/{e(slug)}/">{e(cat)}</a>' for slug,cat,*_ in chosen)
+ directory='<section class="np-category-links" style="margin:24px 0;padding:16px;border:1px solid #dce7e1;border-radius:8px;background:#fff;color:#222"><h2>Ofertas por categoria</h2><div style="display:flex;gap:12px;flex-wrap:wrap">'+nav+'</div></section>'
+ for target in (dest/'br'/'index.html',dest/'br'/'cupons'/'index.html'):
+  html=target.read_text(encoding='utf-8')
+  before,sep,after=html.rpartition('</main>')
+  assert sep, f"Missing main: {target}"
+  target.write_text(before+directory+sep+after,encoding='utf-8')
+ sitemap=dest/'sitemap.xml'
+ xml=sitemap.read_text(encoding='utf-8')
+ for slug,cat,desc,advice,extra,items in chosen:
+  path='br/ofertas/'+slug+'/'
+  canonical=BASE+'/'+path
+  title=f'Ofertas de {cat.lower()} | NewestPicks Brasil'
+  cards=[]
+  for d in items[:24]:
+   detail='/br/#/produto/'+quote(str(d['id']),safe='')
+   price_html=price(d)
+   # API prices must not outlive their existing validity window.
+   if d.get('priceBasis')=='amazon_api':
+    try:
+     expiry=datetime.fromisoformat(str(d.get('discountExpiry') or d.get('priceExpiry') or '').replace('Z','+00:00'))
+     if expiry<=datetime.now(timezone.utc):price_html='<p>Consulte o preço na loja.</p>'
+    except (TypeError,ValueError):price_html='<p>Consulte o preço na loja.</p>'
+   cards.append(f'<article class="product"><a href="{e(detail)}">{photo(d)}</a><div class="cardbody"><span class="tag">{e(merchant(d))}</span><h3><a class="name" href="{e(detail)}">{e(d["t"])}</a></h3>{price_html}{buy(d)}</div></article>')
+  schema={"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":title,"description":desc,"url":canonical,"inLanguage":"pt-BR"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Brasil","item":base},{"@type":"ListItem","position":2,"name":cat,"item":canonical}]}]}
+  data=json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")
+  doc=f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>{e(title)}</title><meta name="description" content="{e(desc+' Confira modelos, preços informados e condições antes de comprar.')}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="{BASE}/brand-logo.png"><link rel="stylesheet" href="/br/style.css">{GTM}<script src="/affiliate-analytics.js" defer></script><script type="application/ld+json">{data}</script><style>.np-category-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}}.np-category-grid h3{{font-size:15px;line-height:1.4}}.np-category-grid .photo{{aspect-ratio:1;display:grid;place-items:center}}.np-category-grid img{{max-width:100%;max-height:220px;object-fit:contain}}.np-category-copy{{background:white;color:#222;padding:20px;border-radius:10px;margin:18px 0}}.np-category-copy p{{max-width:78ch}}</style></head><body>{GTM_NOSCRIPT}<nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="/br/cupons/">Cupons</a></div></nav><main class="wrap"><div class="np-category-copy"><p><a href="/br/">Brasil</a> / {e(cat)}</p><h1>Ofertas de {e(cat.lower())}</h1><p>{e(desc)} Os preços e a disponibilidade podem mudar; confirme na loja antes de comprar.</p><p>Como associado da Amazon, ganho com compras qualificadas. Esta página contém links de afiliado.</p></div><section><h2>Produtos para comparar</h2><div class="np-category-grid">{''.join(cards)}</div><p><a href="/br/#catalogo">Ver o catálogo completo</a> · <a href="/br/cupons/">Consultar cupons</a></p></section><section class="np-category-copy"><h2>O que avaliar antes de comprar</h2><p>{e(advice)}</p><h2>Como comparar as ofertas</h2><p>{e(extra)}</p><p>Confira o vendedor, o prazo de entrega, o frete e o preço final no checkout. Os valores registrados não são garantia de preço atual.</p></section>{directory}</main><footer class="wrap"><p><a href="/br/">Voltar ao NewestPicks Brasil</a></p></footer></body></html>'''
+  target=dest/path/'index.html'
+  target.parent.mkdir(parents=True,exist_ok=True)
+  target.write_text(doc,encoding='utf-8')
+  assert doc.count('<h1>')==1 and len(cards)>=8 and canonical not in xml
+  xml=xml.replace('</urlset>',f'<url><loc>{canonical}</loc></url></urlset>')
+ ET.fromstring(xml)
+ sitemap.write_text(xml,encoding='utf-8')
+ print(f"BR SEO: {len(chosen)} crawlable category pages with real catalog products, editorial guidance and internal links")
+
+if __name__=='__main__':
+ dest=Path(sys.argv[1])
+ generate(dest)
+ generate_br_category_pages(dest)
