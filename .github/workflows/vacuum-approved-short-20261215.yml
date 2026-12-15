@@ -1,0 +1,81 @@
+name: Publish approved vacuum Short
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/vacuum-approved-short-20261215.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newestpicks-vacuum-approved-short-20261215
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and validate approved MP4
+        run: |
+          curl --fail --silent --show-error --location --max-time 60 'https://cdn.creativeclaw.co/u/a028787b/videos/58d643eb-41b7-43fc-a374-df3346f1e7c4.mp4' -o /tmp/vacuum-approved.mp4
+          ffprobe -v error -show_streams -show_format -of json /tmp/vacuum-approved.mp4 > /tmp/probe.json
+          python3 - <<'PY'
+          import json
+          p=json.load(open('/tmp/probe.json'))
+          v=next(x for x in p['streams'] if x['codec_type']=='video')
+          assert (v['width'],v['height'])==(720,1280)
+          assert 50 <= float(p['format']['duration']) < 52
+          assert any(x['codec_type']=='audio' for x in p['streams'])
+          print('Approved vertical video verified.')
+          PY
+      - name: Publish once through YouTube Data API
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json,time,urllib.parse as up
+          from pathlib import Path
+          from daily_publish_media import request,required,assert_id
+          root='https://www.googleapis.com/youtube/v3/'
+          channel='UCJVCc6oO3Pz_GEqMB2XctXg'
+          title='Why Your Vacuum Is Losing Suction (Before You Replace It!) #Shorts'
+          c=json.loads(required('YOUTUBE_TOKEN_JSON'))
+          a=request('https://oauth2.googleapis.com/token',form={k:c[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'})
+          token=a['access_token']
+          ch=next((x for x in request(root+'channels?part=id,contentDetails&mine=true',token).get('items',[]) if x['id']==channel),None)
+          assert ch,'Unexpected channel'
+          pl=ch['contentDetails']['relatedPlaylists']['uploads']
+          page=None
+          while True:
+              q={'part':'snippet','playlistId':pl,'maxResults':50}
+              if page:q['pageToken']=page
+              recent=request(root+'playlistItems?'+up.urlencode(q),token)
+              assert 'items' in recent,'Cannot verify duplicates'
+              for x in recent['items']:
+                  s=x['snippet']
+                  if s.get('title')==title or 'why your vacuum is losing suction' in s.get('title','').lower():
+                      print('EXISTING_VIDEO',s['resourceId']['videoId'],flush=True)
+                      raise SystemExit(0)
+              page=recent.get('nextPageToken')
+              if not page:break
+          print('Expected channel confirmed; no matching upload.',flush=True)
+          desc='Your vacuum sounds normal but leaves dirt behind? See how airflow, clogged filters and tangled brush rolls affect cleaning, and what to check before buying a replacement.\n\nCompare useful product finds at https://www.newestpicks.com/?utm_source=youtube&utm_medium=social&utm_campaign=vacuum_suction\n\nEducational animation with AI narration. We may earn a commission from qualifying purchases.\n\n#VacuumCleaner #CleaningTips #HowItWorks #NewestPicks #Shorts'
+          md={'snippet':{'title':title,'description':desc,'categoryId':'27','defaultLanguage':'en-US','tags':['vacuum cleaner','vacuum suction','cleaning tips','NewestPicks','shorts']},'status':{'privacyStatus':'public','selfDeclaredMadeForKids':False}}
+          b='NewestPicksVacuumApproved20261215'
+          body=(f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode()+json.dumps(md).encode()+f'\r\n--{b}\r\nContent-Type: video/mp4\r\n\r\n'.encode()+Path('/tmp/vacuum-approved.mp4').read_bytes()+f'\r\n--{b}--\r\n'.encode())
+          res=request('https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart',token,body=body,content_type='multipart/related; boundary='+b,method='POST')
+          vid=assert_id(res,r'[A-Za-z0-9_-]{11}')
+          print('UPLOAD_ID',vid,flush=True)
+          print('UPLOAD_URL https://www.youtube.com/watch?v='+vid,flush=True)
+          for _ in range(5):
+              rows=request(root+'videos?'+up.urlencode({'part':'snippet,status','id':vid}),token).get('items',[])
+              if rows:
+                  v=rows[0]
+                  assert v['snippet']['channelId']==channel,'Unexpected channel after upload'
+                  print('CONFIRMED',vid,v['status'].get('privacyStatus'),v['status'].get('uploadStatus'),flush=True)
+                  if v['status'].get('uploadStatus')=='processed':break
+              time.sleep(4)
+          PY
