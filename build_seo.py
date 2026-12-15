@@ -230,6 +230,18 @@ def generate(dest,items,now,active):
             ref=h.get("referenceCents");has_ref=type(ref) is int and ref>h["amountCents"]
             return '<div class="shop-price historical"><strong>'+money(h["amountCents"])+'</strong>'+(('<s>'+money(ref)+'</s>') if has_ref else '')+'<span>Last reported '+e(date)+' · not current. Verify on Amazon.</span></div>'
         return '<div class="shop-price-missing">Price not recently confirmed. Check Amazon before buying.</div>'
+    CSS += """.quick-buy{border:1px solid #dce7e1;border-radius:10px;background:#fff;padding:12px 15px;margin:6px 0 14px}.quick-buy h2{font-size:18px;margin:0 0 6px}.quick-buy .note{font-size:12px;margin:0 0 6px}.quick-buy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e5ece6}.quick-buy-name{font-size:14px;font-weight:700;color:#173f32;text-decoration:none}.quick-buy-row .button{white-space:nowrap;font-size:13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:#ffd51a;color:#202000}.quick-buy-row .paid{display:none}.quick-buy-footer{font-size:12px;margin:7px 0 0}.quick-buy-footer a{font-weight:700}@media(max-width:600px){.editorial-layout .ed-product-grid{grid-template-columns:1fr;gap:9px}.editorial-layout .ed-product{display:grid;grid-template-columns:90px minmax(0,1fr)}.editorial-layout .ed-product-photo{min-height:100px;padding:6px}.editorial-layout .ed-product-photo img{height:94px}.editorial-layout .ed-product-copy{padding:9px;gap:5px}.editorial-layout .ed-product-copy h3{font-size:14px;margin:0}.editorial-layout .ed-product-copy .button{min-height:44px;font-size:13px}.quick-buy-row{gap:7px}.quick-buy-name{font-size:13px;line-height:1.25}.quick-buy-row .button{font-size:12px;padding:8px 9px}}"""
+    def quick_buy(products,more_href):
+        rows=[];seen_asins=set()
+        for d in products:
+            asin=d['asin']
+            if asin in seen_asins or not d.get('img'):continue
+            seen_asins.add(asin)
+            title=e(d['t'][:100]);detail='/product/'+asin.lower()+'/'
+            rows.append('<div class="quick-buy-row"><a class="quick-buy-name" href="'+e(detail)+'">'+title+'</a><div>'+buy(asin)+'</div></div>')
+            if len(rows)==3:break
+        if not rows:return ''
+        return '<section class="quick-buy" aria-label="Quick product links"><h2>Check these products on Amazon</h2><p class="note">Affiliate links: we may earn a commission. Check the exact listing for current price and availability.</p>'+''.join(rows)+'<p class="quick-buy-footer"><a href="'+e(more_href)+'">See more product options ↓</a></p></section>'
     def shop_product_cards(selected):
         cards=[]
         for d in selected:
@@ -242,7 +254,7 @@ def generate(dest,items,now,active):
             elif type(historic.get("percent")) is int and 0<historic["percent"]<100:
                 offer_badge='<span class="shop-promo past">'+str(historic["percent"])+'% past offer · not current</span>'
             cards.append('<article class="shop-product"><a class="shop-product-media" href="'+e(detail)+'" aria-label="View '+e(title)+'"><img src="'+e(d["img"])+'" alt="'+e(title)+'" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><div class="shop-product-copy">'+offer_badge+'<h3><a href="'+e(detail)+'">'+e(title)+'</a></h3>'+price_display(d)+'<div class="shop-product-action">'+buy(asin)+'</div></div></article>')
-        return '<section class="shop-products"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>Product picks for this category</h2></div><p class="note">Photos and product details open on NewestPicks. Only the Amazon button opens the affiliate listing.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
+        return '<section class="shop-products" id="category-product-picks"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>Product picks for this category</h2></div><p class="note">Photos and product details open on NewestPicks. Only the Amazon button opens the affiliate listing.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
     CSS += """
     .shop-products{margin:26px 0 30px}.shop-products-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:14px}.shop-products-heading h2{font-size:27px;letter-spacing:-.035em;margin:0}.shop-products-heading .kicker{margin:0 0 5px}.shop-products-heading .note{max-width:330px;margin:0}.shop-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.shop-product{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #e3e5df;border-radius:9px}.shop-product-media{display:grid;place-items:center;min-height:190px;padding:12px;background:#f6f8f5;text-decoration:none}.shop-product-media img{display:block;width:100%;height:190px;object-fit:contain}.shop-product-copy{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;flex:1}.shop-product-copy h3{font-size:16px;line-height:1.35;margin:0;min-height:2.7em}.shop-product-copy h3 a{color:#222923;text-decoration:none}.shop-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}.shop-price strong{font-size:21px;color:#245449}.shop-price s{font-size:12px;color:#626a63}.shop-price span{width:100%;font-size:10px;color:#626a63;line-height:1.35}.shop-price small{font-size:11px;color:#245449;font-weight:700}.shop-price.historical strong{color:#626a63}.shop-price-missing{font-size:12px;color:#626a63;background:#f7f8f5;padding:7px 9px;border-radius:5px}.shop-promo{font-size:11px;font-weight:750;color:#8b252b;background:#f8e9e8;padding:4px 7px;border-radius:4px}.shop-promo.past{background:#eff1ee;color:#626a63}.shop-product-action{width:100%;margin-top:auto}.shop-product-action .button{width:100%;text-align:center;border-radius:5px}.shop-product-action .paid{display:block;text-align:center;margin-top:4px}@media(max-width:600px){.shop-products-heading{display:block}.shop-products-heading .note{margin-top:5px}.shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-product-media{min-height:145px}.shop-product-media img{height:145px}.shop-product-copy{padding:10px}.shop-product-copy h3{font-size:13px;min-height:3.9em}.shop-price strong{font-size:17px}.shop-price-missing{font-size:10px}.shop-product-action .button{font-size:12px;padding:9px 7px}}
     """
@@ -307,6 +319,7 @@ def generate(dest,items,now,active):
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
         body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
+        if selected and kind!='coupon':body+=quick_buy(selected,'#category-product-picks')
         body+=section(h1,p1)+section(h2,p2)
         for extra_title,extra_text in SHOP_DETAILS[path]:
             body+=section(extra_title,extra_text)
@@ -391,7 +404,11 @@ def generate(dest,items,now,active):
         body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
         if a.get("products"):
             body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
+            exact=[approved_by_asin[asin] for _,asin in a['products'] if asin in approved_by_asin and approved_by_asin[asin].get('img')]
+            body+=quick_buy(exact,'#product-picks')
             body+=ed.products(a,approved_by_asin,buy)
+            if not exact:
+                body+='<section class="panel"><h2>Browse available product options</h2><p>The exact product photos are not available in our catalog. Compare other products and check the retailer listing before buying.</p><a class="button" href="/featured-picks/">View products with photos</a></section>'
         else:
             body+=ed.hero(a,SECTIONS[a["section"]][0])
             if a["slug"] in guide_targets:
@@ -408,7 +425,7 @@ def generate(dest,items,now,active):
             body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
         contents=''.join(f'<li><a href="#topic-{i}">{e(t)}</a></li>' for i,(t,p) in enumerate(a["parts"],1))
         reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
-        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="/#/all">Browse product picks</a></aside></div>'
+        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="'+('#product-picks' if a.get('products') and any(asin in approved_by_asin and approved_by_asin[asin].get('img') for _,asin in a['products']) else '/featured-picks/')+'">Browse product picks</a></aside></div>'
         if a.get("sources"):
             body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
         asins={p[1] for p in a.get("products",[])}
