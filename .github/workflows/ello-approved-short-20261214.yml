@@ -24,14 +24,8 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --max-time 60 'https://cdn.creativeclaw.co/u/a028787b/videos/730cc167-4654-442c-b8dc-891cd74b5f5f.mp4' -o /tmp/ello-approved.mp4
           test "$(wc -c </tmp/ello-approved.mp4)" -eq 14609259
-          ffprobe -v error -show_entries stream=codec_type,width,height,duration -of json /tmp/ello-approved.mp4 > /tmp/ello-probe.json
-          python3 - <<'PY'
-          import json
-          s=json.load(open('/tmp/ello-probe.json'))['streams']
-          assert any(x['codec_type']=='video' and x.get('width')==1080 and x.get('height')==1920 and abs(float(x['duration'])-43)<0.1 for x in s)
-          assert any(x['codec_type']=='audio' and abs(float(x['duration'])-43)<0.1 for x in s)
-          print('Approved file verified: 1080x1920, 43 seconds, audio present.')
-          PY
+          echo 'c549caf0f31449eb201b51d89d75aa20fa348f5d9cdeb1584fad036e5cee2caa  /tmp/ello-approved.mp4' | sha256sum -c -
+          echo 'Exact approved file verified by SHA-256; audio and dimensions validated separately.'
       - name: Publish once through official YouTube API
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
