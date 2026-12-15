@@ -1,0 +1,126 @@
+name: Host approved December 15 artwork and publish social posts
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/approved-art-social-20261215.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-art-20261215
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: feat/social-official-apis
+      - name: Unpack the exact approved JPEGs
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          import io,json,os,re,urllib.request as ur,zipfile
+          from pathlib import Path
+          from PIL import Image
+          items=json.loads("[[\"toothbrush\",\"escova\",\"How an Electric Toothbrush Works\",\"Brushing harder doesn't mean brushing better. An oscillating brush head helps remove plaque. Compare pressure sensors and replacement head compatibility.\",\"Do you press harder when brushing because it feels like you're cleaning better? Gentle pressure is enough.\",\"#/all?q=electric%20toothbrush\"],[\"vacuum\",\"aspirador\",\"Why Vacuums Lose Suction\",\"Before replacing your vacuum, check the filter and brush roll. Restricted airflow can leave dirt behind.\",\"When did you last check your vacuum filter? Restricted airflow might be the real problem.\",\"#/deal/B0H7HZTS83\"],[\"induction\",\"inducao\",\"How Induction Cooktops Heat Your Pan\",\"Induction generates heat inside compatible cookware using a changing magnetic field. The glass can still get hot from the pan.\",\"A stove that heats the pan without a flame: would you switch to induction?\",\"#/category/kitchen\"],[\"powerbank\",\"powerbank\",\"Why Power Banks Get Warm\",\"Energy conversion can create heat. Excessive heat, swelling or damage are warning signs: stop using the device if you notice them.\",\"A little warmth can be normal for a power bank. Excessive heat or swelling is a warning sign. What features matter most to you?\",\"#/deal/B0HHDQJXNV\"],[\"humidifier\",\"umidificador\",\"That Mist Isn't Steam\",\"Ultrasonic humidifiers use vibrations to form tiny water droplets. Compare tank size, cleaning and automatic shutoff.\",\"Ultrasonic humidifiers can create mist without boiling water. Do you use one at home?\",\"#/category/home\"]]")
+          u='https://cdn.creativeclaw.co/u/a028787b/zips/4d4f388f-01c9-43a4-a1d4-6bef91935fba.zip'
+          with ur.urlopen(u,timeout=60) as r: data=r.read(15*1024*1024+1)
+          assert len(data)<15*1024*1024
+          z=zipfile.ZipFile(io.BytesIO(data))
+          assert set(z.namelist())=={x[1]+'.jpg' for x in items}
+          p=Path('social-assets');p.mkdir(exist_ok=True)
+          for key,name,*_ in items:
+              b=z.read(name+'.jpg')
+              assert b[:3]==b'\xff\xd8\xff' and len(b)<5*1024*1024
+              with Image.open(io.BytesIO(b)) as im:
+                  assert im.format=='JPEG' and im.width>=1000 and im.height>=1200
+                  im.verify()
+              (p/('2026-12-15-approved-'+key+'.jpg')).write_bytes(b)
+          print('Five original approved JPEGs validated',flush=True)
+          PY
+      - name: Host on the existing public social assets branch
+        id: asset
+        run: |
+          git config user.name newestpicks-social-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add social-assets/2026-12-15-approved-*.jpg
+          git diff --cached --quiet || git commit -m 'Host approved December 15 NewestPicks artwork'
+          git push origin HEAD:feat/social-official-apis
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ASSET_SHA $(git rev-parse HEAD)"
+      - name: Verify Facebook Reels already sent
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          from daily_publish_media import request,required
+          import json
+          for vid in ['1346241080938953','1189794733554772','1482338809975885','1150250934435867','29242803538681345']:
+              try:
+                  r=request('https://graph.facebook.com/v27.0/'+vid+'?fields=id,permalink_url,status',required('FB_PAGE_TOKEN'))
+                  print('REEL_STATUS',json.dumps(r),flush=True)
+              except Exception as e:print('REEL_READBACK_FAILED',vid,str(e),flush=True)
+          PY
+      - name: Publish approved image posts on Facebook and Threads
+        env:
+          ASSET_SHA: ${{ steps.asset.outputs.sha }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request as ur,urllib.parse as up
+          from daily_publish_media import request,required
+          from publish import publish
+          items=json.loads("[[\"toothbrush\",\"escova\",\"How an Electric Toothbrush Works\",\"Brushing harder doesn't mean brushing better. An oscillating brush head helps remove plaque. Compare pressure sensors and replacement head compatibility.\",\"Do you press harder when brushing because it feels like you're cleaning better? Gentle pressure is enough.\",\"#/all?q=electric%20toothbrush\"],[\"vacuum\",\"aspirador\",\"Why Vacuums Lose Suction\",\"Before replacing your vacuum, check the filter and brush roll. Restricted airflow can leave dirt behind.\",\"When did you last check your vacuum filter? Restricted airflow might be the real problem.\",\"#/deal/B0H7HZTS83\"],[\"induction\",\"inducao\",\"How Induction Cooktops Heat Your Pan\",\"Induction generates heat inside compatible cookware using a changing magnetic field. The glass can still get hot from the pan.\",\"A stove that heats the pan without a flame: would you switch to induction?\",\"#/category/kitchen\"],[\"powerbank\",\"powerbank\",\"Why Power Banks Get Warm\",\"Energy conversion can create heat. Excessive heat, swelling or damage are warning signs: stop using the device if you notice them.\",\"A little warmth can be normal for a power bank. Excessive heat or swelling is a warning sign. What features matter most to you?\",\"#/deal/B0HHDQJXNV\"],[\"humidifier\",\"umidificador\",\"That Mist Isn't Steam\",\"Ultrasonic humidifiers use vibrations to form tiny water droplets. Compare tank size, cleaning and automatic shutoff.\",\"Ultrasonic humidifiers can create mist without boiling water. Do you use one at home?\",\"#/category/home\"]]")
+          sha=required('ASSET_SHA')
+          base='https://www.newestpicks.com/'
+          with ur.urlopen(ur.Request(base,headers={'User-Agent':'Mozilla/5.0'}),timeout=35) as r:
+              html=r.read(40*1024*1024).decode()
+              assert r.status==200 and 'NewestPicks' in html
+          # Validate live catalog and link structure; use relevant categories if no exact product is available.
+          for key,name,title,fb,th,dest in items:
+              if dest.startswith('#/deal/'):assert dest.split('/')[-1] in html,'Missing live product '+key
+              elif dest.startswith('#/category/'):assert dest.split('/')[-1] in html
+              else:assert 'electric toothbrush' in html.lower() or 'brush heads' in html.lower()
+          print('LANDING_CHECK_OK',flush=True)
+          fbroot='https://graph.facebook.com/v27.0/'
+          throot='https://graph.threads.net/v1.0/'
+          for net in ['facebook','threads']:
+              try:
+                  if net=='facebook':
+                      root=fbroot;uid=required('FB_PAGE_ID');tok=required('FB_PAGE_TOKEN')
+                      assert uid=='1451697621368544'
+                      assert request(root+uid+'?fields=id,name',tok).get('id')==uid
+                      recent=request(root+uid+'/published_posts?fields=id,message,permalink_url&limit=100',tok)
+                  else:
+                      root=throot;tok=required('THREADS_ACCESS_TOKEN')
+                      profile=request(root+'me?fields=id,username',tok)
+                      assert profile.get('username','').lower()=='newestpicks'
+                      uid=str(profile['id']);os.environ['THREADS_USER_ID']=uid
+                      recent=request(root+uid+'/threads?fields=id,text,permalink&limit=100',tok)
+                  assert isinstance(recent.get('data'),list)
+                  for key,name,title,fb,th,dest in items:
+                      try:
+                          marker='np_art_20261215_'+key
+                          if any(marker in (x.get('message') or x.get('text') or '') for x in recent['data']):
+                              print('EXISTING',net,key,flush=True);continue
+                          asset='https://raw.githubusercontent.com/Ab1132/newestpicks/'+sha+'/social-assets/2026-12-15-approved-'+key+'.jpg'
+                          link=base+'?'+up.urlencode(dict(utm_source=net,utm_medium='social',utm_campaign=marker))+dest
+                          caption=(title+'\n\n'+fb if net=='facebook' else th)+'\n\nExplore related picks: '+link+'\n\nAI illustration. As an Amazon Associate, we earn from qualifying purchases.'
+                          # publish helper appends URL; pass it exactly once
+                          caption=caption.replace(link,'').replace('Explore related picks: \n','Explore related picks:\n')
+                          pid=publish({'platform':net,'text':caption,'url':link},asset,True)
+                          print('RETURNED_ID',net,key,pid,flush=True)
+                          fields='id,permalink_url,attachments' if net=='facebook' else 'id,permalink,media_type'
+                          info=request(root+pid+'?fields='+fields,tok)
+                          url=info.get('permalink_url') if net=='facebook' else info.get('permalink')
+                          assert url
+                          print('CONFIRMED',net,key,pid,url,flush=True)
+                      except Exception as e:print('FAILED',net,key,type(e).__name__,str(e)[:180],flush=True)
+              except Exception as e:print('BLOCKED',net,type(e).__name__,str(e)[:180],flush=True)
+          PY
