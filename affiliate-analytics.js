@@ -3,6 +3,8 @@
    visitor-entered search text, or query parameters to Analytics. */
 (function(){
   'use strict';
+  if(window.__newestPicksAffiliateAnalyticsLoaded)return;
+  window.__newestPicksAffiliateAnalyticsLoaded=true;
   const measurementId='G-T8EWC5BSV9';
   window.dataLayer=window.dataLayer||[];
   window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
@@ -29,7 +31,8 @@
       return {market:'BR',network:'mercadolivre',asin:''};
     return null;
   }
-  document.addEventListener('click',function(event){
+  function recordClick(event){
+    if(event.type==='auxclick'&&event.button!==1)return;
     const a=event.target&&event.target.closest&&event.target.closest('a[href]');
     if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
        (a.dataset.curatedAction==='details'||a.dataset.curatedAction==='amazon')){
@@ -42,6 +45,22 @@
         transport_type:'beacon'
       });
     }
+    // Track the step before the affiliate exit, without recording visitor search text.
+    if(a&&a.href){
+      try{
+        const url=new URL(a.href,location.href);
+        const product=url.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i);
+        if(product&&url.origin===new URL(location.href).origin){
+          window.gtag('event','product_detail_click',{
+            send_to:measurementId,
+            product_asin:product[1].toUpperCase(),
+            market:'US',
+            page_path:location.pathname,
+            transport_type:'beacon'
+          });
+        }
+      }catch(_){}
+    }
     const info=destination(a);
     if(!info)return;
     // Google Analytics custom event; GTM dataLayer messages remain intact.
@@ -53,5 +72,7 @@
       page_path:location.pathname,
       transport_type:'beacon'
     });
-  },true);
+  }
+  document.addEventListener('click',recordClick,true);
+  document.addEventListener('auxclick',recordClick,true);
 })();
