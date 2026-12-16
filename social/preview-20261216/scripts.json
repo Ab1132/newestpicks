@@ -55,38 +55,38 @@
   },
   {
     "id": "ventisol",
-    "market": "BR",
-    "voice": "pm_alex",
-    "lang": "p",
-    "name": "Ventisol Turbo 50 cm",
-    "product": "MLB14434776",
+    "market": "US",
+    "voice": "am_michael",
+    "lang": "a",
+    "name": "PS5 Cooling Station",
+    "product": "B0H9RP5H2Q",
+    "landing": "https://www.newestpicks.com/product/B0H9RP5H2Q/",
     "lines": [
-      "Por que um ventilador consegue refrescar você sem gelar o ar do quarto? O segredo está no movimento do ar e na troca de calor.",
-      "Dentro do ventilador, um motor elétrico faz as pás girarem. O formato das pás empurra o ar em uma direção.",
-      "Quando esse ar passa pela pele, ele ajuda a retirar calor e favorece a evaporação do suor. Assim você pode sentir mais conforto.",
-      "Mas isso não significa que o aparelho esteja refrigerando o ambiente. Um ventilador funciona de maneira diferente de um ar condicionado.",
-      "O diâmetro das pás, a velocidade, o formato e a posição do ventilador influenciam a distribuição do ar.",
-      "Antes de comprar, confira a tensão elétrica, a estabilidade da base, o espaço disponível e o nível de ruído. Mantenha a grade instalada.",
-      "Compare o Ventisol Turbo de cinquenta centímetros no NewestPicks ponto com. Confira o preço atual, a versão e as condições de compra diretamente no Mercado Livre."
-    ],
-    "landing": "https://www.newestpicks.com/br/#/produto/MLB14434776"
+      "Why does your gaming console get warm? The processor and other electronic components turn some of the electrical energy into heat. Let's look at how moving air can help remove it.",
+      "Inside the console, a built-in cooling system draws air through vents and moves it past heat-dissipating components.",
+      "A separate cooling stand contains its own fans. These fans move surrounding air, but they do not replace the console's internal cooling system.",
+      "Keep the original air vents clear. A blocked vent or an enclosed shelf can restrict airflow. Do not assume an external fan will lower internal temperatures by a particular amount.",
+      "Some stands also hold and charge controllers, so check whether you actually need the extra accessories.",
+      "Before buying, confirm the exact console model, stand compatibility, power connection, and clearance around the vents. Follow the console manufacturer's guidance.",
+      "Compare this cooling and charging station on NewestPicks dot com. Check its specifications and current price before you buy. This is an illustrated explanation, not a temperature test."
+    ]
   },
   {
     "id": "intelbras",
-    "market": "BR",
-    "voice": "pm_alex",
-    "lang": "p",
-    "name": "Intelbras FR 101 V",
-    "product": "MLB63279922",
+    "market": "US",
+    "voice": "am_michael",
+    "lang": "a",
+    "name": "Fingerprint Keyless Door Lock Knob",
+    "product": "B0HMWG9BLW",
+    "landing": "https://www.newestpicks.com/product/B0HMWG9BLW/",
     "lines": [
-      "Como uma fechadura digital consegue destravar a porta sem uma chave tradicional? O segredo é a comunicação entre os componentes eletrônicos e mecânicos.",
-      "Quando você digita uma senha cadastrada, o circuito verifica se a informação corresponde a uma credencial autorizada.",
-      "Se a verificação for bem sucedida, um mecanismo elétrico aciona a trava e permite que a porta seja aberta.",
-      "Se a informação não corresponder, a trava permanece fechada. O funcionamento exato varia entre os modelos e os sistemas de instalação.",
-      "A alimentação também merece atenção. Confira o tipo de pilha ou bateria e o procedimento do fabricante em caso de falta de energia.",
-      "Antes de comprar, meça a espessura da porta, confira o espaço de instalação e consulte o manual. Considere a instalação profissional.",
-      "Compare a fechadura Intelbras FR cento e um V no NewestPicks ponto com. Verifique o preço atual e as especificações diretamente no Mercado Livre."
-    ],
-    "landing": "https://www.newestpicks.com/br/#/produto/MLB63279922"
+      "How can a fingerprint door lock recognize your finger? It does not need to remember a photograph of your whole hand. Let's look at the basic process.",
+      "Depending on the sensor design, the device captures information about the ridges and valleys on your fingertip. Those patterns help distinguish one finger from another.",
+      "When a finger is enrolled, the lock stores information used to compare a later reading. The electronic controller checks whether the reading matches an authorized credential.",
+      "If the credential is recognized, the lock can permit the handle or latch mechanism to operate. The exact design varies from one model to another.",
+      "A fingerprint reader may have trouble with wet or dirty fingers. Check the manufacturer's guidance, backup access options and battery warnings.",
+      "Before ordering, check door thickness, hole spacing, installation requirements and whether the model is intended for that door location.",
+      "Compare the fingerprint keyless door lock on NewestPicks dot com. Review the specific model's documentation, security features and current price before you buy."
+    ]
   }
 ]

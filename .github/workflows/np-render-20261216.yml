@@ -1,4 +1,4 @@
-name: Render 5 NewestPicks animation previews (no upload)
+name: Render 5 NewestPicks English previews (no upload)
 on:
   push:
     branches: ["preview/animated-batch-20261216-v2"]
@@ -22,8 +22,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg fonts-dejavu-core
-          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
-          python -m pip install --quiet kokoro==0.9.4 soundfile numpy
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          python -m pip install --quiet kokoro==0.9.4 soundfile 'numpy<2.3' 'spacy>=3.8,<3.9'
           cd social/preview-20261216
           npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
       - name: Render new animation with Kokoro
@@ -35,7 +35,7 @@ jobs:
           node render.mjs ${{ matrix.id }}
       - uses: actions/upload-artifact@v4
         with:
-          name: NewestPicks-${{ matrix.id }}
+          name: NewestPicks-US-${{ matrix.id }}
           path: social/preview-20261216/finished/
           if-no-files-found: error
           retention-days: 7
