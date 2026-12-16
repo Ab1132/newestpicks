@@ -63,7 +63,15 @@
     }
     const info=destination(a);
     if(!info)return;
-    // Google Analytics custom event; GTM dataLayer messages remain intact.
+    // Diagnostic event for GTM, distinct from the GA4 conversion name.
+    // Do not expose the destination query, search text or coupon codes.
+    window.dataLayer.push({
+      event:'np_affiliate_outbound',
+      affiliate_network:info.network,
+      market:info.market,
+      product_asin:info.asin,
+      page_path:location.pathname
+    });
     window.gtag('event','affiliate_click',{
       send_to:measurementId,
       affiliate_network:info.network,

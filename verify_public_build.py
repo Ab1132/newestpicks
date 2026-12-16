@@ -108,6 +108,8 @@ for guide in ("usb-c-charger-watts-cable-guide","cordless-drill-12v-vs-18v-buyin
     assert 'Sources and specifications' in html and html.count('id="topic-')>=7, f"Research guide lacks sources or original content: {path}"
     assert ('href="/'+path+'"') in home, f"Homepage lacks guide link: {path}"
     assert '<meta name="robots" content="index,follow">' in html, f"Guide is not indexable: {path}"
+privacy=(root/"privacy"/"index.html").read_text(encoding="utf-8")
+assert "Pinterest business publishing" in privacy and "not currently authorized to publish Pins" not in privacy, "Privacy policy has obsolete Pinterest publishing status"
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
 # Ensure all generated public index pages use the current GTM container.
@@ -235,6 +237,9 @@ click('https://produto.mercadolivre.com.br/MLB-1',{affiliate:'true',store:'ml'})
 click('https://www.newestpicks.com/amazon-deals/');
 const hits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click');
 assert.equal(hits.length,3,'Must record only valid affiliate departures');
+const diagnostics=window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound');
+assert.equal(diagnostics.length,3,'GTM diagnostics must cover exactly the valid affiliate departures');
+assert.deepEqual(Array.from(diagnostics.map(x=>x.market)),['US','BR','BR']);
 assert.deepEqual(Array.from(hits.map(x=>x[2].market)),['US','BR','BR']);
 assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
 assert.equal(hits[2][2].affiliate_network,'mercadolivre');
@@ -246,6 +251,7 @@ const curatedHits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='curated_pro
 assert.equal(curatedHits.length,2,'Both onsite and Amazon curated clicks must be tracked');
 assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','amazon']);
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
+assert.equal(window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
 """
 with tempfile.TemporaryDirectory() as tmp:
