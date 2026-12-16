@@ -111,6 +111,19 @@ for guide in ("usb-c-charger-watts-cable-guide","cordless-drill-12v-vs-18v-buyin
     assert '<meta name="robots" content="index,follow">' in html, f"Guide is not indexable: {path}"
 privacy=(root/"privacy"/"index.html").read_text(encoding="utf-8")
 assert "Pinterest business publishing" in privacy and "not currently authorized to publish Pins" not in privacy, "Privacy policy has obsolete Pinterest publishing status"
+# This deployment is a static, API-free shopping catalog.
+source_dir=Path(__file__).resolve().parent
+assert not (source_dir/"api").exists(), "Serverless API directory must be absent"
+assert not (source_dir/"import_amazon_catalog.py").exists(), "Amazon API importer remains"
+assert not (source_dir/".github"/"workflows"/"import-amazon-catalog.yml").exists(), "Scheduled API importer remains"
+for file in ("market-selector.js", "br/market.js"):
+    js=(root/file).read_text(encoding="utf-8")
+    assert "/api/" not in js and "br-prices" not in js, f"API call remains: {file}"
+br_markup=(root/"br"/"index.html").read_text(encoding="utf-8")
+assert "data-refresh-id" not in br_markup and "Consultas ao vivo dependem" not in br_markup
+assert (root/"market-region.json").is_file() and (root/"br"/"market-region.json").is_file()
+print("API-free storefront: static region, historical pricing, no dead refresh buttons verified")
+
 print(f"Validated {len(urls)} indexable URLs and public verification files")
 
 # Ensure all generated public index pages use the current GTM container.

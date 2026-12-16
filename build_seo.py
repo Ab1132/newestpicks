@@ -222,7 +222,7 @@ def generate(dest,items,now,active):
         if p:
             amount=p["amountCents"];reference=p.get("referenceCents")
             ref=type(reference) is int and reference>amount
-            return '<div class="shop-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if ref else '')+(('<small>Save '+money(reference-amount)+' vs. reference</small>') if ref else '')+'<span>Recent Amazon price check · can change at checkout.</span></div>'
+            return '<div class="shop-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if ref else '')+(('<small>Save '+money(reference-amount)+' vs. reference</small>') if ref else '')+'<span>Previously recorded Amazon price · check current price at checkout.</span></div>'
         h=d.get("historicalPrice")
         if isinstance(h,dict) and type(h.get("amountCents")) is int and h["amountCents"]>0:
             try:date=datetime.fromisoformat(str(h["checkedAt"]).replace("Z","+00:00")).strftime("%b %d, %Y")
@@ -345,7 +345,7 @@ def generate(dest,items,now,active):
         if path=="amazon-coupons/":
             body+='<p class="note">Shopping in Brazil? <a href="/br/cupons/" lang="pt-BR">Veja os cupons informados da Amazon Brasil</a>. US and Brazilian promo codes have separate eligibility rules.</p>'
 
-        body+=section("Price and promotion accuracy","We show a current price only when a recent Amazon Creators API check is available. Otherwise, any dated price is labelled as a past report, not a live price. Third-party discount reports are not Amazon-confirmed. Always verify the exact variant and final checkout total.")
+        body+=section("Price and promotion accuracy","Displayed prices are dated research observations, not live retailer quotes. Promotions may have expired and third-party discount reports are not Amazon-confirmed. Verify the exact variant, seller, current price and final checkout total at the retailer.")
         if path in ("amazon-deals/","amazon-coupons/","deals-under-25/","deals-under-50/","kitchen-deals/"):
             body+='<p>Need to check an advertised saving or compare package sizes? <a href="/amazon-deal-calculator/">Try the free discount and unit-price calculator</a>. Values must be entered from the retailer and are not verified by NewestPicks.</p>'
         if kind=="coupon":

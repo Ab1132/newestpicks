@@ -67,17 +67,6 @@ jobs:
                       if ref==ref.to_integral_value() and cents<ref<=100000000:row.update(referenceCents=int(ref),referenceType=kind)
                   except (InvalidOperation,ValueError,OverflowError):pass
               found[a]=row
-          try:
-              feed=json.loads(fetch('https://checkeddealsusa.com/api/deals.json'))
-              for r in feed.get('deals',[]):
-                  if r.get('currency')!='USD':continue
-                  try:checked=datetime.fromisoformat(r['lastVerifiedAt'].replace('Z','+00:00'))
-                  except (ValueError,KeyError):continue
-                  source=r.get('url','')
-                  if urlsplit(source).netloc!='checkeddealsusa.com':continue
-                  add(r.get('asin'),r.get('price'),checked,'',source,r.get('referencePrice'),r.get('referenceType'))
-              print('Feed matches:',len(found),flush=True)
-          except Exception as e:print('Price feed unavailable:',str(e),flush=True)
           def asin_from(node):
               vals=set()
               for a in node.find_all('a',href=True):

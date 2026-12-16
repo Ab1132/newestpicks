@@ -121,75 +121,6 @@ def build(seed,raw,now):
     offers=[d for d in combined.values() if active(d,now)]
     return {'version':1,'generatedAt':iso(now),'baseCount':len(base),'capturedCount':len(accepted),'newFromCaptures':len(set(accepted)-set(base)),'totalCount':len(combined),'activeOffers':len(offers),'activeCodes':len({d['promo']['code'] for d in offers if d['promo'].get('code')}),'rejectedCount':rejected,'items':added}
 
-def refresh_amazon_offers(items):
-    """Load current US offers from the official Creators API, never commit its responses."""
-    import os, time, urllib.request, urllib.error
-    from decimal import Decimal, InvalidOperation
-    cid=os.getenv('AMAZON_CREATORS_CLIENT_ID','').strip()
-    secret=os.getenv('AMAZON_CREATORS_CLIENT_SECRET','').strip()
-    if not cid or not secret:
-        print('Amazon Creators API credentials not configured.')
-        return {'status':'not_configured','checked':0,'priced':0}
-    host={'3.1':'api.amazon.com','3.2':'api.amazon.co.uk','3.3':'api.amazon.co.jp'}.get(os.getenv('AMAZON_CREATORS_VERSION','3.1'))
-    if not host: return {'status':'unsupported_version','checked':0,'priced':0}
-    def post(url,payload,headers=None):
-        req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json',**(headers or {})},method='POST')
-        with urllib.request.urlopen(req,timeout=15) as response: return json.load(response)
-    def cents(obj):
-        try:
-            if obj.get('currency')!='USD': return None
-            n=Decimal(str(obj.get('amount')))*100
-            return int(n) if n.is_finite() and n==n.to_integral_value() and 0<n<=100000000 else None
-        except (AttributeError,TypeError,ValueError,InvalidOperation): return None
-    try:
-        token=post('https://'+host+'/auth/o2/token',{'grant_type':'client_credentials','client_id':cid,'client_secret':secret,'scope':'creatorsapi::default'})['access_token']
-    except Exception:
-        print('Amazon Creators API authentication failed.')
-        return {'status':'auth_failed','checked':0,'priced':0}
-    ordered=sorted(items,key=lambda d:stamp(d),reverse=True)[:2500]
-    checked_count=priced=0; status='ok'
-    for offset in range(0,len(ordered),10):
-        batch={d['asin']:d for d in ordered[offset:offset+10]}
-        try:
-            res=post('https://creatorsapi.amazon/catalog/v1/getItems',{'itemIds':list(batch),'itemIdType':'ASIN','marketplace':'www.amazon.com','partnerTag':'newestpicks20-20','resources':['offersV2.listings.price','offersV2.listings.availability','offersV2.listings.condition','offersV2.listings.dealDetails','offersV2.listings.isBuyBoxWinner','offersV2.listings.type']},{'Authorization':'Bearer '+token,'x-marketplace':'www.amazon.com'})
-            checked_count+=len(batch)
-            checked=datetime.now(timezone.utc)
-            for row in (res.get('itemsResult') or {}).get('items') or []:
-                if not isinstance(row,dict) or row.get('asin') not in batch: continue
-                d=batch[row['asin']]
-                for listing in (row.get('offersV2') or {}).get('listings') or []:
-                    if listing.get('isBuyBoxWinner') is not True or listing.get('violatesMAP') is not False: continue
-                    if (listing.get('condition') or {}).get('value','').lower()!='new': continue
-                    if (listing.get('availability') or {}).get('type')!='IN_STOCK': continue
-                    if listing.get('type') not in (None,'','LIGHTNINGDEAL'): continue
-                    deal=listing.get('dealDetails') or {}
-                    if deal and deal.get('accessType')!='ALL': continue
-                    end=parse_date(deal.get('endTime')); start=parse_date(deal.get('startTime'))
-                    if (end and end<=checked) or (start and start>checked): continue
-                    p=listing.get('price') or {}
-                    amount=cents(p.get('money') or {})
-                    if not amount: continue
-                    basis=p.get('savingBasis') or {}; ref=cents(basis.get('money') or {})
-                    pct=(p.get('savings') or {}).get('percentage')
-                    expiry=min(checked+timedelta(hours=12),end) if end else checked+timedelta(hours=12)
-                    record={'amountCents':amount,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(expiry),'source':'https://www.amazon.com/dp/'+row['asin'],'code':'','sourceType':'amazon_creators_api'}
-                    d['promo']=None
-                    if ref and ref>amount:
-                        kind=str(basis.get('savingBasisType','')).replace('_','').upper()
-                        record.update(referenceCents=ref,referenceType='amazon_uvp' if kind=='LISTPRICE' else 'source_reference')
-                        if type(pct) is int and 0<pct<100:
-                            d['promo']=dict(percent=pct,headlinePercent=pct,code='',reportedStart=iso(checked),reportedEnd=iso(end) if end else '',hideAfter=iso(expiry),observedAt=iso(checked),terms='Amazon reported savings; price and availability may change.',source=record['source'],status='amazon_creators_api',discountBasis='amazon_api')
-                    d['reportedPrice']=record; priced+=1
-                    break
-            time.sleep(1.1)
-        except urllib.error.HTTPError as ex:
-            print('Amazon Creators API request stopped at HTTP',ex.code)
-            status='partial' if checked_count else 'request_failed'; break
-        except Exception:
-            print('Amazon Creators API request failed.')
-            status='partial' if checked_count else 'request_failed'; break
-    return {'status':status,'checked':checked_count,'priced':priced}
-
 def main():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
     marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
@@ -208,11 +139,6 @@ def main():
     coupon_path=ROOT/'coupon-deals.json'
     if coupon_path.exists():
         raw=raw+json.loads(coupon_path.read_text(encoding='utf-8'))
-    api_catalog=ROOT/'amazon-api-products.json'
-    if api_catalog.exists():
-        api_rows=json.loads(api_catalog.read_text(encoding='utf-8'))
-        if isinstance(api_rows,list):
-            raw=raw+api_rows
     snapshot=build(seed,raw,datetime.now(timezone.utc))
     # Keep only a lightweight initial batch in the HTML; the complete catalog lives in JSON.
     embedded={d['asin']:d for d in seed}
@@ -270,7 +196,7 @@ def main():
     for d in all_items:
         p=d.get('promo')
         if p and not active(d,now): d['historicalPromo']={k:p[k] for k in ('percent','observedAt','hideAfter','source') if k in p}
-    snapshot['amazonPriceRefresh']=refresh_amazon_offers(all_items)
+    # Publish static source records; no remote price feed or API credentials.
     now=datetime.now(timezone.utc)
     live=[d for d in all_items if active(d,now)]
     snapshot['activeOffers']=len(live)

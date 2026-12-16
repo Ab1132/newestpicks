@@ -79,10 +79,5 @@
       ],
       "destination": "/br/market-region.json"
     }
-  ],
-  "functions": {
-    "api/x/*.js": {
-      "maxDuration": 10
-    }
-  }
+  ]
 }

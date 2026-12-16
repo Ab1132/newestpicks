@@ -28,14 +28,6 @@ jobs:
               if re.fullmatch(r'[A-Z0-9]{10}', str(asin)) and type(pct) is int and 0 < pct < 100:
                   if len(found) < 600 and asin not in found:
                       found[asin] = [asin, pct, checked, source, 'https://www.amazon.com/dp/'+asin, 'pending image permission and deal verification']
-          try:
-              feed = json.loads(fetch(BASE+'/api/deals.json'))
-              for item in feed.get('deals', []):
-                  source = item.get('url', '')
-                  if urlsplit(source).hostname == 'checkeddealsusa.com':
-                      add(item.get('asin'), item.get('discountPct'), source, item.get('lastVerifiedAt',''))
-          except Exception as e:
-              print('Feed unavailable:', str(e))
           class Text(HTMLParser):
               def __init__(self):
                   super().__init__()
