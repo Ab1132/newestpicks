@@ -189,7 +189,8 @@ for page in (root/"product").glob("*/index.html"):
     assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
     assert '<img class="photo"' in html and '<a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/' not in html, f"Product detail photo must not be an Amazon link: {page}"
 assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
-assert 'event:\'affiliate_click\'' in home
+assert 'src="/affiliate-analytics.js"' in home, "Shared affiliate analytics script missing"
+assert "np_affiliate_outbound" in (Path(__file__).resolve().parent/"affiliate-analytics.js").read_text(encoding="utf-8"), "Central affiliate event missing"
 
 # The storefront showcases four choices, while an indexable guide covers all ten.
 config=json.loads((Path(__file__).resolve().parent/"featured-picks.json").read_text(encoding="utf-8"))
