@@ -1,0 +1,54 @@
+name: Original illustrated English posts and Community access check
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/static-posts-20261216.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-static-20261216
+  cancel-in-progress: false
+jobs:
+  posts:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: feat/social-official-apis
+      - name: Create original editorial artwork from approved animation frames
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          python3 -m pip install --quiet Pillow
+          python3 social/create-post-art-20261216.py
+      - name: Host verified artwork
+        id: asset
+        run: |
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add social-assets/2026-12-16-*.jpg
+          git commit -m 'Original six themed static post designs for December 16'
+          git push origin HEAD:feat/social-official-apis
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ART_SHA $(git rev-parse HEAD)"
+      - name: Publish verified static posts and try official YouTube Community API
+        env:
+          ASSET_SHA: ${{ steps.asset.outputs.sha }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          IG_USER_ID: ${{ vars.IG_USER_ID || secrets.IG_USER_ID || '17841450512860348' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID || secrets.FB_PAGE_ID || '1451697621368544' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          PYTHONPATH: social
+        run: python3 social/publish-static-20261216.py
+      - name: Record actual publication results
+        if: always()
+        run: |
+          if test -f social/history/2026-12-16-static-posts.json; then
+            git add social/history/2026-12-16-static-posts.json
+            git commit -m 'Record verified static post outcomes'
+            git push origin HEAD:feat/social-official-apis
+          fi

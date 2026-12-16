@@ -1,0 +1,74 @@
+[
+  {
+    "key": "knaon",
+    "name": "KNAON thermal printer",
+    "hook": "NO INK. REALLY.",
+    "sub": "Heat creates the label.",
+    "tip": "Before buying, compare label sizes, device compatibility and refill costs.",
+    "question": "A printer without ink? Tiny heating elements darken thermal paper. What label size do you use most?",
+    "color": "#147b7e",
+    "asin": "B0F7K15ST2",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-KNAON.mp4",
+    "yt": "https://www.youtube.com/shorts/HSTD8gysr7I"
+  },
+  {
+    "key": "govee",
+    "name": "Govee Outdoor Lights Pro",
+    "hook": "WHY THE BRIGHT SPOTS?",
+    "sub": "Spacing changes the glow.",
+    "tip": "Measure your roofline and check placement and outdoor ratings before ordering.",
+    "question": "Outdoor lights can look completely different depending on the mounting position. Would you choose a soft glow or bright accents?",
+    "color": "#385d8c",
+    "asin": "B0CGHVYLYF",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Govee.mp4",
+    "yt": "https://www.youtube.com/shorts/Ch57QsoU3hU"
+  },
+  {
+    "key": "aurzen",
+    "name": "Aurzen portable projector",
+    "hook": "BIGGER ISN'T ALWAYS BETTER.",
+    "sub": "Image size affects brightness.",
+    "tip": "Compare native resolution, throw distance and the room's lighting.",
+    "question": "A huge projection isn't always the best picture. Would you rather watch a smaller, brighter image?",
+    "color": "#655e9b",
+    "asin": "B0FKMHPCCB",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0b5fb2c296d4f02c3c1d7935391d2c413b08318b/review-videos/2026-12-16-v3/NewestPicks-Aurzen.mp4",
+    "yt": "https://www.youtube.com/shorts/h6eRtofyRZQ"
+  },
+  {
+    "key": "ps5",
+    "name": "PS5 cooling station",
+    "hook": "LET YOUR CONSOLE BREATHE.",
+    "sub": "Clear vents matter.",
+    "tip": "Check console compatibility and clearance. A stand cannot replace the internal cooling system.",
+    "question": "A cooling stand moves air around the console. Keep its original vents clear. Is your console inside a cabinet?",
+    "color": "#25778b",
+    "asin": "B0H9RP5H2Q",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-PS5.mp4",
+    "yt": "https://www.youtube.com/shorts/12fo19AhMSg"
+  },
+  {
+    "key": "lock",
+    "name": "Fingerprint door lock",
+    "hook": "YOUR FINGER IS THE KEY?",
+    "sub": "A sensor matches a pattern.",
+    "tip": "Check door thickness, installation requirements and backup access.",
+    "question": "Fingerprint locks compare a reading to an enrolled credential. Which backup access option would you prefer?",
+    "color": "#477963",
+    "asin": "B0HMWG9BLW",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Fechadura.mp4",
+    "yt": "https://www.youtube.com/shorts/5-XJdzkBbQQ"
+  },
+  {
+    "key": "foodsaver",
+    "name": "FoodSaver vacuum sealer",
+    "hook": "WHY DOES THE BAG SHRINK?",
+    "sub": "Air pressure does the squeezing.",
+    "tip": "Check bag compatibility and moist-food instructions. Perishable food still needs refrigeration or freezing.",
+    "question": "A vacuum sealer removes air. Outside air pressure pushes the plastic against the food. Do you freeze meals in portions?",
+    "color": "#ad6948",
+    "asin": "B00DI342B4",
+    "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/fc1aef7ddcf15253161a4ba66179d045c04dd9fe/review-videos/2026-12-16-v3/NewestPicks-FoodSaver.mp4",
+    "yt": "https://www.youtube.com/shorts/7IgKDuT0FA0"
+  }
+]
