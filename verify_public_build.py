@@ -268,6 +268,8 @@ assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
 assert.equal(hits[2][2].affiliate_network,'mercadolivre');
 assert.equal(hits[0][2].send_to,'G-T8EWC5BSV9');
 assert.equal(hits[0][2].click_placement,'other');
+assert.equal(hits[0][2].product_id,'B0FQFB8FMG');
+assert.equal(hits[0][2].campaign_channel,'unknown');
 assert.equal(diagnostics[0].click_placement,'other');
 assert.ok(!JSON.stringify(hits).includes('coupon_code'));
 click('https://www.newestpicks.com/product/b0fqfb8fmg/',{curatedAsin:'B0FQFB8FMG',curatedAction:'details'});

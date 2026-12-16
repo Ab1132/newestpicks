@@ -130,15 +130,24 @@
     tagLink(a);
     const info=destination(a);
     if(!info)return;
-    // Capture commercial placement without visitor search or retailer URL data.
+    // Capture placement and public product identifiers only; never a search
+    // phrase, full destination URL, coupon code or visitor identifier.
     const inside=selector=>!!(a&&a.closest&&a.closest(selector));
+    const hash=String(location.hash||'');
+    const item=inside('article.product')&&a.closest('article.product');
+    const productId=info.asin||(info.market==='BR'
+      ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
+      : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
     const placement=inside('.np-spotlight')?'home_spotlight':
       inside('.featured-strip')?'featured_carousel':
       inside('.quick-buy')?'guide_quick_buy':
       inside('.shop-product')?'editorial_product_card':
       inside('.br-coupon-card')?'br_coupon':
       inside('.product')?'catalog_product_card':
-      inside('.curated-card')?'featured_product_card':'other';
+      inside('.curated-card')?'featured_product_card':
+      inside('.coupon-card')?'us_coupon':
+      location.pathname.startsWith('/product/')?'us_product_detail':
+      (location.pathname==='/br/'&&hash.startsWith('#/produto/'))?'br_product_detail':'other';
     // Diagnostic event for GTM, distinct from the GA4 conversion name.
     // Do not expose the destination query, search text or coupon codes.
     window.dataLayer.push({
@@ -147,6 +156,8 @@
       affiliate_tracking_id:info.tracking_id||'',
       market:info.market,
       product_asin:info.asin,
+      product_id:productId,
+      campaign_channel:campaignChannel||'unknown',
       click_placement:placement,
       page_path:location.pathname
     });
@@ -156,6 +167,8 @@
       affiliate_tracking_id:info.tracking_id||'',
       market:info.market,
       product_asin:info.asin,
+      product_id:productId,
+      campaign_channel:campaignChannel||'unknown',
       click_placement:placement,
       page_path:location.pathname,
       transport_type:'beacon'
