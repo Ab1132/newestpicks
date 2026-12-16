@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-16",
+  "items": {
+    "knaon": {
+      "asin": "B0F7K15ST2",
+      "title": "How a Thermal Printer Prints Without Ink #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-KNAON.mp4",
+      "preflight": "blocked",
+      "error": "HTTPError"
+    },
+    "govee": {
+      "asin": "B0CGHVYLYF",
+      "title": "Why Outdoor LED Lights Create Bright Spots #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Govee.mp4",
+      "preflight": "blocked",
+      "error": "HTTPError"
+    },
+    "aurzen": {
+      "asin": "B0FKMHPCCB",
+      "title": "Why a Bigger Projector Image Can Look Worse #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0b5fb2c296d4f02c3c1d7935391d2c413b08318b/review-videos/2026-12-16-v3/NewestPicks-Aurzen.mp4",
+      "preflight": "blocked",
+      "error": "HTTPError"
+    },
+    "ps5": {
+      "asin": "B0H9RP5H2Q",
+      "title": "How Console Cooling Really Works #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-PS5.mp4",
+      "preflight": "blocked",
+      "error": "HTTPError"
+    },
+    "lock": {
+      "asin": "B0HMWG9BLW",
+      "title": "How a Fingerprint Door Lock Recognizes Your Finger #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Fechadura.mp4",
+      "preflight": "blocked",
+      "error": "HTTPError"
+    }
+  },
+  "errors": []
+}
