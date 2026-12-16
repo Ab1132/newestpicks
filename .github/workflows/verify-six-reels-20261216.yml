@@ -1,0 +1,30 @@
+name: Verify six approved Reels read-only
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/verify-six-reels-20261216.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Read back the six published Reel IDs
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          PYTHONPATH: social
+        run: |
+          python3 - <<'PY'
+          import json
+          from daily_publish_media import request,required
+          t=required('FB_PAGE_TOKEN')
+          root='https://graph.facebook.com/v27.0/'
+          assert request(root+'1451697621368544?fields=id',t)['id']=='1451697621368544'
+          for key,vid in [('knaon','5040047092948216'),('govee','2249222215970338'),('aurzen','1435327139672150'),('ps5','1488583630073200'),('lock','29465358686478375'),('foodsaver','3558674060970120')]:
+              try:
+                  v=request(root+vid+'?fields=id,permalink_url,status',t)
+                  print('VERIFIED',key,json.dumps(v),flush=True)
+              except Exception as e: print('READBACK_FAILED',key,str(e)[:160],flush=True)
+          PY
