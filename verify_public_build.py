@@ -379,6 +379,24 @@ with tempfile.TemporaryDirectory() as tmp:
 assert '<nav class="wrap shopnav" aria-label="Shopping categories"><strong>Shop by category</strong>' not in home
 assert '<details class="shopping-guides">' in home
 
+from urllib.parse import parse_qs
+social=json.loads((root/"social-campaigns.json").read_text(encoding="utf-8"))
+assert social.get("version")==1 and len(social.get("products",[]))==25, "Missing authorized social campaigns"
+assert sum(p["market"]=="US" for p in social["products"])==10
+assert sum(p["market"]=="BR" for p in social["products"])==15
+for item in social["products"]:
+    assert item.get("image") and item.get("currentPriceVerified") is False
+    assert set(item["links"])=={"facebook","instagram","threads","pinterest","youtube"}
+    for channel,url in item["links"].items():
+        u=urlsplit(url); q=parse_qs(u.query)
+        assert u.scheme=="https" and u.hostname=="www.newestpicks.com"
+        assert q.get("utm_source")==[channel] and q.get("utm_medium")==["social"]
+        if item["market"]=="BR":
+            assert u.path=="/br/" and u.fragment.startswith("/produto/")
+        else:
+            assert (root/u.path.lstrip("/")/"index.html").is_file()
+print("Social links verified: 10 US + 15 BR products, five channels per product")
+
 # A genuinely useful, indexable calculator with no remote price requests or invented reviews.
 calc_path=root/"amazon-deal-calculator"/"index.html"
 assert calc_path.is_file() and "https://www.newestpicks.com/amazon-deal-calculator/" in seen, "Deal calculator missing from sitemap"

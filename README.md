@@ -15,3 +15,5 @@ python3 build_markets.py _site
 python3 build_videos.py _site
 python3 verify_public_build.py _site
 ```
+
+For social campaigns, the build exports `/social-campaigns.json`: 10 approved US product destinations, 15 Brazilian destinations, and separate platform UTMs. Product prices are not claimed as current. Rotate themes against the publication history before posting.
