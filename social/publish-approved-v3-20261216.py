@@ -3,14 +3,14 @@ from pathlib import Path
 from daily_publish_media import request,required,assert_id
 from publish import NoRedirect
 ITEMS=[{"key":"knaon","asin":"B0F7K15ST2","title":"How a Thermal Printer Prints Without Ink #Shorts","desc":"Discover how tiny heating elements create shipping labels without ink, and what to check before choosing a KNAON printer.","url":"https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-KNAON.mp4"},{"key":"govee","asin":"B0CGHVYLYF","title":"Why Outdoor LED Lights Create Bright Spots #Shorts","desc":"See how spacing, beam spread and mounting affect the look of Govee outdoor lights.","url":"https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Govee.mp4"},{"key":"aurzen","asin":"B0FKMHPCCB","title":"Why a Bigger Projector Image Can Look Worse #Shorts","desc":"See how image size and room lighting affect a projector picture, and what to check before buying an Aurzen projector.","url":"https://raw.githubusercontent.com/Ab1132/newestpicks/0b5fb2c296d4f02c3c1d7935391d2c413b08318b/review-videos/2026-12-16-v3/NewestPicks-Aurzen.mp4"},{"key":"ps5","asin":"B0H9RP5H2Q","title":"How Console Cooling Really Works #Shorts","desc":"See how heat and airflow interact inside a console. External cooling stands cannot replace built-in cooling.","url":"https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-PS5.mp4"},{"key":"lock","asin":"B0HMWG9BLW","title":"How a Fingerprint Door Lock Recognizes Your Finger #Shorts","desc":"See how fingerprint sensing, matching and the latch mechanism work. Check model compatibility and backup access.","url":"https://raw.githubusercontent.com/Ab1132/newestpicks/784f2bc96f702a343a635fb12e7ef4496143a72a/review-videos/2026-12-16-v3/NewestPicks-Fechadura.mp4"}]
-H=Path('social/history/2026-12-16-approved-animation-v3.json')
+H=Path('social/history/2026-12-16-approved-animation-v3-route-fix.json')
 assert not H.exists(),'Existing ledger: reconcile, never re-run blindly'
 H.parent.mkdir(parents=True,exist_ok=True)
 ledger={'date':'2026-12-16','items':{},'errors':[]}
 def save():
  H.write_text(json.dumps(ledger,indent=2)+'\n')
 def log(*a):print(*a,flush=True)
-def err(e):return str(e)[:160] if isinstance(e,RuntimeError) else type(e).__name__
+def err(e):return ('HTTP '+str(e.code)) if hasattr(e,'code') else str(e)[:160] if isinstance(e,RuntimeError) else type(e).__name__
 def day(s):
  try:return dt.datetime.fromisoformat(s.replace('Z','+00:00')).astimezone(dt.timezone(dt.timedelta(hours=-3))).date()
  except:return None
@@ -18,7 +18,7 @@ today=dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).date()
 assert today.isoformat()=='2026-12-16','Date changed; reconcile new daily limits'
 save()
 def link(x,net):
- return 'https://www.newestpicks.com/product/'+x['asin']+'/?'+up.urlencode({'utm_source':net,'utm_medium':'social','utm_campaign':'newestpicks_us_products','utm_content':x['asin']})
+ return 'https://www.newestpicks.com/product/'+x['asin'].lower()+'/?'+up.urlencode({'utm_source':net,'utm_medium':'social','utm_campaign':'newestpicks_us_products','utm_content':x['asin']})
 def caption(x,net):
  return x['desc']+'\n\n'+('See the product: ' if net!='instagram' else 'Find the product at NewestPicks.com: ')+link(x,net)+'\n\nOriginal educational animation with AI narration; not a hands-on test. As an Amazon Associate, we earn from qualifying purchases. #NewestPicks #HowItWorks'
 def marker(x):return 'np_20261216_'+x['key']+'_v3'

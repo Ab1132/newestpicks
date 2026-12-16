@@ -1,4 +1,4 @@
-name: Publish approved December 16 animation revisions
+name: Publish approved December 16 animations (correct lowercase routes)
 on:
   push:
     branches: [feat/social-official-apis]
@@ -33,10 +33,10 @@ jobs:
       - name: Persist publication results
         if: always()
         run: |
-          if test -f social/history/2026-12-16-approved-animation-v3.json; then
+          if test -f social/history/2026-12-16-approved-animation-v3-route-fix.json; then
             git config user.name newestpicks-bot
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add social/history/2026-12-16-approved-animation-v3.json
+            git add social/history/2026-12-16-approved-animation-v3-route-fix.json
             git commit -m 'Record approved December 16 publication results'
             git pull --rebase origin feat/social-official-apis
             git push origin HEAD:feat/social-official-apis
