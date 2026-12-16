@@ -31,7 +31,8 @@ CSS="""
 """
 GTM_HEAD = "<!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5J2QMVVQ');</script><!-- End Google Tag Manager -->"
 GTM_BODY = "<!-- Google Tag Manager (noscript) --><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-5J2QMVVQ\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\" title=\"Google Tag Manager\"></iframe></noscript><!-- End Google Tag Manager (noscript) -->"
-TRACK = """<script>document.addEventListener('click',function(e){const a=e.target.closest('a[href]');if(!a)return;try{const u=new URL(a.href);if(['amazon.com','www.amazon.com'].includes(u.hostname)&&u.searchParams.get('tag')==='newestpicks20-20'){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'affiliate_click',affiliate_network:'amazon',product_asin:(u.pathname.match(/\\/dp\\/([A-Z0-9]{10})/)||[])[1]||'',page_path:location.pathname});}}catch(_){}});</script>"""
+TRACK = ''  # affiliate-analytics.js tracks outbound clicks once.
+
 CSS += """
 a:focus-visible,button:focus-visible{outline:3px solid #168866;outline-offset:4px}.skip{position:absolute;left:12px;top:-100px;background:white;padding:12px;z-index:10}.skip:focus{top:12px}.tile{transition:border-color .15s}.panel p{max-width:78ch}.button{min-height:44px}.product-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #dce7e1}.toc{background:#fff;color:#142d26}.toc a{display:inline-block;padding:5px 0}.toc li{margin:2px 0}@media(max-width:600px){nav .wrap{gap:12px}nav a{padding:5px 0}.hero,.panel,.tile{padding:17px}.product-choice .button{width:100%;text-align:center}.lead{font-size:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 """
@@ -75,7 +76,7 @@ def document(base,path,title,desc,body,index=True,schema=None):
         if not editorial:
             breadcrumb='<div class="crumb seo-breadcrumb" aria-label="Breadcrumb">'+ ' / '.join(('<a href="'+e(url)+'">'+e(label)+'</a>') if i<len(crumbs)-1 else '<span aria-current="page">'+e(label)+'</span>' for i,(label,url) in enumerate(crumbs))+'</div>'
             body=breadcrumb+body
-    return f'''<!doctype html><html lang="en-US"><head><meta charset="utf-8">{GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(seo_title(path,title))}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{"index,follow" if index else "noindex,follow"}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:site_name" content="NewestPicks"><meta property="og:type" content="{"article" if schema and schema.get("@type")=="Article" else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta name="twitter:card" content="summary">{cover_meta}{tag}<style>{CSS}</style>{layout_css}</head><body>{GTM_BODY}<a class="skip" href="#content">Skip to content</a><nav aria-label="Main navigation"><div class="wrap"><a class="logo" href="{e(base)}/">Newest<span>Picks</span></a>{nav}<a href="{e(base)}/">Product picks</a><a href="{e(base)}/more-picks/">More picks</a></div></nav><main class="{layout_class}" id="content">{body}</main><footer><div class="wrap"><p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p><p>Independent editorial research. No claim of hands-on testing or guaranteed current prices.</p><a href="{e(base)}/deals/">Shopping hub</a> · <a href="{e(base)}/about/">About & editorial standards</a> · <a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/terms/">Terms of Service</a></div></footer>{TRACK}</body></html>'''
+    return f'''<!doctype html><html lang="en-US"><head><meta charset="utf-8">{GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/conversion-ux.css"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(seo_title(path,title))}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{"index,follow" if index else "noindex,follow"}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:site_name" content="NewestPicks"><meta property="og:type" content="{"article" if schema and schema.get("@type")=="Article" else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta name="twitter:card" content="summary">{cover_meta}{tag}<style>{CSS}</style>{layout_css}</head><body>{GTM_BODY}<a class="skip" href="#content">Skip to content</a><nav aria-label="Main navigation"><div class="wrap"><a class="logo" href="{e(base)}/">Newest<span>Picks</span></a>{nav}<a href="{e(base)}/">Product picks</a><a href="{e(base)}/more-picks/">More picks</a></div></nav><main class="{layout_class}" id="content">{body}</main><footer><div class="wrap"><p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p><p>Independent editorial research. No claim of hands-on testing or guaranteed current prices.</p><a href="{e(base)}/deals/">Shopping hub</a> · <a href="{e(base)}/about/">About & editorial standards</a> · <a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/terms/">Terms of Service</a></div></footer>{TRACK}</body></html>'''
 def hero(t,d):return f'<header class="hero"><div class="kicker">NewestPicks • Shop smarter</div><h1>{e(t)}</h1><p class="lead">{e(d)}</p></header>'
 def section(t,p):return f'<section class="panel"><h2>{e(t)}</h2><p>{e(p)}</p></section>'
 def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>{e(t)}</h3><p>{e(d)}</p></a>'
@@ -89,6 +90,7 @@ def generate(dest,items,now,active):
     calc_assets=dest/"seo-tools";calc_assets.mkdir(parents=True,exist_ok=True)
     (calc_assets/"calculator.css").write_text(calc.STYLE,encoding="utf-8")
     (calc_assets/"calculator.js").write_text(calc.SCRIPT,encoding="utf-8")
+    (dest/"conversion-ux.css").write_text("/* Lightweight conversion UX; no remote dependencies. */\n.purchase-path{border:1px solid #cfe0d0;background:#eef5ed;border-radius:12px;padding:16px 18px;margin:16px 0 20px}\n.purchase-path strong{display:block;font-size:16px;color:#173c2d}\n.purchase-path p{font-size:13px;line-height:1.55;color:#3f5448;margin:5px 0 11px}\n.purchase-path>div{display:flex;align-items:center;flex-wrap:wrap;gap:12px}\n.purchase-path .button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;font-weight:800;min-height:48px}\n.purchase-path-secondary{font-size:13px;font-weight:750}\n.shop-product-action .button,.curated-actions .button,.coupon-actions .button,.np-spot-buy,.cardbody .buy,.br-coupon-open{min-height:46px;display:inline-flex;align-items:center;justify-content:center;text-align:center}\n.shop-products,.curated-grid{scroll-margin-top:85px}\na:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1a895b;outline-offset:3px}\n@media(max-width:650px){\n.purchase-path{padding:14px;margin:12px 0 16px}.purchase-path>div{display:grid;grid-template-columns:1fr;gap:7px}.purchase-path .button{width:100%}\n.shop-products-heading{align-items:flex-start;flex-direction:column;gap:4px}.shop-products-heading h2{font-size:clamp(21px,5vw,26px)}\n.shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-product{min-width:0}.shop-product-copy{padding:10px;gap:6px}\n.shop-product-copy h3{font-size:13px;min-height:0;overflow-wrap:anywhere}.shop-product-media{min-height:125px;padding:7px}.shop-product-media img{height:123px}\n.shop-price strong{font-size:17px}.shop-product-action{width:100%}.shop-product-action .button{width:100%;padding:9px 6px;font-size:12px}\n.quick-buy{padding:11px}.quick-buy-row{align-items:stretch;flex-direction:column}.quick-buy-row .button{width:100%;min-height:44px}\n}\n@media(max-width:370px){.shop-product-grid{grid-template-columns:1fr}}\n@media(prefers-reduced-motion:reduce){.product:hover,.shop-product:hover{transform:none!important;transition:none!important}}",encoding="utf-8")
     ed.write_assets(dest)
     paths=['']
     def add(path,title,desc,body,index=True,schema=None):
@@ -291,9 +293,9 @@ def generate(dest,items,now,active):
     curated_title="10 Amazon Products Worth Comparing"
     curated_desc="Compare 10 researched Amazon products with photos, buying checklists and related guides. Verify prices, availability and discounts on Amazon."
     curated_body=(hero(curated_title,"Ten existing catalog products that connect to our shopping guides. Compare suitability before checking the retailer's current price.")
-        +section("How these picks were selected","These editorial picks connect recognizable consumer shopping categories to buying guides visitors have explored on NewestPicks. They are not ranked by verified sales, discounts, reviews or hands-on testing. We cannot confirm today's prices or stock; use each retailer listing for current offers.")
         +'<section aria-label="Ten products to compare"><h2>Compare the exact products</h2><p class="note">Product images and titles open NewestPicks detail pages. Only the clearly marked Amazon buttons lead to an external affiliate listing.</p><div class="curated-grid">'
         +''.join(curated_card(choice,d) for choice,d in featured)+'</div></section>'
+        +section("How these picks were selected","These editorial picks connect recognizable consumer shopping categories to buying guides visitors have explored on NewestPicks. They are not ranked by verified sales, discounts, reviews or hands-on testing. We cannot confirm today's prices or stock; use each retailer listing for current offers.")
         +section("What makes a useful buying decision","Compare exact model numbers, size or capacity, compatible accessories, refill costs, shipping and return policies. A large percentage-off label is not evidence of a current saving. Choose the option that fits your needs, then verify the final price on Amazon.")
         +'<section class="panel"><h2>More ways to compare</h2><p>Use our <a href="/amazon-deal-calculator/">discount and unit-price calculator</a> for values from the retailer, or browse <a href="/amazon-deals/">Amazon buying guides and category pages</a>. The comparison calculator does not check live Amazon prices.</p></section>')
     add("featured-picks/",curated_title,curated_desc,curated_body,
@@ -305,10 +307,10 @@ def generate(dest,items,now,active):
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
             catalog="/#/coupons"
         elif kind=="budget25":
-            selected=[d for d in approved if (p:=current_price(d)) and p["amountCents"]<=2500]
+            selected=[d for d in approved if isinstance((p:=d.get("historicalPrice")),dict) and type(p.get("amountCents")) is int and 0<p["amountCents"]<=2500]
             catalog="/#/all?budget=25"
         elif kind=="budget50":
-            selected=[d for d in approved if (p:=current_price(d)) and p["amountCents"]<=5000]
+            selected=[d for d in approved if isinstance((p:=d.get("historicalPrice")),dict) and type(p.get("amountCents")) is int and 0<p["amountCents"]<=5000]
             catalog="/#/all?budget=50"
         elif kind:
             selected=[d for d in approved if d.get("cat")==kind]
@@ -329,6 +331,8 @@ def generate(dest,items,now,active):
             # The retailer owns its current price/deal information; avoid
             # passing historical research off as a live verified offer.
             body+='<section class="panel"><h2>Looking for offers available right now?</h2><p>Our research catalog is not a real-time Amazon price feed. To browse currently listed Amazon promotions, use the retailer’s deals page and verify the exact price, seller and eligibility there.</p><p><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current deals on Amazon</a> <span class="paid">Paid link · prices are set by Amazon</span></p></section>'
+        if kind in ("budget25","budget50") and selected:
+            body+='<p class="note"><strong>Past prices only.</strong> These products previously had reported prices within this budget, but may cost more now. Verify the current total, delivery and tax at Amazon.</p>'
         if path=="amazon-deals/" and selected and not any(active(d,now) for d in selected):
             body+='<p class="note"><strong>No current deal confirmed.</strong> These are product research picks, not verified discounts. Check current prices and availability on Amazon.</p>'
         if selected and kind!='coupon':
@@ -462,6 +466,21 @@ def generate(dest,items,now,active):
                 cats,_=guide_targets[a["slug"]]
                 href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
                 body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
+        # Intent-matched next step, backed by existing editorial collections.
+        slug=a["slug"]
+        if any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
+            shop_path,shop_label="electronics-deals/","Compare electronics and accessories"
+        elif any(k in slug for k in ("coffee","keurig","kitchen","vegetable","water-bottle","owala","hydrojug","air-fryer")):
+            shop_path,shop_label="kitchen-deals/","Compare kitchen and everyday products"
+        elif any(k in slug for k in ("toothbrush","beauty")):
+            shop_path,shop_label="beauty-deals/","Compare personal care products"
+        elif any(k in slug for k in ("drill","tools")):
+            shop_path,shop_label="tools-deals/","Compare tools and complete kits"
+        elif any(k in slug for k in ("home","office")):
+            shop_path,shop_label="home-deals/","Compare home and office picks"
+        else:
+            shop_path,shop_label="featured-picks/","Explore photographed product picks"
+        body+='<nav class="purchase-path" aria-label="Next shopping steps"><strong>Ready to compare prices?</strong><p>Explore related product options or use the product links above. Verify actual price and availability on Amazon.</p><div><a class="button" href="/'+e(shop_path)+'">'+e(shop_label)+'</a><a class="purchase-path-secondary" href="/amazon-deal-calculator/">Calculate savings and unit prices</a></div></nav>'
         if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
         if a["slug"]=="airpods-pro-3-vs-beats-solo-4":body+='<p class="note">Compare other audio options in our <a href="/electronics-deals/">electronics buying picks</a> and <a href="/blog/headphones-for-commuting-and-travel/">commuting headphones guide</a>.</p>'
         if a["slug"]=="owala-freesip-review":body+='<p class="note">Need more capacity? <a href="/comparisons/owala-freesip-vs-hydrojug-traveler/">Compare the 24 oz FreeSip against the 40 oz HydroJug Traveler</a>.</p>'
@@ -555,7 +574,7 @@ def generate(dest,items,now,active):
         hub=hero("Shop by product type","Explore researched product collections organized by the decision you need to make.")
         hub+=section("How to use these collections","Start with a specific product type, check compatibility and compare exact models. Each collection contains products from our existing catalog with authorized images. Verify current price and availability at the retailer.")
         hub+=section("Start with compatibility, then compare the price","For electronics, confirm ports, operating-system support, dimensions and power needs. For kitchen and household goods, check space, materials and the cost of consumables. For clothing, compare garment measurements and return conditions. For games, check the age range and number of players. A lower price on the wrong variant is not a useful discount.")
-        hub+=section("How price information is labelled","A current price requires a recent official Amazon price check. Historical reports are marked separately, and missing prices are not invented. Check coupons, shipping, tax and the final total directly on the retailer. We may earn a commission on qualifying purchases.")
+        hub+=section("How price information is labelled","The catalog uses dated research observations rather than live API prices. Past prices are marked and missing prices are not invented. Check coupons, shipping, tax and the final total directly on the retailer. We may earn a commission on qualifying purchases.")
         for parent in dict.fromkeys(x[2] for x in topic_pages):
             entries=[x for x in topic_pages if x[2]==parent]
             hub+='<section><h2>'+e(topic_parent_labels[parent][0])+'</h2>'+grid(''.join(link(base,p,l,d) for p,l,_,d,_ in entries))+'</section>'

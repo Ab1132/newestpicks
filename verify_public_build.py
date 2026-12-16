@@ -14,6 +14,7 @@ assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
 assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
 assert 'Shop product picks' in home and 'href="/featured-picks/"' in home, 'Homepage CTA must lead to buying picks'
+assert (root/"conversion-ux.css").is_file() and '/conversion-ux.css' in home, "Mobile conversion stylesheet is absent"
 assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
 for changed_article in ("blog/how-to-use-amazon-coupons/","comparisons/airpods-pro-3-vs-beats-solo-4/","reviews/owala-freesip-review/"):
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
@@ -121,6 +122,8 @@ for file in ("market-selector.js", "br/market.js"):
     assert "/api/" not in js and "br-prices" not in js, f"API call remains: {file}"
 br_markup=(root/"br"/"index.html").read_text(encoding="utf-8")
 assert "data-refresh-id" not in br_markup and "Consultas ao vivo dependem" not in br_markup
+assert '/conversion-ux.css' in br_markup, "Brazil storefront must use mobile conversion styling"
+assert "destination_url:a.href" not in (root/"br"/"market.js").read_text(encoding="utf-8"), "Brazil still duplicates affiliate clicks"
 assert (root/"market-region.json").is_file() and (root/"br"/"market-region.json").is_file()
 print("API-free storefront: static region, historical pricing, no dead refresh buttons verified")
 
