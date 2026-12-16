@@ -7,5 +7,10 @@
   },
   "dependencies": {
     "@vercel/blob": "^2.3.0"
+  },
+  "overrides": {
+    "@vercel/blob": {
+      "undici": "6.29.2"
+    }
   }
 }

@@ -325,6 +325,10 @@ def generate(dest,items,now,active):
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
         body=hero(title,desc)
+        if path=="amazon-deals/":
+            # The retailer owns its current price/deal information; avoid
+            # passing historical research off as a live verified offer.
+            body+='<section class="panel"><h2>Looking for offers available right now?</h2><p>Our research catalog is not a real-time Amazon price feed. To browse currently listed Amazon promotions, use the retailer’s deals page and verify the exact price, seller and eligibility there.</p><p><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current deals on Amazon</a> <span class="paid">Paid link · prices are set by Amazon</span></p></section>'
         if path=="amazon-deals/" and selected and not any(active(d,now) for d in selected):
             body+='<p class="note"><strong>No current deal confirmed.</strong> These are product research picks, not verified discounts. Check current prices and availability on Amazon.</p>'
         if selected and kind!='coupon':

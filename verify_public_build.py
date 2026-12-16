@@ -158,6 +158,8 @@ for path in SHOP_PAGES:
     assert "https://www.newestpicks.com/"+path in seen, f"Missing commercial URL: {path}"
     assert ('href="/'+path+'"') in home, f"Missing homepage category link: {path}"
     commercial=(root/path/"index.html").read_text(encoding="utf-8")
+    if path=="amazon-deals/":
+        assert "Browse current deals on Amazon" in commercial and 'https://www.amazon.com/deals?tag=newestpicks20-20' in commercial, "Missing honest live retailer alternative"
     if path=="amazon-coupons/":
         assert "Reported coupons" in commercial and "Some codes may no longer work" in commercial, "Coupon landing page must preserve reported offers and disclose uncertainty"
     else:
