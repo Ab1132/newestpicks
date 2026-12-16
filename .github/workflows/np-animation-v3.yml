@@ -1,0 +1,56 @@
+name: NewestPicks enhanced animation revisions
+on:
+  push:
+    branches: ["preview/animated-batch-20261216-v2"]
+    paths: [".github/workflows/np-animation-v3.yml"]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  revise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: "preview/animated-batch-20261216-v2"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: NewestPicks-US-*
+          run-id: 49919729365
+          github-token: ${{ github.token }}
+          path: /tmp/np-old
+      - name: Install local canvas rendering
+        run: |
+          command -v ffmpeg
+          cd social/preview-20261216
+          npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
+      - name: Revise all four previews preserving approved Kokoro track
+        working-directory: social/preview-20261216
+        run: |
+          mkdir -p voice
+          for id in knaon govee ventisol intelbras; do
+            cp "/tmp/np-old/NewestPicks-US-$id/$id-timings.json" "voice/$id.json"
+          done
+          for id in knaon govee ventisol intelbras; do
+            node render-v3.mjs "$id" "/tmp/np-old/NewestPicks-US-$id/$id.mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewestPicks-animated-v3
+          path: social/preview-20261216/finished-v3/
+          retention-days: 7
+      - name: Put verified MP4s in isolated public preview branch
+        run: |
+          mkdir -p review-videos/2026-12-16-v3
+          for pair in "knaon:KNAON" "govee:Govee" "ventisol:PS5" "intelbras:Fechadura"; do
+            key="${pair%%:*}"
+            name="${pair##*:}"
+            cp "social/preview-20261216/finished-v3/$key.mp4" "review-videos/2026-12-16-v3/NewestPicks-$name.mp4"
+          done
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add review-videos/2026-12-16-v3
+          git commit -m "Enhanced animated MP4s for direct user review"
+          git push origin HEAD:preview/animated-batch-20261216-v2
+          git rev-parse HEAD
