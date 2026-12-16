@@ -15,16 +15,82 @@
   script.async=true;
   script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(measurementId);
   document.head.appendChild(script);
+  // Fixed campaign IDs, never unique to a person. Remember only the coarse
+  // acquisition channel within the tab, not a visitor ID or a history.
+  const tags={
+    US:{base:'newestpicks20-20',seo:'npusseo-20',facebook:'npusfb-20',instagram:'npusig-20',youtube:'npusyt-20',pinterest:'npuspin-20',threads:'npusthreads-20'},
+    BR:{base:'newestpicks-20',seo:'npbrseo-20',facebook:'npbrfb-20',instagram:'npbrig-20',youtube:'npbryt-20',pinterest:'npbrpinv-20',threads:'npbrthreads-20'}
+  };
+  const sources={google:'seo',bing:'seo',yahoo:'seo',duckduckgo:'seo',seo:'seo',organic:'seo',facebook:'facebook',fb:'facebook',instagram:'instagram',ig:'instagram',youtube:'youtube',yt:'youtube',pinterest:'pinterest',pin:'pinterest',threads:'threads'};
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const normalize=v=>String(v||'').trim().toLowerCase();
+  const isHost=(host,domain)=>host===domain||host.endsWith('.'+domain);
+  function channel(){
+    const key='np_campaign_channel_v1';
+    let current=''; let known=false;
+    try{
+      const page=new URL(location.href);
+      if(page.searchParams.has('utm_source')){
+        const source=normalize(page.searchParams.get('utm_source'));
+        const medium=normalize(page.searchParams.get('utm_medium'));
+        current=own(sources,source)?sources[source]:'';
+        if(current==='seo'&&/^(cpc|ppc|paid|paidsearch|paid_search)$/.test(medium))current='';
+        known=true;
+      }else if(document.referrer){
+        const host=new URL(document.referrer).hostname.toLowerCase();
+        if(!isHost(host,'newestpicks.com')){
+          known=true;
+          if(isHost(host,'facebook.com')||isHost(host,'fb.com'))current='facebook';
+          else if(isHost(host,'instagram.com'))current='instagram';
+          else if(isHost(host,'threads.net')||isHost(host,'threads.com'))current='threads';
+          else if(isHost(host,'youtube.com')||isHost(host,'youtu.be'))current='youtube';
+          else if(isHost(host,'pinterest.com')||isHost(host,'pinterest.com.br')||isHost(host,'pin.it'))current='pinterest';
+          else if(/^(?:[a-z0-9-]+\.)*google\.(?:com(?:\.br)?|[a-z]{2}|co\.[a-z]{2})$/.test(host)||isHost(host,'bing.com')||isHost(host,'duckduckgo.com')||isHost(host,'yahoo.com'))current='seo';
+        }
+      }
+      if(known){
+        if(current)window.sessionStorage?.setItem(key,current);
+        else window.sessionStorage?.removeItem(key);
+      }else{
+        const stored=window.sessionStorage?.getItem(key);
+        if(stored&&own(tags.US,stored)&&stored!=='base')current=stored;
+      }
+    }catch(_){}
+    return current;
+  }
+  const campaignChannel=channel();
+  function amazonMarket(url){
+    const host=url.hostname.toLowerCase();
+    if(url.protocol!=='https:')return '';
+    if(host==='amazon.com'||host==='www.amazon.com')return 'US';
+    if(host==='amazon.com.br'||host==='www.amazon.com.br')return 'BR';
+    return '';
+  }
+  function tagLink(a){
+    if(!campaignChannel||!a||!a.href)return;
+    try{
+      const url=new URL(a.href,location.href), market=amazonMarket(url);
+      if(!market||url.searchParams.get('tag')!==tags[market].base)return;
+      const tag=tags[market][campaignChannel];
+      if(!tag)return;
+      url.searchParams.set('tag',tag);
+      a.href=url.href;
+    }catch(_){}
+  }
+  function prepareLink(event){
+    const a=event.target&&event.target.closest&&event.target.closest('a[href]');
+    tagLink(a);
+  }
   function destination(a){
     if(!a||!a.href)return null;
     let url;
     try{url=new URL(a.href,location.href)}catch(_){return null}
     if(url.protocol!=='https:')return null;
     const host=url.hostname.toLowerCase();
-    if((host==='amazon.com'||host==='www.amazon.com')&&url.searchParams.get('tag')==='newestpicks20-20')
-      return {market:'US',network:'amazon',asin:(url.pathname.match(/\/dp\/([a-z0-9]{10})/i)||[])[1]||''};
-    if((host==='amazon.com.br'||host==='www.amazon.com.br')&&url.searchParams.get('tag')==='newestpicks-20')
-      return {market:'BR',network:'amazon',asin:(url.pathname.match(/\/dp\/([a-z0-9]{10})/i)||[])[1]||''};
+    if((host==='amazon.com'||host==='www.amazon.com')&&Object.values(tags.US).includes(url.searchParams.get('tag')))
+      return {market:'US',network:'amazon',tracking_id:url.searchParams.get('tag'),asin:(url.pathname.match(/\/dp\/([a-z0-9]{10})/i)||[])[1]||''};
+    if((host==='amazon.com.br'||host==='www.amazon.com.br')&&Object.values(tags.BR).includes(url.searchParams.get('tag')))
+      return {market:'BR',network:'amazon',tracking_id:url.searchParams.get('tag'),asin:(url.pathname.match(/\/dp\/([a-z0-9]{10})/i)||[])[1]||''};
     if(a.dataset&&a.dataset.affiliate==='true'&&a.dataset.store==='ml'&&
        (host==='mercadolivre.com.br'||host.endsWith('.mercadolivre.com.br')||
         host==='mercadolivre.com'||host.endsWith('.mercadolivre.com')||host==='meli.la'))
@@ -61,6 +127,7 @@
         }
       }catch(_){}
     }
+    tagLink(a);
     const info=destination(a);
     if(!info)return;
     // Capture commercial placement without visitor search or retailer URL data.
@@ -77,6 +144,7 @@
     window.dataLayer.push({
       event:'np_affiliate_outbound',
       affiliate_network:info.network,
+      affiliate_tracking_id:info.tracking_id||'',
       market:info.market,
       product_asin:info.asin,
       click_placement:placement,
@@ -85,6 +153,7 @@
     window.gtag('event','affiliate_click',{
       send_to:measurementId,
       affiliate_network:info.network,
+      affiliate_tracking_id:info.tracking_id||'',
       market:info.market,
       product_asin:info.asin,
       click_placement:placement,
@@ -92,6 +161,8 @@
       transport_type:'beacon'
     });
   }
+  document.addEventListener('pointerdown',prepareLink,true);
+  document.addEventListener('contextmenu',prepareLink,true);
   document.addEventListener('click',recordClick,true);
   document.addEventListener('auxclick',recordClick,true);
 })();
