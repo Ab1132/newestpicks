@@ -1,0 +1,47 @@
+name: Render Aurzen enhanced animation with Kokoro
+on:
+  push:
+    branches: ["preview/animated-aurzen-v3"]
+    paths: [".github/workflows/np-aurzen-v3.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: "preview/animated-aurzen-v3"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install open source animation and voice dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg fonts-dejavu-core
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          python -m pip install --quiet kokoro==0.9.4 soundfile 'numpy<2.3' 'spacy>=3.8,<3.9'
+          cd social/preview-20261216
+          npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
+      - name: Render Aurzen v3
+        working-directory: social/preview-20261216
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python voice.py aurzen
+          node render-v3.mjs aurzen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewestPicks-Aurzen-v3
+          path: social/preview-20261216/finished-v3/
+          retention-days: 7
+      - name: Save direct MP4 review link
+        run: |
+          mkdir -p review-videos/2026-12-16-v3
+          cp social/preview-20261216/finished-v3/aurzen.mp4 review-videos/2026-12-16-v3/NewestPicks-Aurzen.mp4
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add review-videos/2026-12-16-v3/NewestPicks-Aurzen.mp4
+          git commit -m "Aurzen enhanced animation for review only"
+          git push origin HEAD:preview/animated-aurzen-v3
