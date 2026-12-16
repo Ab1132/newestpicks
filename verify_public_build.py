@@ -13,6 +13,7 @@ home = (root / "index.html").read_text(encoding="utf-8")
 assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
 assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
+assert 'Shop product picks' in home and 'href="/featured-picks/"' in home, 'Homepage CTA must lead to buying picks'
 assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
 for changed_article in ("blog/how-to-use-amazon-coupons/","comparisons/airpods-pro-3-vs-beats-solo-4/","reviews/owala-freesip-review/"):
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
@@ -162,6 +163,9 @@ for path in SHOP_PAGES:
     else:
         assert "Price and promotion accuracy" in commercial, f"Missing price transparency on {path}"
         assert any(marker in commercial for marker in ("shop-product-grid","No recent Amazon price checks confirm products under","No recently collected products in this category","No active promotions recently confirmed")), f"Missing product grid or honest empty state: {path}"
+        if path in ("electronics-deals/","kitchen-deals/","beauty-deals/","home-deals/","tools-deals/","amazon-deals/"):
+            assert '<div class="shop-product-grid">' in commercial, f"Missing product cards: {path}"
+            assert commercial.index('<div class="shop-product-grid">') < commercial.index('Price and promotion accuracy'), f"Products are buried below advice: {path}"
 for page in (root/"product").glob("*/index.html"):
     html=page.read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
@@ -244,6 +248,8 @@ assert.deepEqual(Array.from(hits.map(x=>x[2].market)),['US','BR','BR']);
 assert.equal(hits[0][2].product_asin,'B0FQFB8FMG');
 assert.equal(hits[2][2].affiliate_network,'mercadolivre');
 assert.equal(hits[0][2].send_to,'G-T8EWC5BSV9');
+assert.equal(hits[0][2].click_placement,'other');
+assert.equal(diagnostics[0].click_placement,'other');
 assert.ok(!JSON.stringify(hits).includes('coupon_code'));
 click('https://www.newestpicks.com/product/b0fqfb8fmg/',{curatedAsin:'B0FQFB8FMG',curatedAction:'details'});
 click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20',{curatedAsin:'B0FQFB8FMG',curatedAction:'amazon'});

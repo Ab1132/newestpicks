@@ -63,6 +63,15 @@
     }
     const info=destination(a);
     if(!info)return;
+    // Capture commercial placement without visitor search or retailer URL data.
+    const inside=selector=>!!(a&&a.closest&&a.closest(selector));
+    const placement=inside('.np-spotlight')?'home_spotlight':
+      inside('.featured-strip')?'featured_carousel':
+      inside('.quick-buy')?'guide_quick_buy':
+      inside('.shop-product')?'editorial_product_card':
+      inside('.br-coupon-card')?'br_coupon':
+      inside('.product')?'catalog_product_card':
+      inside('.curated-card')?'featured_product_card':'other';
     // Diagnostic event for GTM, distinct from the GA4 conversion name.
     // Do not expose the destination query, search text or coupon codes.
     window.dataLayer.push({
@@ -70,6 +79,7 @@
       affiliate_network:info.network,
       market:info.market,
       product_asin:info.asin,
+      click_placement:placement,
       page_path:location.pathname
     });
     window.gtag('event','affiliate_click',{
@@ -77,6 +87,7 @@
       affiliate_network:info.network,
       market:info.market,
       product_asin:info.asin,
+      click_placement:placement,
       page_path:location.pathname,
       transport_type:'beacon'
     });

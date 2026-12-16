@@ -315,12 +315,22 @@ def generate(dest,items,now,active):
             catalog="/#/category/"+kind
         else:
             selected=[d for d in approved if active(d,now)]
-            catalog="/#/all?offer=deals"
+            # When none is verified, show ordinary picks instead of a dead end.
+            if selected:
+                catalog="/#/all?offer=deals"
+            else:
+                selected=[d for d in approved if d.get("img")][:12]
+                catalog="/#/all"
         selected=selected[:48 if kind=="coupon" else 12]
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
         catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
-        body=hero(title,desc)+f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
-        if selected and kind!='coupon':body+=quick_buy(selected,'#category-product-picks')
+        body=hero(title,desc)
+        if path=="amazon-deals/" and selected and not any(active(d,now) for d in selected):
+            body+='<p class="note"><strong>No current deal confirmed.</strong> These are product research picks, not verified discounts. Check current prices and availability on Amazon.</p>'
+        if selected and kind!='coupon':
+            # Put real products and direct merchant links before long guidance.
+            body+=shop_product_cards(selected)
+        body+=f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
         body+=section(h1,p1)+section(h2,p2)
         for extra_title,extra_text in SHOP_DETAILS[path]:
             body+=section(extra_title,extra_text)
@@ -341,7 +351,7 @@ def generate(dest,items,now,active):
             body+='<section><h2>Reported coupons</h2><p class="note">'+str(len(selected))+' reported coupon records. Some codes may no longer work.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No reported coupons are currently listed.</p>')+'</div></section>'
             body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons →</a></p>'+coupon_script
         elif selected:
-            body+=shop_product_cards(selected)
+            pass  # Product cards are already displayed near the top.
         elif kind.startswith("budget"):
             budget="$25" if kind=="budget25" else "$50"
             body+='<section class="panel"><h2>No recent Amazon price checks confirm products under '+budget+'</h2><p>We will not label a product as within this budget without a recent Amazon price check. Browse the full catalog and confirm the live price and final checkout total.</p></section>'
@@ -416,6 +426,12 @@ def generate(dest,items,now,active):
         "cordless-drill-12v-vs-18v-buying-guide":(("tools",),("cordless drill","drill kit","drill driver")),
         "air-fryer-size-capacity-buying-guide":(("kitchen",),("air fryer","airfryer")),
         "electric-toothbrush-head-compatibility-guide":(("beauty",),("toothbrush","brush head","sonicare","oral-b")),
+        "headphones-for-commuting-and-travel":(("electronics",),("headphones","earbuds","airpods","beats")),
+        "headphone-gift-buying-guide":(("electronics",),("headphones","earbuds","airpods","beats")),
+        "water-bottle-size-for-work-and-gym":(("kitchen",),("water bottle","tumbler","freesip","hydrojug")),
+        "single-serve-coffee-maker-cost-guide":(("kitchen",),("coffee maker","keurig","espresso","single serve")),
+        "vegetable-chopper-vs-knife":(("kitchen",),("vegetable chopper","knife","knives")),
+        "practical-kitchen-gifts":(("kitchen",),("kitchen","coffee","blender","air fryer","toaster")),
     }
     for a in articles:
         a=dict(a)
