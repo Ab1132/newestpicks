@@ -1,0 +1,40 @@
+name: Make direct review MP4 links
+on:
+  push:
+    branches: ["preview/animated-batch-20261216-v2"]
+    paths: [".github/workflows/np-review-links-20261216.yml"]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: "preview/animated-batch-20261216-v2"
+      - name: Download existing preview artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: NewestPicks-US-*
+          run-id: 49919729365
+          github-token: ${{ github.token }}
+          path: /tmp/np-review
+      - name: Store direct MP4 review files on isolated preview branch
+        run: |
+          mkdir -p review-videos/2026-12-16
+          for pair in "knaon:KNAON" "govee:Govee" "ventisol:PS5" "intelbras:Fechadura" "aurzen:Aurzen"; do
+            key="${pair%%:*}"
+            name="${pair##*:}"
+            f="/tmp/np-review/NewestPicks-US-$key/$key.mp4"
+            if test -s "$f"; then cp "$f" "review-videos/2026-12-16/NewestPicks-$name.mp4"; fi
+          done
+          test "$(find review-videos/2026-12-16 -name '*.mp4' | wc -l)" -ge 4
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add review-videos/2026-12-16
+          git commit -m "Provide direct review downloads (no social publication)"
+          git push origin HEAD:preview/animated-batch-20261216-v2
+          git rev-parse HEAD
+          ls -lh review-videos/2026-12-16
