@@ -22,6 +22,8 @@ jobs:
           path: /tmp/np-old
       - name: Install local canvas rendering
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
           command -v ffmpeg
           cd social/preview-20261216
           npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
