@@ -397,6 +397,13 @@ for item in social["products"]:
             assert (root/u.path.lstrip("/")/"index.html").is_file()
 print("Social links verified: 10 US + 15 BR products, five channels per product")
 
+# Search and social previews must not claim prices or use nonexistent images.
+preview=(root/"product"/"b0764hs4sl"/"index.html").read_text(encoding="utf-8")
+assert '<meta property="og:image" content="https://' in preview, "Product social preview needs a real product image"
+assert '<meta name="twitter:card" content="summary_large_image">' in preview
+for route in ("electronics-deals/","shopping/usb-c-chargers/","reviews/keurig-k-express-review/"):
+    page=(root/route/"index.html").read_text(encoding="utf-8")
+    assert '<meta property="og:image" content="https://' in page, f"Missing sharing thumbnail: {route}"
 # A genuinely useful, indexable calculator with no remote price requests or invented reviews.
 calc_path=root/"amazon-deal-calculator"/"index.html"
 assert calc_path.is_file() and "https://www.newestpicks.com/amazon-deal-calculator/" in seen, "Deal calculator missing from sitemap"
