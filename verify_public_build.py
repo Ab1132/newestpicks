@@ -261,6 +261,32 @@ assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','a
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
 assert.equal(window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
+
+function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
+  const handlers={}, window={dataLayer:[],sessionStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;},removeItem:()=>{stored='';}}};
+  const document={referrer:ref,head:{appendChild:()=>{}},createElement:()=>({}),addEventListener:(type,fn)=>{handlers[type]=fn;}};
+  vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window,document,location:{href,pathname:'/'},URL,Date,encodeURIComponent});
+  const click=(href,dataset={})=>{const a={href,dataset};handlers.click({target:{closest:()=>a}});return new URL(a.href);};
+  assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20&th=1').searchParams.get('tag'),expectedUS);
+  assert.equal(click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20').searchParams.get('tag'),expectedBR);
+  assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=other-20').searchParams.get('tag'),'other-20');
+  assert.equal(click('https://amazon.com.evil.example/dp/B0FQFB8FMG?tag=newestpicks20-20').searchParams.get('tag'),'newestpicks20-20');
+  assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20&th=1').searchParams.get('th'),'1');
+  const hits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click');
+  assert.equal(hits.length,3);
+  assert.equal(hits[0][2].affiliate_tracking_id,expectedUS);
+  assert.equal(hits[1][2].affiliate_tracking_id,expectedBR);
+}
+for(const [source,us,br] of [['google','npusseo-20','npbrseo-20'],['facebook','npusfb-20','npbrfb-20'],['instagram','npusig-20','npbrig-20'],['youtube','npusyt-20','npbryt-20'],['pinterest','npuspin-20','npbrpinv-20'],['threads','npusthreads-20','npbrthreads-20']]){
+  campaignTest('https://www.newestpicks.com/?utm_source='+source,'',us,br);
+}
+campaignTest('https://www.newestpicks.com/','https://www.google.com.br/','npusseo-20','npbrseo-20');
+campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','npusig-20','npbrig-20');
+campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','npuspin-20','npbrpinv-20','pinterest');
+campaignTest('https://www.newestpicks.com/?utm_source=unknown','','newestpicks20-20','newestpicks-20','pinterest');
+campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20');
+console.log('Campaign tracking: 12 IDs, referrers, tab navigation, fallback and foreign tags passed');
+
 """
 with tempfile.TemporaryDirectory() as tmp:
     fixture=Path(tmp)/"affiliate-bridge-test.js"
