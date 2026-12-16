@@ -1,0 +1,92 @@
+[
+  {
+    "id": "knaon",
+    "market": "US",
+    "voice": "am_michael",
+    "lang": "a",
+    "name": "KNAON thermal label printer",
+    "product": "B0F7K15ST2",
+    "lines": [
+      "A printer without ink? It sounds impossible, but this little thermal printer can produce a shipping label without a cartridge.",
+      "Inside, a row of microscopic heating elements sits next to a roller that feeds specially coated paper.",
+      "The controller switches tiny elements on and off. Heat darkens the coating exactly where letters and barcodes should appear.",
+      "As the paper moves, each new line joins the previous one, building the image without liquid ink or toner.",
+      "But this technology has a tradeoff. Thermal labels may fade when exposed to heat, light or certain chemicals.",
+      "Before buying, check the label size, computer or phone compatibility, and software requirements. The labels themselves are still a recurring cost.",
+      "Compare the KNAON thermal label printer at NewestPicks dot com. Always check the current price, specifications and availability on the retailer's website."
+    ],
+    "landing": "https://www.newestpicks.com/product/b0f7k15st2/"
+  },
+  {
+    "id": "govee",
+    "market": "US",
+    "voice": "am_michael",
+    "lang": "a",
+    "name": "Govee Permanent Outdoor Lights Pro",
+    "product": "B0CGHVYLYF",
+    "lines": [
+      "Why do some houses have smooth colorful outdoor lighting while others have a row of harsh bright spots? The answer is the shape of the light beam.",
+      "Each LED module sends light outward across a particular angle, creating a pool of light on the nearby surface.",
+      "When the module sits very close to the wall, that pool can become narrow and concentrated. The mounting position changes the way light spreads.",
+      "When neighboring pools overlap, the pattern can look more continuous. The actual effect depends on the surface, layout and installation.",
+      "A controller sends signals to the lights to change colors and patterns. Different systems support different combinations and extensions.",
+      "Measure the roofline and check the mounting instructions, outdoor rating and included parts. Do not assume the power supply has identical weather protection.",
+      "Compare Govee Permanent Outdoor Lights Pro at NewestPicks dot com. Verify the exact kit, installation requirements and current price at the retailer."
+    ],
+    "landing": "https://www.newestpicks.com/product/b0cghvylyf/"
+  },
+  {
+    "id": "aurzen",
+    "market": "US",
+    "voice": "am_michael",
+    "lang": "a",
+    "name": "Aurzen portable projector",
+    "product": "B0FKMHPCCB",
+    "lines": [
+      "A bigger projector picture can actually look worse. Before you move your projector farther from the wall, here is what happens to the light.",
+      "Inside a projector, an optical system sends light through a lens and spreads the image over the surface in front of you.",
+      "As the image grows, the same light covers a larger area. Each part can look dimmer, even though the picture is physically bigger.",
+      "Ambient light makes this effect more obvious. A dark area on screen cannot look darker than the light already reaching the surface.",
+      "That is why a smaller picture in a darker room can look better than a huge picture in a brightly lit space.",
+      "Before buying, check native resolution, throw distance, app compatibility and how the manufacturer measures brightness. Digital keystone correction may sacrifice some detail.",
+      "Compare the Aurzen portable projector at NewestPicks dot com. Check the exact model, current price and retailer's specifications before you decide."
+    ],
+    "landing": "https://www.newestpicks.com/product/b0fkmhpccb/"
+  },
+  {
+    "id": "ventisol",
+    "market": "BR",
+    "voice": "pm_alex",
+    "lang": "p",
+    "name": "Ventisol Turbo 50 cm",
+    "product": "MLB14434776",
+    "lines": [
+      "Por que um ventilador consegue refrescar você sem gelar o ar do quarto? O segredo está no movimento do ar e na troca de calor.",
+      "Dentro do ventilador, um motor elétrico faz as pás girarem. O formato das pás empurra o ar em uma direção.",
+      "Quando esse ar passa pela pele, ele ajuda a retirar calor e favorece a evaporação do suor. Assim você pode sentir mais conforto.",
+      "Mas isso não significa que o aparelho esteja refrigerando o ambiente. Um ventilador funciona de maneira diferente de um ar condicionado.",
+      "O diâmetro das pás, a velocidade, o formato e a posição do ventilador influenciam a distribuição do ar.",
+      "Antes de comprar, confira a tensão elétrica, a estabilidade da base, o espaço disponível e o nível de ruído. Mantenha a grade instalada.",
+      "Compare o Ventisol Turbo de cinquenta centímetros no NewestPicks ponto com. Confira o preço atual, a versão e as condições de compra diretamente no Mercado Livre."
+    ],
+    "landing": "https://www.newestpicks.com/br/#/produto/MLB14434776"
+  },
+  {
+    "id": "intelbras",
+    "market": "BR",
+    "voice": "pm_alex",
+    "lang": "p",
+    "name": "Intelbras FR 101 V",
+    "product": "MLB63279922",
+    "lines": [
+      "Como uma fechadura digital consegue destravar a porta sem uma chave tradicional? O segredo é a comunicação entre os componentes eletrônicos e mecânicos.",
+      "Quando você digita uma senha cadastrada, o circuito verifica se a informação corresponde a uma credencial autorizada.",
+      "Se a verificação for bem sucedida, um mecanismo elétrico aciona a trava e permite que a porta seja aberta.",
+      "Se a informação não corresponder, a trava permanece fechada. O funcionamento exato varia entre os modelos e os sistemas de instalação.",
+      "A alimentação também merece atenção. Confira o tipo de pilha ou bateria e o procedimento do fabricante em caso de falta de energia.",
+      "Antes de comprar, meça a espessura da porta, confira o espaço de instalação e consulte o manual. Considere a instalação profissional.",
+      "Compare a fechadura Intelbras FR cento e um V no NewestPicks ponto com. Verifique o preço atual e as especificações diretamente no Mercado Livre."
+    ],
+    "landing": "https://www.newestpicks.com/br/#/produto/MLB63279922"
+  }
+]

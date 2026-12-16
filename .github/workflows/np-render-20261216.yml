@@ -1,0 +1,41 @@
+name: Render 5 NewestPicks animation previews (no upload)
+on:
+  push:
+    branches: ["preview/animated-batch-20261216-v2"]
+    paths: [".github/workflows/np-render-20261216.yml"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [knaon, govee, aurzen, ventisol, intelbras]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free local speech and animation tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg fonts-dejavu-core
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install --quiet kokoro==0.9.4 soundfile numpy
+          cd social/preview-20261216
+          npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
+      - name: Render new animation with Kokoro
+        working-directory: social/preview-20261216
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python voice.py ${{ matrix.id }}
+          node render.mjs ${{ matrix.id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewestPicks-${{ matrix.id }}
+          path: social/preview-20261216/finished/
+          if-no-files-found: error
+          retention-days: 7
