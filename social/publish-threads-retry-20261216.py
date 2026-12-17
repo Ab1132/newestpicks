@@ -3,7 +3,7 @@ from pathlib import Path
 from daily_publish_media import request,required,assert_id
 from publish import publish
 items=json.loads(Path('social/posts-20261216.json').read_text())
-H=Path('social/history/2026-12-16-threads-retry.json')
+H=Path('social/history/2026-12-16-threads-retry-2.json')
 assert not H.exists()
 ledger={'posts':{},'blocked':{}}
 def save(): H.write_text(json.dumps(ledger,indent=2)+'\n')
