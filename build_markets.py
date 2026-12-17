@@ -1138,7 +1138,91 @@ def generate_br_category_pages(dest):
  sitemap.write_text(xml,encoding='utf-8')
  print(f"BR SEO: {len(chosen)} crawlable category pages with real catalog products, editorial guidance and internal links")
 
+
+# Market-specific editorial SEO: stable URLs and genuinely useful buyer guidance.
+def generate_market_discovery(dest):
+ guides=[
+ ("como-usar-cupons-amazon","Como usar cupons da Amazon Brasil","Aprenda a aplicar cupons da Amazon, conferir elegibilidade e calcular o desconto final antes de comprar.",[
+ ("Como funciona o cupom","Abra o anúncio da variante que deseja comprar. Se houver opção de ativar um cupom, selecione-a antes de adicionar o produto ao carrinho. Se a promoção exigir um código, informe-o no campo indicado durante a finalização da compra. Nem todos os produtos ou contas são elegíveis."),
+ ("Por que o desconto não aparece?","Confira vendedor, tamanho, cor, quantidade, validade, mínimo de compra e restrições de conta. Alterar a variante pode mudar a elegibilidade. Não finalize a compra contando com um desconto que não esteja visível no resumo final."),
+ ("Exemplo de economia","Se um item de R$ 120 tiver desconto efetivo de R$ 20, o subtotal será R$ 100. Um frete de R$ 15 leva o total a R$ 115. Compare com outro vendedor que ofereça R$ 110 com frete gratuito. O menor subtotal nem sempre representa o menor gasto."),
+ ("Cupons informados e ofertas confirmadas","Nossa lista preserva registros de cupons para consulta; eles podem deixar de funcionar. Confira o código e a condição na Amazon antes de pagar. Não recomendamos comprar algo desnecessário apenas para aproveitar uma promoção.")],
+ [("Consultar cupons Amazon Brasil","/br/cupons/"),("Comparar ofertas da Amazon e Mercado Livre","/br/guias/comparar-amazon-mercado-livre/")]),
+ ("comparar-amazon-mercado-livre","Amazon ou Mercado Livre: como comparar preços","Compare o custo final, vendedor, garantia, entrega e condições de devolução na Amazon Brasil e no Mercado Livre.",[
+ ("Compare o mesmo produto","Use o modelo exato, a capacidade, a voltagem e a quantidade do anúncio. Uma foto parecida não garante que os produtos sejam equivalentes. Em acessórios, confira se a peça é original ou compatível e se inclui o cabo ou adaptador esperado."),
+ ("Calcule o preço final","Some o preço do produto, o frete e outros custos aplicáveis, subtraindo somente descontos que você consegue usar. Exemplo: R$ 95 mais R$ 20 de frete custa mais do que R$ 109 com entrega gratuita."),
+ ("Verifique vendedor e garantia","Observe quem vende e quem entrega, a reputação disponível, a documentação fiscal, a garantia oferecida e as condições de devolução do anúncio. Não presuma que todos os vendedores seguem as mesmas condições."),
+ ("Quando cada opção faz sentido","Se o prazo importa, compare a previsão para seu endereço. Se o produto tiver reposição ou assistência frequente, considere custo e disponibilidade de acessórios. Compare o valor total no momento da compra, porque as duas lojas podem alterar preços e promoções.")],
+ [("Ver catálogo brasileiro","/br/"),("Ver cupons Amazon","/br/cupons/"),("Ofertas de eletrônicos","/br/ofertas/eletronicos/")]),
+ ("como-escolher-air-fryer","Como escolher air fryer: tamanho e voltagem","Compare capacidade útil, voltagem, dimensões, limpeza e custo de uma air fryer antes de comprar.",[
+ ("Capacidade útil e rotina","A litragem informada não revela toda a área disponível no cesto. Compare as dimensões internas e o espaço para distribuir os alimentos. Para cozinhar várias porções ao mesmo tempo, confira também se será necessário preparar em etapas."),
+ ("Voltagem e instalação","Confirme a tensão da sua tomada e a tensão do aparelho no anúncio. Consulte as orientações do fabricante sobre instalação, tomada e espaço de ventilação; não assuma que todos os modelos são bivolt."),
+ ("Limpeza e manutenção","Confira se cesto e bandeja são removíveis e siga as instruções de limpeza. Verifique se peças de reposição são vendidas para aquele modelo. Compare também as dimensões externas para não comprar um aparelho que não cabe na bancada."),
+ ("Quanto custa usar?","Para estimar o consumo máximo teórico, multiplique a potência em kW pelo tempo em horas. Uma potência nominal de 1,5 kW durante 20 minutos equivale a 0,5 kWh se mantida continuamente. O consumo real varia com o controle de temperatura. Multiplique pela tarifa da sua conta para obter uma estimativa de custo.")],
+ [("Comparar produtos de casa e cozinha","/br/ofertas/casa-e-cozinha/"),("Ver ofertas brasileiras","/br/")]),
+ ("carregador-usb-c-como-escolher","Como escolher carregador USB-C e cabo","Entenda potência, protocolos USB-C, compatibilidade do cabo e requisitos do seu aparelho antes de comprar.",[
+ ("Potência não é velocidade garantida","Confira a potência e o protocolo aceitos pelo aparelho e pelo carregador. A carga real depende da combinação dos dois e do cabo. Um carregador de potência maior não obriga um aparelho compatível a consumir toda essa potência."),
+ ("USB-C não significa a mesma capacidade","O formato do conector não informa sozinho a velocidade de dados ou a capacidade de energia do cabo. Verifique as especificações do fabricante e a potência suportada, especialmente para notebooks e acessórios com maior demanda."),
+ ("Carregadores com várias portas","Leia a tabela de distribuição de potência quando várias portas são usadas ao mesmo tempo. Um valor de potência total não implica que cada porta possa entregar esse valor simultaneamente."),
+ ("Compra e segurança","Confira o modelo, o tipo de tomada, as informações de conformidade aplicáveis e a reputação do vendedor. Evite acessórios sem especificações claras. Compare o custo total incluindo o cabo necessário, e não apenas o preço do adaptador.")],
+ [("Comparar eletrônicos","/br/ofertas/eletronicos/"),("Ver acessórios de informática","/br/ofertas/informatica/")]),
+ ("como-comparar-preco-por-unidade","Como calcular preço por unidade e economizar","Calcule preço por unidade, quilo ou litro para comparar embalagens e kits sem depender de percentuais promocionais.",[
+ ("Use a mesma unidade de medida","Divida o preço final pela quantidade útil. Para comparar embalagens diferentes, use reais por unidade, por litro, por quilo ou por 100 g. Inclua o frete se ele fizer parte do custo da compra."),
+ ("Exemplo prático","Um pacote com 12 unidades por R$ 36 custa R$ 3 por unidade. Um pacote com 20 unidades por R$ 54 custa R$ 2,70 por unidade. A embalagem maior é mais barata por unidade, mas exige gastar R$ 18 a mais no pedido."),
+ ("Evite desperdício","O menor preço por unidade só ajuda quando você usa o conteúdo dentro das condições de armazenamento e validade. Considere o espaço disponível, a necessidade real e se o produto é o mesmo em qualidade e quantidade."),
+ ("Confira o desconto final","Se o preço promocional depender de assinatura, cupom ou compra mínima, calcule a economia apenas se essas condições fizerem sentido para você. Compare o valor final do carrinho antes de concluir o pedido.")],
+ [("Ver produtos de casa e cozinha","/br/ofertas/casa-e-cozinha/"),("Ver cupons Amazon Brasil","/br/cupons/")])
+ ]
+ def page_path(url):
+  return dest/url.strip("/")/"index.html"
+ def links(items):
+  return '<ul style="line-height:1.8;padding-left:22px">'+''.join(f'<li><a href="{e(url)}">{e(label)}</a></li>' for label,url in items if page_path(url).is_file() or url.startswith("/br/guias/"))+'</ul>'
+ def add_block(target,block):
+  html=target.read_text(encoding="utf-8")
+  left,sep,right=html.rpartition("</main>")
+  assert sep, str(target)
+  target.write_text(left+block+sep+right,encoding="utf-8")
+ def doc(path,title,desc,body,typ):
+  url=BASE+path
+  schema={"@context":"https://schema.org","@graph":[{"@type":typ,"name":title,"headline":title,"description":desc,"url":url,"inLanguage":"pt-BR","publisher":{"@type":"Organization","name":"NewestPicks","url":BASE+"/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Brasil","item":BASE+"/br/"},{"@type":"ListItem","position":2,"name":"Guias de compras","item":BASE+"/br/guias/"}]+([{"@type":"ListItem","position":3,"name":title,"item":url}] if path!="/br/guias/" else [])}]}
+  ld=json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")
+  result=f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>{e(title)} | NewestPicks</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:type" content="{'article' if typ=='Article' else 'website'}"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:image" content="{BASE}/brand-logo.png"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/br/style.css"><link rel="stylesheet" href="/conversion-ux.css">{GTM}<script src="/affiliate-analytics.js" defer></script><script type="application/ld+json">{ld}</script></head><body>{GTM_NOSCRIPT}<nav class="nav"><div class="wrap"><a class="logo" href="/br/">Newest<span>Picks</span></a><a href="/br/cupons/">Cupons</a><a href="/br/guias/">Guias de compras</a></div></nav><main class="wrap"><article class="panel" style="max-width:850px;margin:24px auto"><p><a href="/br/">Brasil</a> / <a href="/br/guias/">Guias de compras</a></p><h1>{e(title)}</h1><p>{e(desc)}</p>{body}<p>Pesquisa editorial NewestPicks. Não realizamos testes práticos destes produtos. Como associado da Amazon, ganho com compras qualificadas.</p></article></main><footer class="wrap"><a href="/br/">Ofertas brasileiras</a> · <a href="/br/cupons/">Cupons</a> · <a href="/br/guias/">Guias</a></footer></body></html>'''
+  assert len(title+" | NewestPicks")<=60, title
+  target=page_path(path)
+  target.parent.mkdir(parents=True,exist_ok=True)
+  target.write_text(result,encoding="utf-8")
+ hub=[(title,"/br/guias/"+slug+"/") for slug,title,*_ in guides]
+ doc("/br/guias/","Guias de compras e economia","Aprenda a comparar produtos, calcular descontos e escolher ofertas da Amazon Brasil e do Mercado Livre.",links(hub)+"<h2>Como usar os guias</h2><p>Escolha o assunto da sua compra, confira os critérios do modelo e compare o total do pedido antes de comprar. Os preços e as promoções podem mudar.</p>","CollectionPage")
+ for slug,title,desc,parts,related in guides:
+  path="/br/guias/"+slug+"/"
+  body="".join("<section><h2>"+e(h)+"</h2><p>"+e(p)+"</p></section>" for h,p in parts)
+  body+="<h2>Continue comparando</h2>"+links(related)+links([x for x in hub if x[1]!=path][:2])
+  doc(path,title,desc,body,"Article")
+ block='<section class="panel np-buyer-guides"><h2>Guias para comprar melhor</h2><p>Compare o preço final, escolha o modelo certo e confira as condições do cupom antes de pagar.</p>'+links(hub+[("Todos os guias de compras","/br/guias/")])+'</section>'
+ for p in ["/br/","/br/cupons/","/br/ofertas/casa-e-cozinha/","/br/ofertas/eletronicos/","/br/ofertas/informatica/"]:
+  if page_path(p).is_file():add_block(page_path(p),block)
+ # Reciprocal localized alternatives only for actual equivalents.
+ for us,br in [("/amazon-coupons/","/br/cupons/"),("/blog/how-to-use-amazon-coupons/","/br/guias/como-usar-cupons-amazon/")]:
+  for p in [us,br]:
+   target=page_path(p)
+   html=target.read_text(encoding="utf-8")
+   assert 'rel="alternate" hreflang=' not in html
+   alt=f'<link rel="alternate" hreflang="en-US" href="{BASE}{us}"><link rel="alternate" hreflang="pt-BR" href="{BASE}{br}"><link rel="alternate" hreflang="x-default" href="{BASE}{us}">'
+   target.write_text(html.replace("</head>",alt+"</head>",1),encoding="utf-8")
+ # Link the new localized editorial hub from the existing English shopping hub.
+ add_block(page_path("/deals/"),'<section class="panel"><h2>Shopping in Brazil?</h2><p><a lang="pt-BR" href="/br/guias/">Guias de compras e economia no Brasil</a> · <a lang="pt-BR" href="/br/cupons/">Cupons Amazon Brasil</a></p></section>')
+ # Preserve all existing URLs and add the six editorial routes to the sitemap.
+ sitemap=dest/"sitemap.xml"
+ xml=sitemap.read_text(encoding="utf-8")
+ for p in ["/br/guias/"]+[x[1] for x in hub]:
+  assert BASE+p not in xml
+  xml=xml.replace("</urlset>",f"<url><loc>{BASE}{p}</loc><lastmod>2026-12-17</lastmod></url></urlset>")
+ ET.fromstring(xml)
+ sitemap.write_text(xml,encoding="utf-8")
+ print("Market discovery: 5 original Brazilian buyer guides, 1 guide hub, 2 reciprocal language pairs and crawlable market links validated")
+
 if __name__=='__main__':
  dest=Path(sys.argv[1])
  generate(dest)
  generate_br_category_pages(dest)
+ generate_market_discovery(dest)
