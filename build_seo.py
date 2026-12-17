@@ -86,6 +86,19 @@ def generate(dest,items,now,active):
     global CSS
     base=base_url();dest=Path(dest)
     articles=json.loads((ROOT/"editorial.json").read_text(encoding="utf-8"))
+    # Improve the home guide after Search Console reported it crawled but not indexed.
+    for article in articles:
+        if article["slug"]=="home-deals-buying-guide":
+            article["desc"]="Compare furniture, storage, bedding and outdoor products with room measurements, delivered cost and return checklists."
+            article["parts"]+= [
+                ["Measure storage by usable interior dimensions","For a drawer organizer, record the smallest interior width, depth and height, including any drawer rails. An organizer advertised as 12 inches wide is not a good fit for a drawer with 11.5 inches of usable space. For lidded containers, also leave enough clearance to open or remove the lid."],
+                ["Compare delivered cost for bulky items","Suppose a shelf costs $80 with $20 delivery and another costs $95 with free delivery. The second is $5 cheaper before tax if the two models otherwise meet your needs. Check assembly hardware, any mounting requirements and the cost of a return shipment before ordering."],
+                ["Choose bedding by mattress dimensions","Measure the mattress length, width and depth with any topper in place. Compare the listed fitted-sheet pocket depth with your measurements; a size label alone does not establish fit. Consider washing instructions and whether the set includes the pillowcases and sheets you need."],
+                ["Choose outdoor products by the actual installation","For lighting, measure the distance to a suitable power source and check the manufacturer's stated outdoor-use rating. For furniture, consider exposure to rain and sunlight, the care instructions and storage space. Do not infer weather resistance from a product photograph."],
+                ["Before buying: a practical shortlist","Write down the problem you want to solve, the available dimensions, the materials you prefer, any accessories required and the total delivered cost. Eliminate incompatible models before sorting by price. If a previous offer is displayed, check the current price and exact variant on Amazon."]
+            ]
+            article["updated"]="2026-12-17"
+
     import seo_calculator as calc
     calc_assets=dest/"seo-tools";calc_assets.mkdir(parents=True,exist_ok=True)
     (calc_assets/"calculator.css").write_text(calc.STYLE,encoding="utf-8")
@@ -583,9 +596,20 @@ def generate(dest,items,now,active):
     topic_members={}
     for slug,label,parent,pattern,desc,criterion,tradeoff,guide in TOPIC_COLLECTIONS:
         candidates=[d for d in approved if re.search(pattern,d["t"],re.I)]
+        if slug=="usb-c-chargers":
+            # A USB-C charging cable or an earbud case is not a wall charger.
+            # Require positive product-type evidence and reject clearly different types.
+            def wall_charger(d):
+                t=d["t"].lower()
+                if re.search(r"\b(?:earbuds?|headphones?|excavator|toy|power bank|portable battery|charging case|car charger|wireless charging stand)\b",t):return False
+                return bool(re.search(r"\b(?:wall charger|wall adapter|charging block|charger block|power adapter|gan charger|usb[ -]?c (?:super )?(?:fast )?charger|\d+\s*w (?:usb[ -]?c )?(?:fast )?charger)\b",t))
+            candidates=[d for d in candidates if wall_charger(d)]
+            # Keep this existing indexed route if the catalog has only a few exact matches.
+            # The buyer checklist below remains useful independent of catalog size.
+
         # Avoid empty/thin destinations; all cards retain the existing price
         # expiry, sponsorship and exact-ASIN handling.
-        if len(candidates)<4:continue
+        if len(candidates)<(1 if slug=="usb-c-chargers" else 4):continue
         path="shopping/"+slug+"/"
         selected=candidates[:24]
         title=label+" Shopping Guide"
@@ -593,6 +617,16 @@ def generate(dest,items,now,active):
         related=link(base,guide,"Read the related buying guide","Practical criteria for choosing the right product.")
         body=hero(title,description)+shop_product_cards(selected,"topic-products","Compare "+label.lower())
         body+=section("What to check before buying",criterion)+section("Compare the trade-offs",tradeoff)
+        if slug=="usb-c-chargers":
+            title="USB-C Wall Chargers: Compare Watts and Ports"
+            description="Compare USB-C wall chargers by rated power, port count, cable requirements and device compatibility before checking current Amazon prices."
+            body=hero(title,description)+section("Choose the charger for your actual device","Read the device manufacturer's charging specifications before shopping. A phone and a notebook may use the same USB-C connector but have different power and protocol requirements. A higher advertised wattage does not guarantee a faster charge.")+shop_product_cards(selected,"topic-products","Compare USB-C wall chargers")
+            body+=section("Single-port versus multi-port examples","If you need 65 W for a notebook and 20 W for a phone at the same time, check the manufacturer's simultaneous output table. A charger with a 65 W total rating may deliver less than 65 W to the notebook when the second port is in use. Compare individual port output and combined output rather than relying only on the number on the box.")
+            body+=section("The cable is part of the purchase","A cable that fits the port may not support the desired charging power or data speed. Check the cable's power rating, whether it is included, and the manufacturer's compatible charging protocols. Compare the cost of a charger and a suitable cable as a complete purchase.")
+            body+=section("Before choosing a listing","Check the exact model, US plug type, seller, warranty, compatible power profiles and applicable safety markings. We have not independently measured charging speeds or electrical performance; specifications and prices must be confirmed on the retailer listing.")
+            body+=section("What to check before buying",criterion)+section("Compare the trade-offs",tradeoff)
+            body+='<p>For a more detailed explanation of cable and port compatibility, see our <a href="/blog/usb-c-charger-watts-cable-guide/">USB-C charging guide</a>.</p>'
+
         body+=section("Price and availability","These are catalog research picks, not a ranking of bestsellers or tested products. Check the exact model, seller, delivery and return terms. Dated prices and past discounts are not current offers.")
         body+='<section><h2>Continue your research</h2>'+grid(related+link(base,parent,topic_parent_labels[parent][0],topic_parent_labels[parent][1])+link(base,"amazon-deal-calculator/","Compare prices and unit costs","Calculate a retailer-reported discount or total cost."))+'</section>'
         body+='<p><a href="/shopping/">Explore all shopping topics</a> · <a href="/">Browse the full catalog</a></p>'
@@ -644,6 +678,7 @@ def generate(dest,items,now,active):
     lastmod={a["section"]+"/"+a["slug"]+"/":a["updated"] for a in articles if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",str(a.get("updated","")))}
     # These four pages received substantial visible answer blocks today.
     lastmod.update({a["section"]+"/"+a["slug"]+"/":"2026-12-17" for a in articles if a["slug"] in search_answers})
+    if "shopping/usb-c-chargers/" in paths:lastmod["shopping/usb-c-chargers/"]="2026-12-17"
     for p in sorted(set(paths)):
         u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
         SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
