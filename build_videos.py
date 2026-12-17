@@ -165,6 +165,38 @@ function updateStripButtons(){if(npStripFrame)return;npStripFrame=requestAnimati
     old="const imageExpiryObserver=new MutationObserver(expireImages);"
     assert old in source
     source=source.replace(old,"let expiryFrame=0;const imageExpiryObserver=new MutationObserver(records=>{if(expiryFrame||!records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('img[data-image-expiry]')||n.querySelector?.('img[data-image-expiry]')))))return;expiryFrame=requestAnimationFrame(()=>{expiryFrame=0;expireImages();});});",1)
+    # Keep a strict active-offer view truthful, but offer a one-click recovery
+    # to dated prices with the user's other filters intact.
+    old=" const named=(rows,field)=>rows.map(([v,t])=>[v,t+' ('+(catalogReady?count({[field]:v}):'…')+')']);"
+    assert old in source
+    source=source.replace(old,""" const named=(rows,field)=>rows.map(([v,t])=>{
+  const n=catalogReady?count({[field]:v}):null;
+  const unavailable=catalogReady&&field==='offer'&&['deals','coupons'].includes(v)&&!filterCatalog(pool,{offer:v,countOnly:true}).length;
+  return [v,t+' ('+(n===null?'…':n)+')'+(unavailable?' — none available':''),unavailable&&v!==f.offer];
+ });""",1)
+    old="const opts=(values,chosen)=>values.map(([v,t])=>'<option value=\"'+E(v)+'\"'+(String(v)===String(chosen)?' selected':'')+'>'+E(t)+'</option>').join('');"
+    assert old in source
+    source=source.replace(old,"const opts=(values,chosen)=>values.map(([v,t,disabled])=>'<option value=\"'+E(v)+'\"'+(String(v)===String(chosen)?' selected':'')+(disabled?' disabled':'')+'>'+E(t)+'</option>').join('');",1)
+    source=source.replace("['reported','Reported deals (incl. past)']","['reported','Reported deals (includes historical prices)']",1)
+    old="function filterControls(f,path,p){"
+    assert old in source
+    source=source.replace(old,"""function historicalRecovery(f,path,p,items){
+ const strict=f.priced||f.offer==='deals'||f.offer==='coupons';
+ const alt={...f,offer:'all',priced:false,countOnly:true};
+ const count=filterCatalog(items,alt).length;
+ if(!strict)return '';
+ const next=new URLSearchParams(p);
+ if(f.cat)next.set('cat',f.cat);
+ next.delete('offer');next.delete('priced');next.delete('page');
+ const href='#'+(path==='/saved'?'/saved':'/all')+(next.size?'?'+next:'');
+ return '<div class="panel"><p><strong>No matching currently verified offers.</strong> Historical prices and discounts are not current offers. You can keep your category, budget and discount filters and include previously recorded prices.</p><p><a class="chip" data-filter-nav href="'+E(href)+'">Include historical prices ('+count+' products)</a></p></div>';
+}
+function filterControls(f,path,p){""",1)
+    old="No products match these combined filters. <a data-filter-nav href="
+    assert old in source
+    source=source.replace(":'<p class=\"empty\">No products match these combined filters.",":historicalRecovery(filters,path,p,isSaved?products.filter(d=>saved.has(d.asin)):products)+'<p class=\"empty\">No products match these combined filters.",1)
+    # Avoid false zero counts before the complete snapshot arrives.
+    source=source.replace("catalogFailed?'Full catalog unavailable — retrying':'Loading full catalog…'","catalogFailed?'Full catalog unavailable — retrying':'Loading full catalog…'",1)
     src=write_asset("storefront","js",source)
     subprocess.run(["node","--check",str(dest/src.lstrip("/"))],check=True)
     html=before[:m.start()]+f'<script src="{src}"></script>'+before[m.end():]
@@ -219,6 +251,84 @@ console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.r
     assert len(html.encode("utf-8"))<50000
     assert html.count("<h1>")==1
     home.write_text(html,encoding="utf-8")
+    # Brazil: use one matching function for product results and per-option counts.
+    market=dest/"br"/"market.js"
+    brsource=market.read_text(encoding="utf-8")
+    old="let ds=rows.filter(d=>(!q||norm(d.t+' '+d.cat).includes(q))&&(!s||d.store===s)&&(!c||d.cat===c)&&(!p||(d.price&&d.price<=p*100))&&(!min||discountOf(d)>=min)&&(!priced||!!d.price)&&(!onlySaved||saved.has(d.id)));"
+    assert old in brsource
+    brsource=brsource.replace(old,"let ds=matchBR(rows,{q,s,c,p,min,priced});refreshFacets({q,s,c,p,min,priced});",1)
+    anchor="function filter(){"
+    assert anchor in brsource
+    brsource=brsource.replace(anchor,"""let fullBR=false,failedBR=false;
+function matchBR(items,f){
+ const words=norm(f.q||'').trim().split(/\\s+/).filter(Boolean);
+ return items.filter(d=>words.every(w=>norm(d.t+' '+d.cat+' '+d.id).includes(w))&&(!f.s||d.store===f.s)&&(!f.c||d.cat===f.c)&&(!f.p||(Number.isInteger(d.price)&&d.price>0&&d.price<=f.p*100))&&(!f.min||discountOf(d)>=f.min)&&(!f.priced||(Number.isInteger(d.price)&&d.price>0))&&(!onlySaved||saved.has(d.id)));
+}
+function refreshFacets(f){
+ if(fullBR){
+  const select=$('cat'),chosen=select.value;
+  const categories=[...new Set(rows.map(d=>d.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  for(const cat of categories)if(![...select.options].some(o=>o.value===cat)){const o=new Option(cat,cat);select.add(o);}
+  select.value=chosen;
+ }
+ for(const [id,k] of [['store','s'],['cat','c'],['budget','p'],['min','min']]){
+  const select=$(id);
+  for(const o of select.options){
+   if(!o.dataset.label)o.dataset.label=o.textContent;
+   const v=(k==='p'||k==='min')?Number(o.value):o.value;
+   o.textContent=o.dataset.label+' ('+(fullBR?matchBR(rows,{...f,[k]:v}).length:'…')+')';
+  }
+ }
+}
+"""+anchor,1)
+    old="$('count').textContent=Math.min(limit,ds.length)+' de '+ds.length+' produtos';$('load-more').hidden=ds.length<=limit;$('empty').hidden=!!ds.length;"
+    assert old in brsource
+    brsource=brsource.replace(old,"$('count').textContent=fullBR?Math.min(limit,ds.length)+' de '+ds.length+' produtos':failedBR?'Catálogo completo indisponível; tentando novamente…':'Carregando todos os produtos…';$('load-more').hidden=ds.length<=limit;$('empty').hidden=!!ds.length||!fullBR;if(fullBR&&!ds.length)$('empty').textContent='Nenhum produto corresponde a estes filtros. Altere a loja, categoria, orçamento ou desconto, ou use Limpar filtros.';",1)
+    old="fetch('/br/catalogo.json').then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(ds=>{if(Array.isArray(ds)){rows=ds;renderFeatured();route();}}).catch(()=>{});"
+    assert old in brsource
+    brsource=brsource.replace(old,"function loadBR(){fetch('/br/catalogo.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(ds=>{if(!Array.isArray(ds)||!ds.length)throw Error('catalog');rows=ds;fullBR=true;failedBR=false;renderFeatured();route();}).catch(()=>{failedBR=true;filter();setTimeout(loadBR,15000);});}loadBR();",1)
+    # Bind native select change events explicitly; keep live search input.
+    old="for(const id of ['q','store','cat','budget','sort','min','priced'])$(id).addEventListener('input',"
+    assert old in brsource
+    brsource=brsource.replace(old,"for(const id of ['q','store','cat','budget','sort','min','priced'])$(id).addEventListener(id==='q'?'input':'change',",1)
+    market.write_text(brsource,encoding="utf-8")
+    subprocess.run(["node","--check",str(market)],check=True)
+    # Exercise exact generated filter functions against every actual catalog row.
+    usdata=json.loads((dest/"catalogo.json").read_text(encoding="utf-8"))["items"]
+    brdata=json.loads((dest/"br"/"catalogo.json").read_text(encoding="utf-8"))
+    fixture=folder/"filter-catalog-test.js"
+    start=source.index("const filterPrice=")
+    end=source.index("const opts=",start)
+    active_start=source.index("const active=")
+    active_end=source.index("\n",active_start)
+    bs=brsource.index("function matchBR(")
+    be=brsource.index("function refreshFacets(",bs)
+    fixture.write_text(source[active_start:active_end]+"\n"+source[start:end]+"\n"+r"""
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const us=JSON.parse(fs.readFileSync(process.argv[2])).items,br=JSON.parse(fs.readFileSync(process.argv[3]));
+const f=(x)=>filterCatalog(us,{offer:'all',sort:'new',...x});
+assert.equal(f({}).length,us.length);
+assert.ok(f({budget:25}).length>0);
+assert.ok(f({budget:25}).every(d=>browsePrice(d)<=2500));
+assert.ok(f({min:30}).length>0);
+assert.ok(f({cat:'electronics'}).every(d=>d.cat==='electronics'));
+assert.ok(f({cat:'electronics',budget:50,min:10}).length>0);
+assert.ok(f({offer:'deals'}).every(d=>active(d)));
+const onlySaved=false,saved=new Set(),norm=s=>String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+const discountOfBR=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);
+"""+brsource[bs:be].replace("discountOf(d)","discountOfBR(d)")+r"""
+assert.equal(matchBR(br,{}).length,br.length);
+assert.ok(matchBR(br,{p:50}).length>0);
+assert.ok(matchBR(br,{p:50}).every(d=>d.price<=5000));
+assert.ok(matchBR(br,{s:'amazon'}).length>0);
+assert.ok(matchBR(br,{s:'ml',c:'Casa e cozinha',p:100,min:10}).length>0);
+assert.ok(matchBR(br,{min:25}).length>0);
+console.log(JSON.stringify({US:us.length,US_under_25:f({budget:25}).length,US_discount_30:f({min:30}).length,US_active:f({offer:'deals'}).length,BR:br.length,BR_under_50:matchBR(br,{p:50}).length,BR_discount_25:matchBR(br,{min:25}).length,BR_amazon:matchBR(br,{s:'amazon'}).length}));
+""",encoding="utf-8")
+    try:
+        print("Full catalog filter tests:",subprocess.check_output(["node",str(fixture),str(dest/"catalogo.json"),str(dest/"br"/"catalogo.json")],text=True).strip())
+    finally:
+        fixture.unlink()
     count=1
     for target in dest.rglob("index.html"):
         if target==home:continue
