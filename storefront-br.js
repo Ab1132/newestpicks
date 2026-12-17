@@ -99,7 +99,7 @@ function updateOptions(){
 function route(){
  clearTimeout(timer);
  const hash=location.hash||'#/';
- if(hash==='#main'){ $('main').tabIndex=-1;$('main').focus();return true; }
+ if(hash==='#main'&&lastDetail){ $('main').tabIndex=-1;$('main').focus();return true; }
  const id=hash.startsWith('#/produto/')?hash.slice(10).split('?')[0]:'';
  catalog.hidden=!!id;detail.hidden=!id;
  if(id){
@@ -120,6 +120,7 @@ function route(){
   lastDetail=id;
   return;
  }
+ if(detail.firstChild)detail.replaceChildren();
  const [page,params='']=hash.split('?');
  onlySaved=page==='#/salvos';
  const qs=new URLSearchParams(params);
@@ -220,5 +221,8 @@ function expire(){
 }
 window.npBrowse=()=>({items:rows,ready:fullBR});
 window.addEventListener('hashchange',()=>{const restored=route();if(!restored&&!lastDetail&&!['#cupons','#catalogo'].includes(location.hash))window.scrollTo(0,0);});
+document.querySelector('.skiplink')?.addEventListener('click',ev=>{
+ ev.preventDefault();$('main').tabIndex=-1;$('main').focus();$('main').scrollIntoView({block:'start'});
+});
 updateOptions();route();loadBR();expire();setInterval(expire,60000);
 })();

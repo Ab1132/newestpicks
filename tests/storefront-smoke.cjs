@@ -76,8 +76,11 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
    await page.locator('#main .product [aria-pressed="true"]').first().waitFor();
    await page.locator('.np-actions a').nth(1).click();
    await page.waitForFunction(()=>/#\/(saved|salvos)/.test(location.hash));
-   await page.locator('#main .grid .product').first().waitFor();
-   assert.equal(await page.locator('#main .grid .product').count(),1);
+   await page.getByRole('heading',{level:1,name:br?'Seus favoritos':'Your saved picks'}).waitFor();
+   const saved=page.locator('#main .grid .product:visible');
+   assert.equal(await saved.count(),1);
+   assert.equal(await saved.locator('button.save').getAttribute('aria-pressed'),'true');
+   console.log('Confirmed one saved product',br?'BR':'US');
   }
   await go('/br/#/catalogo?cat=Inform%C3%A1tica');
   assert.equal(await page.inputValue('#cat'),'Informática');
