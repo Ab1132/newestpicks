@@ -1,0 +1,117 @@
+name: Publish five new doctor Shorts on Brazilian channel
+on:
+  push:
+    branches: ["preview/animated-ptbr-20261217"]
+    paths: [".github/workflows/np-doctor-br-youtube-20261217.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: np-doctor-br-youtube-20261217
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Verify Brazilian channel and publish missing Shorts
+        env:
+          YOUTUBE_BR_TOKEN_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request as ur, urllib.parse as up, urllib.error, subprocess
+          from pathlib import Path
+          def req(url, token=None, body=None, content_type=None, method=None):
+              h={'User-Agent':'NewestPicks-social/1.0'}
+              if token: h['Authorization']='Bearer '+token
+              if content_type: h['Content-Type']=content_type
+              try:
+                  with ur.urlopen(ur.Request(url,data=body,headers=h,method=method),timeout=100) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      err=json.loads(e.read()).get('error',{})
+                      if isinstance(err,dict): reason=err.get('errors',[{}])[0].get('reason',err.get('status','unknown'))
+                      else: reason=err
+                  except Exception: reason='unknown'
+                  raise RuntimeError('HTTP '+str(e.code)+' '+str(reason)) from None
+          raw=os.environ.get('YOUTUBE_BR_TOKEN_JSON','')
+          if not raw: raise SystemExit('MISSING_BR_SECRET: save YOUTUBE_BR_TOKEN_JSON in GitHub Actions secrets')
+          try:
+              c=json.loads(raw)
+              if 'web' in c: c=c['web']
+              form={k:c[k] for k in ('client_id','client_secret','refresh_token')}
+              assert all(form.values())
+          except Exception: raise SystemExit('INVALID_BR_SECRET: client_id, client_secret and refresh_token required')
+          form['grant_type']='refresh_token'
+          # Never use the US refresh token for Brazilian uploads.
+          # A shared OAuth client can authorize separate channels.
+          candidates=[('BR client',form)]
+          try:
+              us=json.loads(os.environ.get('YOUTUBE_TOKEN_JSON',''))
+              if 'web' in us: us=us['web']
+              shared=dict(form,client_id=us['client_id'],client_secret=us['client_secret'])
+              print('OAUTH_CLIENT_ID_MATCH',shared['client_id']==form['client_id'],flush=True)
+              if shared!=form: candidates.append(('existing shared client',shared))
+          except Exception:
+              print('EXISTING_CLIENT_NOT_AVAILABLE',flush=True)
+          token=None
+          for label,candidate in candidates:
+              try:
+                  a=req('https://oauth2.googleapis.com/token',body=up.urlencode(candidate).encode(),content_type='application/x-www-form-urlencoded')
+                  token=a['access_token']
+                  print('OAUTH_OK',label,flush=True)
+                  break
+              except RuntimeError as e:
+                  print('OAUTH_REJECTED',label,str(e),flush=True)
+          if not token:
+              raise SystemExit('BR_AUTH_REQUIRED: Google rejected the Brazilian refresh token with the available OAuth clients.')
+          print('::add-mask::'+token,flush=True)
+          root='https://www.googleapis.com/youtube/v3/'
+          known=req(root+'videos?'+up.urlencode({'part':'snippet','id':'Kovq9BIg84c'}),token).get('items',[])
+          assert len(known)==1,'Cannot verify previously published Brazilian video'
+          expected=known[0]['snippet']['channelId']
+          assert expected!='UCJVCc6oO3Pz_GEqMB2XctXg','Unexpected American channel'
+          channels=req(root+'channels?part=id,snippet,contentDetails&mine=true',token).get('items',[])
+          assert len(channels)==1 and channels[0]['id']==expected,'OAuth token does not identify the verified Brazilian channel'
+          ch=channels[0]
+          print('BRAZILIAN_CHANNEL_VERIFIED',ch['id'],ch['snippet']['title'],flush=True)
+          playlist=ch['contentDetails']['relatedPlaylists']['uploads']
+          existing={}
+          page=None
+          while True:
+              q={'part':'snippet','playlistId':playlist,'maxResults':50}
+              if page:q['pageToken']=page
+              r=req(root+'playlistItems?'+up.urlencode(q),token)
+              assert 'items' in r
+              for x in r['items']:
+                  s=x['snippet']
+                  existing[s.get('title','').strip().casefold()]=s['resourceId']['videoId']
+              page=r.get('nextPageToken')
+              if not page:break
+          items=[["mooka","Como o purificador MOOKA filtra o ar? #Shorts","Como o purificador MOOKA filtra o ar? Veja o mecanismo por dentro.","https://scontent-fra5-1.cdninstagram.com/o1/v/t2/f2/m86/AQNsRA7D-ZEQ5VsdMvbkFJ4fevQmVONUWIKMRPeNi1Qmf6RV70Ttkku04JvEupmu6XPuDj49tet1dfbRA8iR8-Ne0k47VDb1WpZsDag.mp4?_nc_cat=100&_nc_sid=5e9851&_nc_ht=scontent-fra5-1.cdninstagram.com&_nc_ohc=5no2TJ6_MAYQ7kNvwGIqx2I&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MzExMDA1NzQwNjAwNDkwOSwiYXNzZXRfYWdlX2RheXMiOjAsInZpX3VzZWNhc2VfaWQiOjEwMDk5LCJkdXJhdGlvbl9zIjo1NiwidXJsZ2VuX3NvdXJjZSI6Ind3dyJ9&ccb=17-1&vs=5012418164df2e09&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC9BQUMyNkQxQTk4RDA0MjY0QjVBNzFFRkMwNjcwMjUyQV92aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYUWlnX3hwdl9wbGFjZW1lbnRfcGVybWFuZW50X3YyL0ZCMTIwOUVBNTg1MDQwOTk5NkU2NkZCNDQ3QkY1RjIyX2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACba-tOulaWGCxUCKAJDMywXQExFP3ztkWgYEmRhc2hfYmFzZWxpbmVfMV92MREAdf4HZeadAQA&_nc_gid=gwzSdmlYNKPhhYhgPSygqw&edm=ANo9K5cEAAAA&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_tpa=Q5bMBQL9KCAjRHznaneTqeey5yDAnZMrOxaCzFxPlP9PYUiMoCWkjBfWHV_xT5ej21Zwosou2tS_VZBQJA&_nc_enc=U2m-uBxpzQ385GLu6CpOk_MTU8IjkDnLlvr9uiSTpINZVEGgNck76M2GxFlgWWb-mXLGu7uDcW3nT_Wbv930Dn44Yht5pu3_Uj31yHAs7khjz5aI4WzJEZmTIvlijKMU1JnBY6yn1IT6R5vE&oh=00_AQVuvuy29DFMbgxgtZfWTJVhtPMlFEPfmYJcAr15I0FtUw&oe=6B262CDD"],["samsung","Por que dois SSDs M.2 podem ser incompatíveis? #Shorts","Por que dois SSDs M.2 podem ser incompatíveis? Entenda a memória e a conexão PCIe.","https://scontent-fra5-1.cdninstagram.com/o1/v/t2/f2/m86/AQNdtA437tr7MCpnstNS5ANeekTPEVUgml0tEnkhuNrvMgFJSbTdr2IMCmPaEE66vox8bmIQ0UIfEj_SiGwj-lYHtTL_V8lPb8yzbQg.mp4?_nc_cat=104&_nc_sid=5e9851&_nc_ht=scontent-fra5-1.cdninstagram.com&_nc_ohc=AMJylb_FyssQ7kNvwFi5rFV&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MjU5ODUyMzY4MDYzMzYxNSwiYXNzZXRfYWdlX2RheXMiOjAsInZpX3VzZWNhc2VfaWQiOjEwMDk5LCJkdXJhdGlvbl9zIjo1NywidXJsZ2VuX3NvdXJjZSI6Ind3dyJ9&ccb=17-1&vs=46fe329ddec3297c&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC9FMkQ3QzBGNTU2NEM0MjlGOTM5NTA0MTYyN0RDOTlCNl92aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYUWlnX3hwdl9wbGFjZW1lbnRfcGVybWFuZW50X3YyLzY3MTk1OTRBN0Y1OTQwMEE4N0IyM0E4QkI2MTRDOTMxX2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACaezOWO_tWdCRUCKAJDMywXQEyVP3ztkWgYEmRhc2hfYmFzZWxpbmVfMV92MREAdf4HZeadAQA&_nc_gid=gwzSdmlYNKPhhYhgPSygqw&edm=ANo9K5cEAAAA&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_tpa=Q5bMBQLYHFYRBMGVjNxvaRqIE2WjquRKIjlWms8RpGfIZA5NGhgj_plldNS1iZePFbnpn9rNZsDJoZBOXQ&_nc_enc=U5GYul-Fd_2MOLQfgTU4QuU_xgnyPGb1B3uTIIupfVeHlpF7leHibcISM7cjB-Jo-Ve1LooIkZwTnp3vxkfnXiT_VtcOdCf1pqfZrw99s_7He4bqXj6_34NiP57Q2Gqh7XMLKg4IrzFe48CA&oh=00_AQWIMIQZ2cik35Feco-1w7oSKnKA2Xkwlesl9jqQ8ImuCw&oe=6B264785"],["workpro","Como um compressor WORKPRO enche um pneu? #Shorts","Como um compressor WORKPRO enche um pneu? Veja o pistão e as válvulas em movimento.","https://scontent-fra5-1.cdninstagram.com/o1/v/t2/f2/m86/AQMfzUDm8luTtUeR7NBnjgLceBBUGUiteSn88RGdzdXSjI4GMm8A1EltPM2ok8i-ZMLgPdSSEPPRSYSIil11o7twMluR4tFVkU5XuXg.mp4?_nc_cat=106&_nc_sid=5e9851&_nc_ht=scontent-fra5-1.cdninstagram.com&_nc_ohc=-chx3gfUpnAQ7kNvwFBsOVB&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MTM3MjIxMTU5MTYxMDE1MiwiYXNzZXRfYWdlX2RheXMiOjAsInZpX3VzZWNhc2VfaWQiOjEwMDk5LCJkdXJhdGlvbl9zIjo1MCwidXJsZ2VuX3NvdXJjZSI6Ind3dyJ9&ccb=17-1&vs=2d2ab33b1e1e23db&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC84MTdFMjc1MTdERDU0NEQxQkE5REJCRDM5REEyQjk4OV92aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYUWlnX3hwdl9wbGFjZW1lbnRfcGVybWFuZW50X3YyL0Q1QjdBMEM5OUU1RTREMzlBNDcwMjUyQTZENjgyQTY2X2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACbQ_MuHnYHwBBUCKAJDMywXQEl6n752yLQYEmRhc2hfYmFzZWxpbmVfMV92MREAdf4HZeadAQA&_nc_gid=gwzSdmlYNKPhhYhgPSygqw&edm=ANo9K5cEAAAA&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_tpa=Q5bMBQK9JIcx3pUTBn4XUyYZbdc1c_CzKWY-Ggcetl6sPr5QdCq3KjzygpmXJYGrBR6p3hmiMHKoh_wLGA&_nc_enc=U3fShPqD4Z78uxO10-2c8cu_aNUndH9vdaFUH9i5mIfHlJvsrPbMtkDfpgaKfsRNl2Pzu2_GpfAgBH1aqh7HtMoQZthCHYaf6TQf_CA6_yJe0yiZAaXGGJ7KSGfJFU-ras63sytH-a37QACd&oh=00_AQWgzGcOtOuMzb7kSodewIaDQIHlBO4aIgGU9s7bcmztDA&oe=6B262F5B"],["thermomaven","Como um termômetro culinário ThermoMaven mede a temperatura? #Shorts","Como um termômetro ThermoMaven mede o calor? Entenda a importância da posição da sonda.","https://scontent-fra5-1.cdninstagram.com/o1/v/t2/f2/m86/AQNY-duqk0XV6ZeJJC859khINycXoCVJEP3TD-NiD43NxTLHosXTpnLzGRXoAZIxg4IPlTXBpANMhcVUaBdoEXC9Hy2Qiep7BagFbgA.mp4?_nc_cat=102&_nc_sid=5e9851&_nc_ht=scontent-fra5-1.cdninstagram.com&_nc_ohc=YivzetVjx8wQ7kNvwHginb6&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MTIxNjYxNDY2Nzk3MTE4OSwiYXNzZXRfYWdlX2RheXMiOjAsInZpX3VzZWNhc2VfaWQiOjEwMDk5LCJkdXJhdGlvbl9zIjo1MywidXJsZ2VuX3NvdXJjZSI6Ind3dyJ9&ccb=17-1&vs=d3fd9071aceb8339&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC9GREIxMTA0QkIyQkQ0QTRDODk3NEI0NDg2REI0RjM5N192aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYUWlnX3hwdl9wbGFjZW1lbnRfcGVybWFuZW50X3YyLzE1MEIzMDdDRTE4QTRFQjFBQ0Y1QzQzMjM2REM1NDBFX2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACbqqefRpaCpBBUCKAJDMywXQEran752yLQYEmRhc2hfYmFzZWxpbmVfMV92MREAdf4HZeadAQA&_nc_gid=gwzSdmlYNKPhhYhgPSygqw&edm=ANo9K5cEAAAA&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_tpa=Q5bMBQLZnQK4aREl5LeTzEV83EIoFaIqWZ4wgYr3z41r-P4AmzFii-Lgwkg9NJevL3F8E67dGYVvN5lzcg&_nc_enc=UylgHM2xTSylfx43718o3jabQel_xbC-x73ZHc_QtySxZZq1iBOkIuR-6QUbxKKb5neHlS8mKnFKuLH9HTC5PUPq0lPY0oYHwXrmKNiqlQkVCeK6d5fwycEOEvy8AOvlLBtFP5G8t0m21exl&oh=00_AQWTSSm6d-wji81hHej2au8DyI401ZXbSYJrAb9M_jFrSg&oe=6B262AD3"],["sarmert","Como uma câmera Sarmert C4 grava continuamente? #Shorts","Como uma câmera Sarmert C4 grava continuamente? Entenda a gravação em ciclo.","https://scontent-fra9-1.cdninstagram.com/o1/v/t2/f2/m86/AQNQFLmU8ex9-SjnXCh1qNbThGJRca6-67oZQJbXZXka3mwwBh2wHRcw0cFzl54T76wy4JkrdZuqFyiPgcvCVclKmJt9S_1E_Vq8B48.mp4?_nc_cat=100&_nc_sid=5e9851&_nc_ht=scontent-fra9-1.cdninstagram.com&_nc_ohc=NXqbnJOuVOcQ7kNvwHA54od&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MjgyNDcxNjExMTMwOTIxOSwiYXNzZXRfYWdlX2RheXMiOjAsInZpX3VzZWNhc2VfaWQiOjEwMDk5LCJkdXJhdGlvbl9zIjo1NSwidXJsZ2VuX3NvdXJjZSI6Ind3dyJ9&ccb=17-1&vs=fd8033c5d76895dd&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC9BQzc1RjlEMDU5RjY0N0JFQUREQ0NDMDZDRDE5RTZFNV92aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYUWlnX3hwdl9wbGFjZW1lbnRfcGVybWFuZW50X3YyLzMzMjFFNTZGNEFCOTQ5ODdCQzczNDVGNTIwQjQ0QjJBX2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACbGpr-Gj8SEChUCKAJDMywXQEugAAAAAAAYEmRhc2hfYmFzZWxpbmVfMV92MREAdf4HZeadAQA&_nc_gid=gwzSdmlYNKPhhYhgPSygqw&edm=ANo9K5cEAAAA&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_tpa=Q5bMBQLb3KdrKV6IWjngjN9PWf8C44yNTr3ClTWJjAZ8IwJDnr2RipRIgYyBzLbqLYX566UyFVrai6Zvkg&_nc_enc=U7f0kGRJkQCWq-k6r-vj9lppz8I4NvvTroi_EiR5n0B-2--uPdWzlqErrXyns-xDprvsyDKesAdpjxRwEa558M2cB-gc5biEyICcrgyecwsbd-H3yiqhv7fIfdLZa2LvAo2vjFd-zhU1ooYJ&oh=00_AQWTawKRsVC38ykNyay8duKP4Y9747_KN5vBZ7NSWFQs7g&oe=6B262A11"]]
+          failed=[]
+          for key,title,desc,source in items:
+              if title.casefold() in existing:
+                  print('ALREADY_PUBLISHED',key,existing[title.casefold()],flush=True)
+                  continue
+              try:
+                  with ur.urlopen(ur.Request(source,headers={'User-Agent':'NewestPicks-social/1.0'}),timeout=45) as response:
+                      data=response.read(100*1024*1024+1)
+                  assert len(data)>100000 and data[4:8]==b'ftyp' and len(data)<100*1024*1024
+                  desc+='\n\nConfira os achadinhos: https://www.newestpicks.com/br/?utm_source=youtube&utm_medium=social&utm_campaign=doctor_br_20261217&utm_content='+key+'\n\nAnimação educativa com narração por IA, não é um teste prático. Podemos receber comissão por compras qualificadas. #NewestPicksBR #ComoFunciona #Shorts'
+                  md={'snippet':{'title':title,'description':desc,'categoryId':'27','defaultLanguage':'pt-BR','defaultAudioLanguage':'pt-BR','tags':['NewestPicks Brasil','Como funciona','Shorts']},'status':{'privacyStatus':'public'}}
+                  b='NewestPicksDoctorBR20261217'+key
+                  body=(f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode()+json.dumps(md).encode()+f'\r\n--{b}\r\nContent-Type: video/mp4\r\n\r\n'.encode()+data+f'\r\n--{b}--\r\n'.encode())
+                  r=req('https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart',token,body,'multipart/related; boundary='+b,'POST')
+                  vid=r['id']
+                  assert r['snippet']['channelId']==expected
+                  print('UPLOADED',key,'https://www.youtube.com/watch?v='+vid,r['status'].get('privacyStatus'),flush=True)
+              except Exception as e:
+                  print('FAILED',key,type(e).__name__,str(e)[:150],flush=True)
+                  failed.append(key)
+                  break
+          if failed: raise SystemExit(1)
+          PY
