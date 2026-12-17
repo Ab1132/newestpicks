@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-17",
+  "items": {
+    "mooka": {
+      "asin": "B0CXJ97TV1",
+      "title": "Why Your Air Purifier May Not Clean the Whole Room #Shorts",
+      "source_instagram_media_id": "18658515013051090",
+      "sha256": "b7cba2ddf08b8ed75bc47790b2e1cfa952685d8128c57f13422304923f453008",
+      "landing": "https://www.newestpicks.com/product/b0cxj97tv1/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_us_products&utm_content=B0CXJ97TV1",
+      "preflight": "verified",
+      "youtube": {
+        "id": "lo0CTVhuWBc",
+        "status": "public",
+        "processing": "uploaded",
+        "url": "https://www.youtube.com/shorts/lo0CTVhuWBc"
+      }
+    },
+    "samsung": {
+      "asin": "B0DHLFWBQ1",
+      "title": "Why Two M.2 SSDs Can Be Incompatible #Shorts",
+      "source_instagram_media_id": "18112321460320555",
+      "sha256": "9d68d656c72653fbc74a6fc93938f3a2000f6d8a4cf1345a89325f9b6d16be7c",
+      "landing": "https://www.newestpicks.com/product/b0dhlfwbq1/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_us_products&utm_content=B0DHLFWBQ1",
+      "preflight": "verified",
+      "youtube": {
+        "id": "UXVUGTeVZi8",
+        "status": "public",
+        "processing": "uploaded",
+        "url": "https://www.youtube.com/shorts/UXVUGTeVZi8"
+      }
+    },
+    "workpro": {
+      "asin": "B0C2PKGB1X",
+      "title": "How a Portable Tire Inflator Compresses Air #Shorts",
+      "source_instagram_media_id": "18118001792335634",
+      "sha256": "a173b3700b54033a3638472637f80bc302c60173268002ccfc16c86f5b493879",
+      "landing": "https://www.newestpicks.com/product/b0c2pkgb1x/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_us_products&utm_content=B0C2PKGB1X",
+      "preflight": "verified",
+      "youtube": {
+        "id": "Q3SMRFe3ClU",
+        "status": "public",
+        "processing": "uploaded",
+        "url": "https://www.youtube.com/shorts/Q3SMRFe3ClU"
+      }
+    },
+    "thermomaven": {
+      "asin": "B0DJY2PWTY",
+      "title": "How a Digital Food Thermometer Measures Heat #Shorts",
+      "source_instagram_media_id": "18436544653144686",
+      "sha256": "30ae428b994b7271a6fdcf5cdfa46adbf8687f4ea3d1fe39d071887f51859ead",
+      "landing": "https://www.newestpicks.com/product/b0djy2pwty/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_us_products&utm_content=B0DJY2PWTY",
+      "preflight": "verified",
+      "youtube": {
+        "id": "FhMOWL80PAo",
+        "status": "public",
+        "processing": "uploaded",
+        "url": "https://www.youtube.com/shorts/FhMOWL80PAo"
+      }
+    },
+    "sarmert": {
+      "asin": "B0FDWNKP43",
+      "title": "How Dash Cameras Keep Recording When Storage Fills #Shorts",
+      "source_instagram_media_id": "18117991436621570",
+      "sha256": "298a2d3c3e1333c21d2b019e28cd569590f302eaa62c73f757fa292f53d25083",
+      "landing": "https://www.newestpicks.com/product/b0fdwnkp43/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_us_products&utm_content=B0FDWNKP43",
+      "preflight": "verified",
+      "youtube": {
+        "status": "blocked_or_ambiguous",
+        "error": "HTTP 400; code=400; subcode=None; reason=uploadLimitExceeded"
+      }
+    }
+  },
+  "errors": []
+}
