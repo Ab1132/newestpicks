@@ -1,0 +1,99 @@
+name: Publish verified Brazilian Shorts via official YouTube API
+on:
+  push:
+    branches: ["preview/animated-ptbr-20261217"]
+    paths: [".github/workflows/np-youtube-br-publish.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: np-youtube-br-20261217
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Verify Brazilian channel and publish missing Shorts
+        env:
+          YOUTUBE_BR_TOKEN_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request as ur, urllib.parse as up, urllib.error, subprocess
+          from pathlib import Path
+          def req(url, token=None, body=None, content_type=None, method=None):
+              h={'User-Agent':'NewestPicks-social/1.0'}
+              if token: h['Authorization']='Bearer '+token
+              if content_type: h['Content-Type']=content_type
+              try:
+                  with ur.urlopen(ur.Request(url,data=body,headers=h,method=method),timeout=100) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      err=json.loads(e.read()).get('error',{})
+                      if isinstance(err,dict): reason=err.get('errors',[{}])[0].get('reason',err.get('status','unknown'))
+                      else: reason=err
+                  except Exception: reason='unknown'
+                  raise RuntimeError('HTTP '+str(e.code)+' '+str(reason)) from None
+          raw=os.environ.get('YOUTUBE_BR_TOKEN_JSON','')
+          if not raw: raise SystemExit('MISSING_BR_SECRET: save YOUTUBE_BR_TOKEN_JSON in GitHub Actions secrets')
+          try:
+              c=json.loads(raw)
+              if 'web' in c: c=c['web']
+              form={k:c[k] for k in ('client_id','client_secret','refresh_token')}
+              assert all(form.values())
+          except Exception: raise SystemExit('INVALID_BR_SECRET: client_id, client_secret and refresh_token required')
+          form['grant_type']='refresh_token'
+          a=req('https://oauth2.googleapis.com/token',body=up.urlencode(form).encode(),content_type='application/x-www-form-urlencoded')
+          token=a['access_token']
+          print('::add-mask::'+token,flush=True)
+          root='https://www.googleapis.com/youtube/v3/'
+          known=req(root+'videos?'+up.urlencode({'part':'snippet','id':'Kovq9BIg84c'}),token).get('items',[])
+          assert len(known)==1,'Cannot verify previously published Brazilian video'
+          expected=known[0]['snippet']['channelId']
+          assert expected!='UCJVCc6oO3Pz_GEqMB2XctXg','Unexpected American channel'
+          channels=req(root+'channels?part=id,snippet,contentDetails&mine=true',token).get('items',[])
+          assert len(channels)==1 and channels[0]['id']==expected,'OAuth token does not identify the verified Brazilian channel'
+          ch=channels[0]
+          print('BRAZILIAN_CHANNEL_VERIFIED',ch['id'],ch['snippet']['title'],flush=True)
+          playlist=ch['contentDetails']['relatedPlaylists']['uploads']
+          existing={}
+          page=None
+          while True:
+              q={'part':'snippet','playlistId':playlist,'maxResults':50}
+              if page:q['pageToken']=page
+              r=req(root+'playlistItems?'+up.urlencode(q),token)
+              assert 'items' in r
+              for x in r['items']:
+                  s=x['snippet']
+                  existing[s.get('title','').strip().casefold()]=s['resourceId']['videoId']
+              page=r.get('nextPageToken')
+              if not page:break
+          items=[
+            ('govee','Por que as luzes LED criam pontos tão brilhantes? #Shorts','Veja como o ângulo do feixe e a instalação influenciam a iluminação externa.'),
+            ('aurzen','Por que uma imagem maior do projetor pode ficar pior? #Shorts','Entenda como a distância, a luz ambiente e o tamanho da imagem afetam a projeção.'),
+            ('ventisol','Como funciona o resfriamento do PS5? #Shorts','Veja como o calor e a circulação de ar interagem no console. Uma base externa não substitui a refrigeração interna.'),
+            ('intelbras','Como uma fechadura biométrica reconhece seu dedo? #Shorts','Descubra como o sensor compara a digital e libera o mecanismo da fechadura. Confira a compatibilidade e o acesso alternativo.'),
+            ('foodsaver','Por que o saco a vácuo encolhe em volta dos alimentos? #Shorts','Veja como a pressão do ar e a barra de selagem funcionam. O vácuo não esteriliza alimentos; mantenha os perecíveis refrigerados ou congelados.')
+          ]
+          failed=[]
+          for key,title,desc in items:
+              if title.casefold() in existing:
+                  print('ALREADY_PUBLISHED',key,existing[title.casefold()],flush=True)
+                  continue
+              try:
+                  data=Path('review-videos/2026-12-17-ptbr/'+key+'.mp4').read_bytes()
+                  assert len(data)>100000 and data[4:8]==b'ftyp' and len(data)<100*1024*1024
+                  desc+='\n\nConfira os achadinhos: https://www.newestpicks.com/br/?utm_source=youtube&utm_medium=social&utm_campaign=newestpicks_br_20261217&utm_content='+key+'\n\nAnimação educativa com narração por IA, não é um teste prático. Podemos receber comissão por compras qualificadas. #NewestPicksBR #ComoFunciona #Shorts'
+                  md={'snippet':{'title':title,'description':desc,'categoryId':'27','defaultLanguage':'pt-BR','defaultAudioLanguage':'pt-BR','tags':['NewestPicks Brasil','Como funciona','Shorts']},'status':{'privacyStatus':'public','selfDeclaredMadeForKids':False}}
+                  b='NewestPicksBR20261217'+key
+                  body=(f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode()+json.dumps(md).encode()+f'\r\n--{b}\r\nContent-Type: video/mp4\r\n\r\n'.encode()+data+f'\r\n--{b}--\r\n'.encode())
+                  r=req('https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart',token,body,'multipart/related; boundary='+b,'POST')
+                  vid=r['id']
+                  assert r['snippet']['channelId']==expected
+                  print('UPLOADED',key,'https://www.youtube.com/watch?v='+vid,r['status'].get('privacyStatus'),flush=True)
+              except Exception as e:
+                  print('FAILED',key,type(e).__name__,str(e)[:150],flush=True)
+                  failed.append(key)
+          if failed: raise SystemExit(1)
+          PY
