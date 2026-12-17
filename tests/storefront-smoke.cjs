@@ -49,6 +49,10 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
      const br=route!=='/';
      assert.equal(await page.evaluate(()=>npBrowse().items.length),br?brRows.length:usRows.length);
      assert.equal(await page.locator('.np-cta').getAttribute('data-product-id'),br?'B0D98VK8PP':'B0DVD67F76');
+     await page.evaluate(()=>window.scrollBy(0,document.getElementById('search').getBoundingClientRect().top+8));
+     await page.locator('.np-float-form input').waitFor();
+     await page.evaluate(()=>window.scrollTo(0,0));
+     await page.locator('.np-float-form input').waitFor({state:'hidden'});
     }
    }
   }
@@ -64,6 +68,10 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
    await page.locator('#q').fill(term);await page.locator('#q').press('Enter');
    await page.waitForFunction(()=>location.hash.includes('q=')&&document.querySelector('#main .grid .product'));
    assert.equal(await page.locator('#featured-strip').isVisible(),false);
+   await page.waitForFunction(()=>['#q','.np-float-form input'].some(sel=>{
+    const r=document.querySelector(sel).getBoundingClientRect();
+    return r.top>=0&&r.height>0&&r.bottom<=innerHeight;
+   }));
    assert.equal(await page.locator('.filterfields').isVisible(),false);
    await page.locator('.np-filter-toggle').click();
    await page.locator('.filterfields').waitFor();

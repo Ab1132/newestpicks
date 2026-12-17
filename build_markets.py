@@ -1037,11 +1037,14 @@ def generate(dest):
  let queued=false;
  function update(){
   queued=false;
-  const show=original.getBoundingClientRect().bottom<=0;
+  // Keep a complete search field on screen even when the results anchor
+  // leaves just a few pixels of the masthead visible.
+  const show=original.getBoundingClientRect().top<0;
   if(show===!bar.hidden)return;
   if(show){
    field.value=source.value;
    bar.hidden=false;
+   if(document.activeElement===source)field.focus({preventScroll:true});
   }else{
    if(document.activeElement===field){
     source.value=field.value;
@@ -1052,6 +1055,7 @@ def generate(dest):
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(update)}}
  source.addEventListener('input',()=>{if(document.activeElement!==field)field.value=source.value});
+ field.addEventListener('input',()=>{source.value=field.value});
  form.addEventListener('submit',e=>{
   e.preventDefault();
   source.value=field.value;
