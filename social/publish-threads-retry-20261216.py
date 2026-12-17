@@ -25,7 +25,7 @@ for i in items:
    h=r.read(12*1024*1024).decode('utf8','replace');assert r.status==200 and i['asin'] in h and 'amazon.com' in h.lower()
   ready.append(i)
  except Exception as e:ledger['blocked'][i['key']]=err(e);save()
-for net in ('threads',)
+for net in ('threads',):
  ledger['posts'][net]=[];save()
  try:
   if net=='instagram':

@@ -22,7 +22,9 @@ jobs:
           ASSET_SHA: 64e4dcdcc0cebf538b0a35660e2dba0beef5084a
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           PYTHONPATH: social
-        run: python3 social/publish-threads-retry-20261216.py
+        run: |
+          python3 -m py_compile social/publish-threads-retry-20261216.py
+          python3 social/publish-threads-retry-20261216.py
       - name: Record verified outcomes
         if: always()
         run: |
