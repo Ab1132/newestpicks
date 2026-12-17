@@ -10,6 +10,19 @@ root = Path(sys.argv[1])
 for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "catalogo.json", "favicon.png", "coupons.js", "coupons.css", "blog/index.html", "comparisons/index.html", "reviews/index.html"):
     assert (root / name).is_file(), f"Missing deployment file: {name}"
 home = (root / "index.html").read_text(encoding="utf-8")
+# Resolve only the first-party, content-hashed storefront bundle for the
+# existing behavioral tests; validate the actual HTML separately.
+import re, hashlib
+bundle_ref=re.search(r'<script src="(/assets/np/storefront-[a-f0-9]{16}\.js)"></script>',home)
+home_bundle=""
+if bundle_ref:
+    bundle_file=root/bundle_ref.group(1).lstrip("/")
+    home_bundle=bundle_file.read_text(encoding="utf-8")
+    assert hashlib.sha256(home_bundle.encode("utf-8")).hexdigest()[:16] in bundle_file.name
+    assert "function filterCatalog(" in home_bundle
+    assert "const products=" not in home
+    assert len(home.encode("utf-8"))<50000, "Storefront HTML is too large after extraction"
+home_source=home+"\n"+home_bundle
 assert '<meta name="robots" content="index,follow">' in home
 assert 'msvalidate.01' in home
 assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
@@ -87,7 +100,7 @@ for loc in urls:
         candidate=root/rel
         assert candidate.is_file() or (candidate/"index.html").is_file(), f"Broken internal link {href} on {loc.text}"
 marker="const products="
-seed,_=json.JSONDecoder().raw_decode(home[home.index(marker)+len(marker):])
+seed,_=json.JSONDecoder().raw_decode(home_source[home_source.index(marker)+len(marker):])
 assert all(d.get("enabled") is True and (d.get("imageAuthorized") is True or (d.get("linkOnly") is True and not d.get("img") and not d.get("promo"))) for d in seed), "Unapproved image or promotion published"
 snapshot=json.loads((root/"catalogo.json").read_text(encoding="utf-8"))
 assert all(d.get("imageAuthorized") is True and d.get("enabled") is True for d in snapshot["items"]), "Unapproved capture published"
@@ -196,7 +209,7 @@ for page in (root/"product").glob("*/index.html"):
     html=page.read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
     assert '<img class="photo"' in html and '<a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/' not in html, f"Product detail photo must not be an Amazon link: {page}"
-assert 'priceFallback()' in home and 'See the latest price using the button below.' in home
+assert 'priceFallback()' in home_source and 'See the latest price using the button below.' in home_source
 assert 'src="/affiliate-analytics.js"' in home, "Shared affiliate analytics script missing"
 assert "np_affiliate_outbound" in (Path(__file__).resolve().parent/"affiliate-analytics.js").read_text(encoding="utf-8"), "Central affiliate event missing"
 
@@ -221,7 +234,7 @@ for i,choice in enumerate(featured):
     if i<4:assert detail in home and amazon in home, f"Homepage spotlight link missing: {asin}"
 assert 'curated_product_click' in (root/"affiliate-analytics.js").read_text(encoding="utf-8")
 for event in ("coupon_reveal","coupon_copy_attempt","save_pick_toggle","catalog_filter","catalog_search"):
-    assert event in home, f"Missing interaction event: {event}"
+    assert event in home_source, f"Missing interaction event: {event}"
 for d in snapshot["items"]:
     p=d.get("reportedPrice")
     if not p:continue
@@ -350,6 +363,7 @@ class Scripts(HTMLParser):
         if tag=="script" and self.capture:
             self.scripts.append("".join(self.parts));self.capture=False
 p=Scripts();p.feed(home)
+if home_bundle:p.scripts.append(home_bundle)
 with tempfile.TemporaryDirectory() as tmp:
     for i,source in enumerate(p.scripts):
         js=Path(tmp)/f"storefront-{i}.js"
