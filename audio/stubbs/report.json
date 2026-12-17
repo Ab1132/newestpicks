@@ -1,0 +1,18 @@
+{
+  "en": {
+    "voice": "am_michael",
+    "speed": 1.08,
+    "original_seconds": 58.762,
+    "tempo": 1.13,
+    "seconds": 52.015,
+    "bytes": 625292
+  },
+  "pt-br": {
+    "voice": "pm_alex",
+    "speed": 1.0,
+    "original_seconds": 50.947,
+    "tempo": 0.9797,
+    "seconds": 51.984,
+    "bytes": 624716
+  }
+}
