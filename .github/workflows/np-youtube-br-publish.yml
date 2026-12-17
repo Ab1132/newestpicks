@@ -17,6 +17,7 @@ jobs:
       - name: Verify Brazilian channel and publish missing Shorts
         env:
           YOUTUBE_BR_TOKEN_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request as ur, urllib.parse as up, urllib.error, subprocess
@@ -44,8 +45,28 @@ jobs:
               assert all(form.values())
           except Exception: raise SystemExit('INVALID_BR_SECRET: client_id, client_secret and refresh_token required')
           form['grant_type']='refresh_token'
-          a=req('https://oauth2.googleapis.com/token',body=up.urlencode(form).encode(),content_type='application/x-www-form-urlencoded')
-          token=a['access_token']
+          # Never use the US refresh token for Brazilian uploads.
+          # A shared OAuth client can authorize separate channels.
+          candidates=[('BR client',form)]
+          try:
+              us=json.loads(os.environ.get('YOUTUBE_TOKEN_JSON',''))
+              if 'web' in us: us=us['web']
+              shared=dict(form,client_id=us['client_id'],client_secret=us['client_secret'])
+              print('OAUTH_CLIENT_ID_MATCH',shared['client_id']==form['client_id'],flush=True)
+              if shared!=form: candidates.append(('existing shared client',shared))
+          except Exception:
+              print('EXISTING_CLIENT_NOT_AVAILABLE',flush=True)
+          token=None
+          for label,candidate in candidates:
+              try:
+                  a=req('https://oauth2.googleapis.com/token',body=up.urlencode(candidate).encode(),content_type='application/x-www-form-urlencoded')
+                  token=a['access_token']
+                  print('OAUTH_OK',label,flush=True)
+                  break
+              except RuntimeError as e:
+                  print('OAUTH_REJECTED',label,str(e),flush=True)
+          if not token:
+              raise SystemExit('BR_AUTH_REQUIRED: Google rejected the Brazilian refresh token with the available OAuth clients.')
           print('::add-mask::'+token,flush=True)
           root='https://www.googleapis.com/youtube/v3/'
           known=req(root+'videos?'+up.urlencode({'part':'snippet','id':'Kovq9BIg84c'}),token).get('items',[])
