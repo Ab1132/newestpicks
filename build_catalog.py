@@ -568,10 +568,32 @@ function refreshStrip(path,p){const section=document.getElementById('featured-st
     # Put coupon offers in a distinct destination; keep the usual product grid available.
     public_html=public_html.replace('Shop product picks','Shop product picks',1)
     public_html=public_html.replace('<div class="strip-head">','<div class="strip-head">',1)
+    # Use exactly the same featured ranking for the initial render and the full snapshot.
+    # A complete first carousel avoids a visible three-card-to-fifteen-card replacement.
+    def featured_seed(d):
+        p=d.get("reportedPrice") if d.get("reportedPrice") else d.get("historicalPrice")
+        promo=d.get("promo") or {}
+        pct=promo.get("percent") if active(d,now) else (d.get("historicalPromo") or {}).get("percent")
+        return bool(d.get("img") and not d.get("linkOnly") and not promo.get("code") and p and not p.get("code") and isinstance(p.get("amountCents"),int) and p["amountCents"]>0 and isinstance(pct,int) and 0<pct<100)
+    def featured_rank(d):
+        live=active(d,now)
+        p=d.get("reportedPrice") or d.get("historicalPrice") or {}
+        pct=(d.get("promo") or {}).get("percent") if live else (d.get("historicalPromo") or {}).get("percent",0)
+        return (bool(live and d.get("reportedPrice")),pct or 0,p.get("checkedAt") or "")
+    featured_initial=sorted([d for d in all_items if featured_seed(d)],key=featured_rank,reverse=True)[:15]
+    # Include the same first grid products as the full catalog, without changing catalog ordering.
+    initial=list({d["asin"]:d for d in featured_initial+all_items[:12]}.values())
+    public_html=public_html.replace("catalogLimit=48,filterScroll", "catalogLimit=12,filterScroll",1)
+    public_html=public_html.replace("catalogLimit=48;}const [path", "catalogLimit=12;}const [path",1)
+    public_html=public_html.replace("catalogLimit=Math.max(catalogLimit,48)", "catalogLimit=Math.max(catalogLimit,12)",1)
+    public_html=public_html.replace("catalogLimit+48", "catalogLimit+12").replace("catalogLimit+=48","catalogLimit+=12")
+    public_html=public_html.replace("lastRefresh=Date.now();updateSyncLabel", "lastActiveKey=current().map(d=>d.asin+':'+d.promo.percent+':'+d.promo.code).join('|');lastRefresh=Date.now();updateSyncLabel",1)
+    # Keep image layout independent of download completion.
+    public_html=public_html.replace('decoding="async" loading="${detail?', 'width="320" height="320" decoding="async" loading="${detail?',1)
     # Keep inline script for verifier compatibility; trim duplicated initial records instead.
     initial_start=public_html.index('const products=')+len('const products=')
     _,initial_end=json.JSONDecoder().raw_decode(public_html[initial_start:])
-    public_html=public_html[:initial_start]+json.dumps(initial[:3],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+public_html[initial_start+initial_end:]
+    public_html=public_html[:initial_start]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+public_html[initial_start+initial_end:]
     public_html=public_html.replace('</head>','<link rel="stylesheet" href="/conversion-ux.css"></head>',1)
     (dest/'index.html').write_text(public_html,encoding='utf-8')
     subprocess.run(['node','-e',"const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');const src=fs.readFileSync(process.argv[1],'utf8');const code=['photo','buy','card'].map(n=>src.split('\\n').find(l=>l.startsWith('const '+n+'='))).join('\\n');const d={asin:'B012345678',t:'Sample product',img:'https://example.com/a.jpg',url:'https://www.amazon.com/dp/B012345678?tag=newestpicks20-20'};const ctx={d,E:String,active:()=>false,heart:()=>'<button>Save</button>',promo:()=>'',price:()=>''};const out=vm.runInNewContext(code+'\\n;({card:card(d),detail:photo(d,true,true),fallback:photo({...d,linkOnly:true})})',ctx);assert(out.card.includes('href=\"#/deal/B012345678\"'));assert(out.card.includes('data-product-route=\"/deal/B012345678\"'));assert.equal((out.card.match(/href=\"https:\\/\\/www\\.amazon\\.com/g)||[]).length,1);assert(out.card.includes('Go to Amazon'));assert(!out.card.includes('Product details'));assert(!out.detail.includes('href='));assert(out.fallback.includes('href=\"#/deal/B012345678\"'));console.log('Product navigation: card, photo, detail image, fallback and exclusive Amazon CTA passed');",str(dest/'index.html')],check=True)
