@@ -51,8 +51,11 @@ def seo_title(path,title):
         label=short.rstrip(' ,:;-') or label[:limit]
     return label+suffix
 def document(base,path,title,desc,body,index=True,schema=None,image_url=None):
-    nav=''.join(f'<a href="{e(base)}/{key}/">{e(v[0])}</a>' for key,v in SECTIONS.items())
-    nav+='<a href="/amazon-deals/">Deals</a><a href="/amazon-coupons/">Coupons</a><a href="/featured-picks/">Product picks</a><a href="/amazon-deal-calculator/">Price calculator</a>'
+    nav=('<a href="/#/all">All products</a><a href="/amazon-coupons/">Coupons</a>'
+         '<a href="/featured-picks/">Product picks</a><a href="/amazon-deals/">Deals</a>'
+         '<a href="/blog/">Buying guides</a><a href="/comparisons/">Comparisons</a>'
+         '<a href="/reviews/">Reviews</a><a href="/amazon-deal-calculator/">Calculator</a>'
+         '<a href="/br/" lang="pt-BR" aria-label="Brasil, português">BR</a>')
     canonical=base+"/"+path
     editorial=bool(schema and schema.get('@type')=='Article')
     illustrated=editorial or path in ('blog/','reviews/','comparisons/','deals/')
@@ -76,7 +79,7 @@ def document(base,path,title,desc,body,index=True,schema=None,image_url=None):
         if not editorial:
             breadcrumb='<div class="crumb seo-breadcrumb" aria-label="Breadcrumb">'+ ' / '.join(('<a href="'+e(url)+'">'+e(label)+'</a>') if i<len(crumbs)-1 else '<span aria-current="page">'+e(label)+'</span>' for i,(label,url) in enumerate(crumbs))+'</div>'
             body=breadcrumb+body
-    return f'''<!doctype html><html lang="en-US"><head><meta charset="utf-8">{GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/conversion-ux.css"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(seo_title(path,title))}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{"index,follow" if index else "noindex,follow"}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:site_name" content="NewestPicks"><meta property="og:type" content="{"article" if schema and schema.get("@type")=="Article" else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta name="twitter:card" content="summary_large_image">{cover_meta}{tag}<style>{CSS}</style>{layout_css}</head><body>{GTM_BODY}<a class="skip" href="#content">Skip to content</a><nav aria-label="Main navigation"><div class="wrap"><a class="logo" href="{e(base)}/">Newest<span>Picks</span></a>{nav}<a href="{e(base)}/">Product picks</a><a href="{e(base)}/more-picks/">More picks</a></div></nav><main class="{layout_class}" id="content">{body}</main><footer><div class="wrap"><p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p><p>Independent editorial research. No claim of hands-on testing or guaranteed current prices.</p><a href="{e(base)}/deals/">Shopping hub</a> · <a href="{e(base)}/about/">About & editorial standards</a> · <a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/terms/">Terms of Service</a></div></footer>{TRACK}</body></html>'''
+    return f'''<!doctype html><html lang="en-US"><head><meta charset="utf-8">{GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/conversion-ux.css"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(seo_title(path,title))}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{"index,follow" if index else "noindex,follow"}"><link rel="canonical" href="{e(canonical)}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:site_name" content="NewestPicks"><meta property="og:type" content="{"article" if schema and schema.get("@type")=="Article" else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canonical)}"><meta name="twitter:card" content="summary_large_image">{cover_meta}{tag}<style>{CSS}</style>{layout_css}</head><body>{GTM_BODY}<a class="skip" href="#content">Skip to content</a><nav aria-label="Main navigation"><div class="wrap"><a class="logo" href="{e(base)}/">Newest<span>Picks</span></a>{nav}</div></nav><main class="{layout_class}" id="content">{body}</main><footer><div class="wrap"><p><strong>As an Amazon Associate I earn from qualifying purchases.</strong></p><p>Independent editorial research. No claim of hands-on testing or guaranteed current prices.</p><a href="{e(base)}/deals/">Shopping hub</a> · <a href="{e(base)}/about/">About & editorial standards</a> · <a href="{e(base)}/privacy/">Privacy Policy</a> · <a href="{e(base)}/affiliate-disclosure/">Affiliate disclosure</a> · <a href="{e(base)}/terms/">Terms of Service</a></div></footer>{TRACK}</body></html>'''
 def hero(t,d):return f'<header class="hero"><div class="kicker">NewestPicks • Shop smarter</div><h1>{e(t)}</h1><p class="lead">{e(d)}</p></header>'
 def section(t,p):return f'<section class="panel"><h2>{e(t)}</h2><p>{e(p)}</p></section>'
 def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>{e(t)}</h3><p>{e(d)}</p></a>'
@@ -208,7 +211,7 @@ def generate(dest,items,now,active):
         source=str(promo.get("source") or d.get("researchSource") or "")
         kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
         discount=("Reported "+str(promo.get("percent"))+"% off*") if promo.get("percent") else "Coupon offer"
-        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
+        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+'<small class="paid">Paid link</small>'+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
     coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){slot.hidden=false;slot.textContent=code;button.textContent="Copy code";button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
     SHOP_DETAILS={
       "amazon-deals/":[("Compare the exact listing","Match the model number, size, colour, pack quantity and seller. Similar photos can represent different versions or included accessories."),("Verify the checkout total","Check delivery, tax, coupon eligibility and the selected variant. A reported discount is not a guarantee that the offer will apply to your account.")],
@@ -270,7 +273,7 @@ def generate(dest,items,now,active):
                 offer_badge='<span class="shop-promo past">'+str(historic["percent"])+'% past offer · not current</span>'
             alt_label='<span class="review-alternative">Alternative product</span>' if asin in alternatives else ''
             cards.append('<article class="shop-product"><a class="shop-product-media" href="'+e(detail)+'" aria-label="View '+e(title)+'"><img src="'+e(d["img"])+'" alt="'+e(title)+'" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><div class="shop-product-copy">'+alt_label+offer_badge+'<h3><a href="'+e(detail)+'">'+e(title)+'</a></h3>'+price_display(d)+'<div class="shop-product-action">'+buy(asin)+'</div></div></article>')
-        return '<section class="shop-products review-storefront" id="'+e(section_id)+'"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>'+e(heading)+'</h2></div><p class="note">Photos and product details open on NewestPicks. Only the Amazon button opens the affiliate listing.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
+        return '<section class="shop-products review-storefront" id="'+e(section_id)+'"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>'+e(heading)+'</h2></div><p class="note">Check the current price and variant on Amazon. Paid links.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
     CSS += """
     .shop-products{margin:26px 0 30px}.shop-products-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:14px}.shop-products-heading h2{font-size:27px;letter-spacing:-.035em;margin:0}.shop-products-heading .kicker{margin:0 0 5px}.shop-products-heading .note{max-width:330px;margin:0}.shop-product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.shop-product{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #e3e5df;border-radius:9px}.shop-product-media{display:grid;place-items:center;min-height:190px;padding:12px;background:#f6f8f5;text-decoration:none}.shop-product-media img{display:block;width:100%;height:190px;object-fit:contain}.shop-product-copy{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;flex:1}.shop-product-copy h3{font-size:16px;line-height:1.35;margin:0;min-height:2.7em}.shop-product-copy h3 a{color:#222923;text-decoration:none}.shop-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}.shop-price strong{font-size:21px;color:#245449}.shop-price s{font-size:12px;color:#626a63}.shop-price span{width:100%;font-size:10px;color:#626a63;line-height:1.35}.shop-price small{font-size:11px;color:#245449;font-weight:700}.shop-price.historical strong{color:#626a63}.shop-price-missing{font-size:12px;color:#626a63;background:#f7f8f5;padding:7px 9px;border-radius:5px}.shop-promo{font-size:11px;font-weight:750;color:#8b252b;background:#f8e9e8;padding:4px 7px;border-radius:4px}.shop-promo.past{background:#eff1ee;color:#626a63}.shop-product-action{width:100%;margin-top:auto}.shop-product-action .button{width:100%;text-align:center;border-radius:5px}.shop-product-action .paid{display:block;text-align:center;margin-top:4px}@media(max-width:600px){.shop-products-heading{display:block}.shop-products-heading .note{margin-top:5px}.shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-product-media{min-height:145px}.shop-product-media img{height:145px}.shop-product-copy{padding:10px}.shop-product-copy h3{font-size:13px;min-height:3.9em}.shop-price strong{font-size:17px}.shop-price-missing{font-size:10px}.shop-product-action .button{font-size:12px;padding:9px 7px}}
     """
@@ -318,7 +321,16 @@ def generate(dest,items,now,active):
         if kind=="coupon":
             selected=[d for d in approved if is_coupon(d)]
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
-            catalog="/#/coupons"
+            # Keep the complete searchable list available without mounting 1,000+ images on page load.
+            catalog="#np-coupons"
+            coupon_count=len(selected)
+            coupon_index=[d["t"]+" "+d["asin"]+" "+(d.get("promo") or {}).get("code","") for d in selected]
+            feed=dest/"coupon-pages"
+            feed.mkdir(exist_ok=True)
+            (feed/"index.json").write_text(json.dumps(coupon_index,ensure_ascii=False),encoding="utf-8")
+            for offset in range(0,coupon_count,48):
+                cards=[coupon_card(d) for d in selected[offset:offset+48]]
+                (feed/f"{offset//48}.json").write_text(json.dumps(cards,ensure_ascii=False),encoding="utf-8")
         elif kind=="budget25":
             selected=[d for d in approved if isinstance((p:=d.get("historicalPrice")),dict) and type(p.get("amountCents")) is int and 0<p["amountCents"]<=2500]
             catalog="/#/all?budget=25"
@@ -338,7 +350,7 @@ def generate(dest,items,now,active):
                 catalog="/#/all"
         selected=selected[:48 if kind=="coupon" else 12]
         rows=''.join('<div class="product-choice"><strong>'+e(d["t"][:150])+ '</strong><div>'+buy(d["asin"])+'</div></div>' for d in selected)
-        catalog_label="Browse the full coupon page" if kind=="coupon" else "Browse the full catalog"
+        catalog_label="Browse the full catalog"
         body=hero(title,desc)
         if path=="amazon-deals/":
             # The retailer owns its current price/deal information; avoid
@@ -351,7 +363,13 @@ def generate(dest,items,now,active):
         if selected and kind!='coupon':
             # Put real products and direct merchant links before long guidance.
             body+=shop_product_cards(selected)
-        body+=f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
+        if kind=="coupon":
+            preview="".join(coupon_card(d) for d in selected)
+            body+=(f'<section id="np-coupons" data-count="{coupon_count}"><h2>Reported coupons</h2>'
+                   '<p class="note">Some codes may no longer work. Check eligibility, the seller and the final price at Amazon checkout.</p>'
+                   f'<div class="coupon-list">{preview}</div></section>')+coupon_script
+        else:
+            body+=f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'
         body+=section(h1,p1)+section(h2,p2)
         for extra_title,extra_text in SHOP_DETAILS[path]:
             body+=section(extra_title,extra_text)
@@ -365,14 +383,8 @@ def generate(dest,items,now,active):
         body+=section("Price and promotion accuracy","Displayed prices are dated research observations, not live retailer quotes. Promotions may have expired and third-party discount reports are not Amazon-confirmed. Verify the exact variant, seller, current price and final checkout total at the retailer.")
         if path in ("amazon-deals/","amazon-coupons/","deals-under-25/","deals-under-50/","kitchen-deals/"):
             body+='<p>Need to check an advertised saving or compare package sizes? <a href="/amazon-deal-calculator/">Try the free discount and unit-price calculator</a>. Values must be entered from the retailer and are not verified by NewestPicks.</p>'
-        if kind=="coupon":
-            active_cards=''.join(coupon_card(d,False) for d in selected)
-            
-            body+='<p class="coupon-note"><strong>Reported promotions only.</strong> Some codes may no longer work. A code is not guaranteed until Amazon accepts it at checkout. Check the exact product, seller, variant and account eligibility. The final price and discount at Amazon checkout apply.</p>'
-            body+='<section><h2>Reported coupons</h2><p class="note">'+str(len(selected))+' reported coupon records. Some codes may no longer work.</p><div class="coupon-list">'+(active_cards or '<p class="coupon-empty">No reported coupons are currently listed.</p>')+'</div></section>'
-            body+='<p><a href="'+e(base)+'/#/coupons">Browse all coupons →</a></p>'+coupon_script
-        elif selected:
-            pass  # Product cards are already displayed near the top.
+        if selected or kind=="coupon":
+            pass  # Results are already shown before the guidance.
         elif kind.startswith("budget"):
             budget="$25" if kind=="budget25" else "$50"
             body+='<section class="panel"><h2>No recent Amazon price checks confirm products under '+budget+'</h2><p>We will not label a product as within this budget without a recent Amazon price check. Browse the full catalog and confirm the live price and final checkout total.</p></section>'
@@ -430,7 +442,8 @@ def generate(dest,items,now,active):
         if exact or related:
             result=shop_product_cards((exact+related)[:6],section_id='product-picks',heading='Shop the products' if not related else 'Shop products and clearly labeled alternatives',alternatives={d['asin'] for d in related})
         if missing:
-            result+='<section class="exact-models"><h2>Exact models in this review</h2><p>Product photos and prices for these exact listings are not confirmed in our catalog. Check Amazon directly. Paid links.</p>'+''.join('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong><div>'+buy(asin)+'</div></div>' for name,asin in missing)+'</section>'
+            exact_links='<section class="exact-models"><h2>Exact models in this review</h2><p>Product photos and prices for these exact listings are not confirmed in our catalog. Check Amazon directly. Paid links.</p>'+''.join('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong><div>'+buy(asin)+'</div></div>' for name,asin in missing)+'</section>'
+            result=exact_links+result if not exact else result+exact_links
         return result
     # Shopping-first landings: keep existing social URLs useful and show real
     # catalog products before editorial copy. Only use authorized catalog photos.
@@ -550,9 +563,35 @@ def generate(dest,items,now,active):
     # Keep the old directory URL working without publishing photo-less listings.
     directory=hero("Explore Amazon product picks","Browse our catalog of products with photos.")+'<p><a href="'+e(base)+'/#/all">Browse all products</a></p>'
     add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
+    # Prefer a shared model or product type to arbitrary picks from broad categories.
+    from collections import defaultdict, Counter
+    by_term=defaultdict(set)
+    terms={}
     for d in approved:
-        a=d["asin"];title=d["t"];desc="Product research entry. Check the current listing and offer conditions on Amazon."
-        body=hero(title,desc)+f'<section class="panel"><img class="photo" src="{e(d["img"])}" alt="{e(title)}" referrerpolicy="no-referrer"><p>{e(offer(d))}</p><p>ASIN: {e(a)}</p><p>Check the exact model, selected variant and current terms on Amazon before ordering.</p>{buy(a)}</section>'+section_tiles
+        terms[d["asin"]]=set(re.findall(r"[a-z0-9]{3,}",d["t"].lower()))-{"the","for","with","and","from","new","pack","set","black","white","more","your"}
+        for word in terms[d["asin"]]:
+            by_term[(d["cat"],word)].add(d["asin"])
+    curated={c["asin"]:c for c in featured_data["items"]}
+    for d in approved:
+        a=d["asin"];title=d["t"];desc="Check the model, compare similar products and see the current Amazon listing for "+title[:85].rstrip()+"."
+        group=d["cat"]
+        scores=Counter()
+        for term in sorted(terms[a]):
+            matches=by_term[(group,term)]
+            for other in sorted(matches-{a}):
+                scores[other]+=1/len(matches)
+        others=[featured_map[k] for k,_ in scores.most_common(3)]
+        tips=curated.get(a)
+        guide=('<p>'+e(tips["check"])+'</p><a href="/'+e(tips["guide"].strip("/"))+'/">Buying guide →</a>' if tips
+               else '<p>Before ordering, confirm the model, package size, seller and delivery total on Amazon.</p>')
+        category='<a href="/#/category/'+e(group)+'">Browse '+e(group.replace("-"," ").title())+'</a>'
+        body=('<p class="np-path"><a href="/#/all">All products</a> / '+category+'</p>'
+              '<section class="panel np-product-detail"><img class="photo" src="'+e(d["img"])+'" width="420" height="350" fetchpriority="high" alt="'+e(title)+'" referrerpolicy="no-referrer">'
+              '<div><h1>'+e(title)+'</h1>'+price_display(d)+'<div class="np-product-action">'+buy(a)+'</div>'
+              '<small>ASIN '+e(a)+'</small>'+guide+'</div></section>')
+        if others:
+            body+=shop_product_cards(others,heading="Similar products to compare")
+        body+=section_tiles
         add("product/"+a.lower()+"/",title,desc,body,index=False,image_url=d["img"])
     # Specific shopping intents, backed by authorized catalog entries rather than
     # mass-generated individual pages or claims of unverified live discounts.

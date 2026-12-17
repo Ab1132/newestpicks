@@ -1,0 +1,20 @@
+name: Storefront QA
+on:
+  push:
+    branches: ['qa/np-purchases-20261217']
+permissions:
+  contents: read
+jobs:
+  shopping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate storefront build
+        run: SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site && python3 build_markets.py _site && python3 build_videos.py _site && python3 verify_public_build.py _site
+      - name: Check phone, tablet and desktop purchase flows offline
+        run: |
+          npm install --prefix "$RUNNER_TEMP/np" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/np/node_modules" node tests/storefront-smoke.cjs
