@@ -137,6 +137,12 @@
     if(a&&a.href){
       try{
         const url=new URL(a.href,location.href);
+        const local=url.origin===new URL(location.href).origin;
+        const detail=local&&url.hash.match(/^#\/(deal|produto)\/([a-z0-9_-]{1,80})$/i);
+        if(detail)window.gtag('event','product_detail_click',{
+          send_to:measurementId,product_id:detail[2],market:detail[1]==='produto'?'BR':'US',
+          page_path:location.pathname,transport_type:'beacon'
+        });
         const product=url.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i);
         if(product&&url.origin===new URL(location.href).origin){
           window.gtag('event','product_detail_click',{
@@ -157,10 +163,14 @@
     const inside=selector=>!!(a&&a.closest&&a.closest(selector));
     const hash=String(location.hash||'');
     const item=inside('article.product')&&a.closest('article.product');
-    const productId=info.asin||(info.market==='BR'
+    const selectedId=a.dataset&&/^[A-Za-z0-9_-]{1,80}$/.test(a.dataset.productId||'')?a.dataset.productId:'';
+    const productId=info.asin||selectedId||(info.market==='BR'
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
-    const placement=inside('.np-spotlight')?'home_spotlight':
+    const placement=inside('#np-mobile-buy')?'mobile_sticky':
+      inside('#brand-hero')?'home_feature':
+      inside('.exact-models')?'exact_model':
+      inside('.np-spotlight')?'home_spotlight':
       inside('.featured-strip')?'featured_carousel':
       inside('.quick-buy')?'guide_quick_buy':
       inside('.shop-product')?'editorial_product_card':
@@ -168,7 +178,7 @@
       inside('.product')?'catalog_product_card':
       inside('.curated-card')?'featured_product_card':
       inside('.coupon-card')?'us_coupon':
-      location.pathname.startsWith('/product/')?'us_product_detail':
+      (location.pathname.startsWith('/product/')||hash.startsWith('#/deal/'))?'us_product_detail':
       (location.pathname==='/br/'&&hash.startsWith('#/produto/'))?'br_product_detail':'other';
     // Diagnostic event for GTM, distinct from the GA4 conversion name.
     // Do not expose the destination query, search text or coupon codes.
