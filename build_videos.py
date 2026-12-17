@@ -107,13 +107,15 @@ function prioritizeStripImages(track){
   if(stripImageObserver)stripImageObserver.disconnect();
   const imgs=[...track.querySelectorAll('img')];
   if(imgs[0]){imgs[0].loading='eager';imgs[0].fetchPriority='high';}
-  if(!('IntersectionObserver' in window))return;
+  if(!('IntersectionObserver' in window)){for(const img of imgs){if(img.dataset.npSrc){img.src=img.dataset.npSrc;delete img.dataset.npSrc;}}return;}
   stripImageObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const img=entry.target;if(img.dataset.npSrc){img.src=img.dataset.npSrc;delete img.dataset.npSrc;}stripImageObserver.unobserve(img);}}, {root:track,rootMargin:'0px 100px',threshold:0});
   for(const img of imgs){if(img.dataset.npSrc)stripImageObserver.observe(img);}
 }
 """+source[pos:]
     # Use lazy source attributes at markup construction time, before images enter DOM.
     source=source.replace("track.innerHTML=ds.map(card).join('');prioritizeStripImages(track);","track.innerHTML=ds.map((d,i)=>{const html=card(d);return i>=5&&'IntersectionObserver' in window?html.replace('<img src=','<img data-np-src='):html;}).join('');prioritizeStripImages(track);",1)
+    # Observe static cards even when their server-rendered key already matches.
+    source=source.replace("prioritizeStripImages(track);}document.getElementById('strip-title')","}prioritizeStripImages(track);document.getElementById('strip-title')",1)
     # Precompute simple facet counts in a single scan on the unfiltered landing page.
     old=" const count=(changes)=>filterCatalog(pool,{...f,...changes,countOnly:true}).length;"
     assert old in source
@@ -148,7 +150,7 @@ function prioritizeStripImages(track){
     fixture.write_text("const setInterval=()=>0; const localStorage={getItem:()=>null};\n"+prefix+"""
 const ds=featuredProducts(products);
 const key=JSON.stringify(ds.map(d=>[d.asin,d.img,active(d),browseDiscount(d),browsePrice(d),saved.has(d.asin)]));
-console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.replace('loading="lazy"','loading="eager" fetchpriority="high"');return h;}).join(''),count:ds.length}));
+console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.replace('loading="lazy"','loading="eager" fetchpriority="high"');else if(i>=5)h=h.replace('<img src=','<img data-np-src=');return h;}).join(''),count:ds.length}));
 """,encoding="utf-8")
     try:
         data=json.loads(subprocess.check_output(["node",str(fixture)],text=True))
@@ -175,6 +177,20 @@ console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.r
             return f'<link rel="stylesheet" href="{href}">'
         return re.sub(r'<style>([\s\S]*?)</style>',swap,html)
     html=styles(html)
+    # Consolidate the four synchronous same-origin stylesheets; preserve order.
+    head,sep,tail=html.partition("</head>")
+    refs=list(re.finditer(r'<link rel="stylesheet" href="(/[^"]+\.css)">',head))
+    if len(refs)==4:
+        parts=[(dest/ref.group(1).lstrip("/")).read_text(encoding="utf-8") for ref in refs]
+        # Never relocate stylesheets with URL-relative assets or imports.
+        if not any(re.search(r'url\s*\(|@import',css,re.I) for css in parts):
+            components=" ".join(ref.group(1) for ref in refs)
+            merged=write_asset("home","css","\n".join(parts))
+            for ref in reversed(refs):
+                replacement=f'<link rel="stylesheet" href="{merged}" data-np-components="{escape(components,quote=True)}">' if ref==refs[0] else ""
+                head=head[:ref.start()]+replacement+head[ref.end():]
+            html=head+sep+tail
+            print("Homepage stylesheets: 4 requests consolidated into 1 versioned asset")
     assert len(html.encode("utf-8"))<50000
     assert html.count("<h1>")==1
     home.write_text(html,encoding="utf-8")
