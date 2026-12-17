@@ -1,0 +1,65 @@
+name: Render five Portuguese Instagram graphics
+on:
+  push:
+    branches: ["preview/animated-ptbr-20261217"]
+    paths: [".github/workflows/np-br-graphics.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - name: Create localized product illustrations
+        working-directory: social/preview-20261216
+        run: |
+          npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('render-foodsaver.mjs').read_text().split('const id=process.argv[2],it=')[0]
+          Path('render-br-posts.mjs').write_text(s+"""
+          const out='../../review-videos/2026-12-17-ptbr/posts';
+          fs.mkdirSync(out,{recursive:true});
+          const items=[
+            ['knaon','IMPRESSORA TÉRMICA','Sem tinta. De verdade!','Calor revela a impressão no papel especial.','Confira etiquetas e compatibilidade.'],
+            ['govee','ILUMINAÇÃO LED','Por que tanto brilho?','O ângulo do feixe muda o resultado.','Confira a proteção para uso externo.'],
+            ['aurzen','PROJETOR','Maior nem sempre é melhor','A distância influencia o brilho da imagem.','Confira resolução e distância de projeção.'],
+            ['ventisol','RESFRIAMENTO DO PS5','Deixe seu console respirar','Espaço livre ajuda a circulação de ar.','Uma base não substitui a ventilação interna.'],
+            ['intelbras','FECHADURA BIOMÉTRICA','Seu dedo pode ser a chave','O sensor compara padrões da digital.','Confira a porta e o acesso alternativo.']
+          ];
+          const final=createCanvas(1080,1350),f=final.getContext('2d');
+          function text(s,x,y,max,size,col,weight=700){f.font=weight+' '+size+'px DejaVu Sans';while(f.measureText(s).width>max){size--;f.font=weight+' '+size+'px DejaVu Sans'}f.fillStyle=col;f.textAlign='left';f.textBaseline='middle';f.fillText(s,x,y)}
+          function rect(x,y,w,h,r,c){f.beginPath();f.roundRect(x,y,w,h,r);f.fillStyle=c;f.fill()}
+          for(const [id,cat,head,sub,tip] of items){
+            const [bg,mid,accent]=palettes[id];
+            g.clearRect(0,0,720,1280);g.fillStyle=mid;g.fillRect(0,0,720,1280);
+            product(id,1.5,.7);host(130,720,.65,1.5,1);
+            f.fillStyle=bg;f.fillRect(0,0,1080,1350);
+            rect(56,55,968,72,32,accent);text('NEWESTPICKS  •  BRASIL',88,91,890,31,'#ffffff',800);
+            text(cat,62,191,950,34,accent,800);
+            text(head,62,270,950,64,ink,900);
+            text(sub,62,344,950,37,ink,500);
+            f.save();f.beginPath();f.roundRect(56,402,968,710,38);f.clip();f.drawImage(canvas,0,238,720,760,56,402,968,710);f.restore();
+            text(tip,62,1161,950,33,ink,700);
+            rect(56,1210,968,80,30,accent);text('Confira em NewestPicks.com/br',90,1250,900,37,'#ffffff',800);
+            text('Ilustração educativa • Não é um teste prático',62,1320,950,22,ink,400);
+            fs.writeFileSync(out+'/'+id+'.jpg',final.toBuffer('image/jpeg',90));
+          }
+          """)
+          PY
+          node render-br-posts.mjs
+      - name: Verify and commit graphics
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p=Path('review-videos/2026-12-17-ptbr/posts')
+          assert len(list(p.glob('*.jpg')))==5
+          for f in p.glob('*.jpg'):
+              im=Image.open(f); assert im.size==(1080,1350); im.verify(); assert f.stat().st_size<8_000_000
+          PY
+          git config user.name newestpicks-bot
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add review-videos/2026-12-17-ptbr/posts/
+          git commit -m "Five Portuguese social graphics [skip ci]"
+          git push origin HEAD:preview/animated-ptbr-20261217
