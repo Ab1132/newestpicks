@@ -1,0 +1,80 @@
+name: NewestPicks Brasil - Kokoro animations
+on:
+  push:
+    branches: ["preview/animated-ptbr-20261217"]
+    paths: [".github/workflows/np-ptbr-20261217.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [knaon, govee, aurzen, ventisol, intelbras, foodsaver]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free local Kokoro and renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg fonts-dejavu-core
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          pip install --quiet kokoro==0.9.4 soundfile 'numpy<2.3' 'spacy>=3.8,<3.9' scipy
+          cd social/preview-20261216
+          npm install --no-audit --no-fund @napi-rs/canvas@0.1.80
+      - name: Translate original renderer labels and scripts
+        working-directory: social/preview-20261216
+        run: |
+          cp scripts-ptbr.json scripts.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('render-foodsaver.mjs')
+          s=p.read_text()
+          labels={
+          'PAPER FEED':'AVANÇO DO PAPEL','HEAT ACTIVATES THE COATING':'CALOR ATIVA O REVESTIMENTO','FRESH':'NOVO','HEAT / LIGHT':'CALOR / LUZ','CONTROLLER SIGNAL':'SINAL DO CONTROLE','LIGHT SPREAD':'DISTRIBUIÇÃO DA LUZ','OVERLAP':'SOBREPOSIÇÃO','HOT SPOTS':'PONTOS BRILHANTES','LIGHT':'LUZ','LENS':'LENTE','LARGE IMAGE':'IMAGEM GRANDE','SMALL IMAGE':'IMAGEM MENOR','DIMMER':'MENOS BRILHO','BRIGHTER':'MAIS BRILHO','PROCESSOR':'PROCESSADOR','HEAT SINK':'DISSIPADOR','RESTRICTED':'BLOQUEADO','CLEAR VENTS':'SAÍDAS LIVRES','SENSOR READS RIDGES':'SENSOR LÊ A DIGITAL','STORED':'CADASTRADA','NEW SCAN':'NOVA LEITURA','VACUUM':'VÁCUO','PUMP':'BOMBA','AIR OUT':'SAÍDA DE AR','OUTSIDE AIR PRESSURE':'PRESSÃO DO AR EXTERNO','FLEXIBLE BAG':'SACO FLEXÍVEL','HEATED SEALING STRIP':'BARRA DE SELAGEM AQUECIDA','SEALED EDGE':'BORDA SELADA','TWO PLASTIC LAYERS':'DUAS CAMADAS DE PLÁSTICO','LESS AIR':'MENOS AR','MORE AIR':'MAIS AR','STILL KEEP FOOD COLD':'MANTENHA O ALIMENTO REFRIGERADO','BAG COMPATIBILITY':'SACOS COMPATÍVEIS','SEAL WIDTH':'LARGURA DA SELAGEM','MOIST FOOD GUIDE':'ALIMENTOS ÚMIDOS','LABEL SIZE':'TAMANHO DAS ETIQUETAS','DEVICE SUPPORT':'COMPATIBILIDADE','LABEL COST':'CUSTO DAS ETIQUETAS','ROOFLINE LENGTH':'MEDIDAS DO TELHADO','OUTDOOR RATING':'PROTEÇÃO EXTERNA','MOUNTING GUIDE':'INSTRUÇÕES DE MONTAGEM','NATIVE RESOLUTION':'RESOLUÇÃO NATIVA','THROW DISTANCE':'DISTÂNCIA DE PROJEÇÃO','APP SUPPORT':'APLICATIVOS COMPATÍVEIS','CONSOLE MODEL':'MODELO DO CONSOLE','VENT CLEARANCE':'ESPAÇO PARA VENTILAÇÃO','POWER CONNECTION':'ALIMENTAÇÃO','DOOR THICKNESS':'ESPESSURA DA PORTA','BACKUP ACCESS':'ACESSO ALTERNATIVO','INSTALLATION GUIDE':'GUIA DE INSTALAÇÃO','WHY DOES THE BAG SHRINK?':'POR QUE O SACO ENCOLHE?','NO INK?!':'SEM TINTA?!','WHY THE BRIGHT SPOTS?':'POR QUE TANTO BRILHO?','BIGGER CAN LOOK WORSE':'MAIOR NEM SEMPRE É MELHOR','WHY DOES IT GET WARM?':'POR QUE ESQUENTA?','HOW DOES IT KNOW?':'COMO RECONHECE SEU DEDO?','CHECK THE CURRENT PRICE':'CONFIRA O PREÇO ATUAL','NewestPicks.com':'NewestPicks.com/br','NewestPicks':'NewestPicks Brasil'}
+          for a,b in labels.items():
+              s=s.replace("'"+a+"'","'"+b+"'")
+          p.write_text(s)
+          PY
+      - name: Generate Brazilian voice and synchronize original animation
+        working-directory: social/preview-20261216
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python voice.py "${{ matrix.id }}"
+          node render-foodsaver.mjs "${{ matrix.id }}"
+          ffmpeg -v error -i "finished-v3/${{ matrix.id }}.mp4" -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: np-ptbr-${{ matrix.id }}
+          path: |
+            social/preview-20261216/finished-v3/${{ matrix.id }}.mp4
+            social/preview-20261216/voice/${{ matrix.id }}.json
+          retention-days: 7
+  collect:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: np-ptbr-*
+          path: /tmp/np-ptbr
+      - name: Preserve localized MP4s in isolated preview branch
+        run: |
+          mkdir -p review-videos/2026-12-17-ptbr
+          for id in knaon govee aurzen ventisol intelbras foodsaver; do
+            file=$(find "/tmp/np-ptbr/np-ptbr-$id" -name "$id.mp4" -type f -print -quit)
+            test -s "$file"
+            cp "$file" "review-videos/2026-12-17-ptbr/$id.mp4"
+          done
+          git config user.name newestpicks-bot
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add review-videos/2026-12-17-ptbr/
+          git commit -m "Brazilian Portuguese Kokoro videos [skip ci]"
+          git push origin HEAD:preview/animated-ptbr-20261217
