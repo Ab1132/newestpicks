@@ -75,8 +75,55 @@ def apply_pinterest(dest):
     assert pages >= 2 and '2612824709918' in script.read_text(encoding="utf-8")
     return pages
 
+def optimize_public_assets(dest):
+    """Extract large, unchanged CSS/JS to content-addressed first-party assets."""
+    import hashlib
+    import subprocess
+    folder=dest/"assets"/"np"
+    folder.mkdir(parents=True,exist_ok=True)
+    def write_asset(prefix,ext,source):
+        digest=hashlib.sha256(source.encode("utf-8")).hexdigest()[:16]
+        name=prefix+"-"+digest+"."+ext
+        asset=folder/name
+        if not asset.exists():asset.write_text(source,encoding="utf-8")
+        assert asset.read_text(encoding="utf-8")==source
+        return "/assets/np/"+name
+    home=dest/"index.html"
+    before=home.read_text(encoding="utf-8")
+    scripts=list(re.finditer(r'<script>([\s\S]*?)</script>',before))
+    candidates=[m for m in scripts if "function filterCatalog(" in m.group(1) and "const products=" in m.group(1)]
+    assert len(candidates)==1, "Expected exactly one storefront script"
+    m=candidates[0]
+    # Preserve synchronous order and global declarations for existing scripts.
+    src=write_asset("storefront","js",m.group(1))
+    subprocess.run(["node","--check",str(dest/src.lstrip("/"))],check=True)
+    html=before[:m.start()]+f'<script src="{src}"></script>'+before[m.end():]
+    # Externalize only large style blocks with no relative URL dependencies.
+    # All existing rules and stylesheet order are preserved.
+    def styles(html):
+        def swap(m):
+            css=m.group(1)
+            if len(css)<4000 or re.search(r'url\s*\(|@import',css,re.I):return m.group(0)
+            href=write_asset("style","css",css)
+            return f'<link rel="stylesheet" href="{href}">'
+        return re.sub(r'<style>([\s\S]*?)</style>',swap,html)
+    html=styles(html)
+    assert len(html.encode("utf-8"))<50000
+    assert html.count("<h1>")==1
+    home.write_text(html,encoding="utf-8")
+    count=1
+    for target in dest.rglob("index.html"):
+        if target==home:continue
+        raw=target.read_text(encoding="utf-8")
+        updated=styles(raw)
+        if updated!=raw:
+            target.write_text(updated,encoding="utf-8")
+            count+=1
+    print(f"Performance assets: {len(before.encode('utf-8')):,} -> {len(html.encode('utf-8')):,} homepage HTML bytes; {count} pages reuse hashed assets; {len(list(folder.iterdir()))} unique assets")
+
 if __name__ == "__main__":
     entries = json.loads((ROOT / "youtube-videos.json").read_text(encoding="utf-8"))
     print("YouTube video sections:", apply(Path(sys.argv[1]), entries))
 
     print("Pinterest web tracking pages:", apply_pinterest(Path(sys.argv[1])))
+    optimize_public_assets(Path(sys.argv[1]))
