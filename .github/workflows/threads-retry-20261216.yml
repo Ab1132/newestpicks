@@ -1,0 +1,35 @@
+name: Verify renewed Threads token and publish five pending posts
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/threads-retry-20261216.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-static-20261216
+  cancel-in-progress: false
+jobs:
+  threads:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: feat/social-official-apis
+      - name: Verify account and publish only pending Threads images
+        env:
+          ASSET_SHA: 64e4dcdcc0cebf538b0a35660e2dba0beef5084a
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          PYTHONPATH: social
+        run: python3 social/publish-threads-retry-20261216.py
+      - name: Record verified outcomes
+        if: always()
+        run: |
+          if test -f social/history/2026-12-16-threads-retry.json; then
+            git config user.name newestpicks-bot
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add social/history/2026-12-16-threads-retry.json
+            git commit -m 'Record Threads token check and pending posts'
+            git push origin HEAD:feat/social-official-apis
+          fi
