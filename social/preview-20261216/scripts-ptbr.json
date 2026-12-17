@@ -1,0 +1,104 @@
+[
+  {
+    "id": "knaon",
+    "name": "Impressora térmica KNAON",
+    "lines": [
+      "Uma impressora sem tinta? Parece impossível, mas esta pequena impressora térmica consegue produzir etiquetas de envio sem usar cartuchos.",
+      "Dentro dela, uma fileira de minúsculos elementos de aquecimento fica ao lado de um rolo que movimenta um papel com revestimento especial.",
+      "O controlador liga e desliga esses elementos. O calor escurece o revestimento exatamente onde aparecem letras e códigos de barras.",
+      "À medida que o papel avança, cada linha se une à anterior, formando a imagem sem tinta líquida ou toner.",
+      "Mas existe uma desvantagem: etiquetas térmicas podem desbotar quando expostas ao calor, à luz ou a certos produtos químicos.",
+      "Antes de comprar, confira o tamanho das etiquetas, a compatibilidade com seu computador ou celular e os requisitos do programa. As etiquetas também têm custo recorrente.",
+      "Compare impressoras térmicas e outros achadinhos no NewestPicks Brasil. Confira o preço atual, as especificações e a disponibilidade na loja."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  },
+  {
+    "id": "govee",
+    "name": "Iluminação externa Govee",
+    "lines": [
+      "Por que algumas casas têm uma iluminação externa uniforme e colorida, enquanto outras mostram vários pontos muito brilhantes? A resposta está no formato do feixe de luz.",
+      "Cada módulo de LED projeta luz em um ângulo específico, criando uma área iluminada na superfície próxima.",
+      "Quando o módulo fica muito perto da parede, essa área pode ficar estreita e concentrada. A posição de instalação muda a distribuição da luz.",
+      "Quando as áreas iluminadas se sobrepõem, o resultado pode ficar mais contínuo. O efeito depende da superfície, da disposição e da montagem.",
+      "Um controlador envia sinais para alterar as cores e os padrões das luzes. Sistemas diferentes oferecem combinações e extensões diferentes.",
+      "Meça o contorno do telhado e confira as instruções de instalação, a proteção para uso externo e as peças incluídas. A fonte pode ter proteção diferente.",
+      "Confira opções de iluminação externa no NewestPicks Brasil. Verifique o modelo, os requisitos de instalação e o preço atual na loja."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  },
+  {
+    "id": "aurzen",
+    "name": "Projetor portátil Aurzen",
+    "lines": [
+      "Uma imagem maior pode ficar pior! Antes de afastar seu projetor da parede, veja o que acontece com a luz.",
+      "Dentro do projetor, um sistema óptico envia luz por uma lente e espalha a imagem pela superfície à sua frente.",
+      "À medida que a imagem aumenta, a mesma quantidade de luz cobre uma área maior. Cada parte pode parecer menos brilhante, apesar do tamanho.",
+      "A iluminação do ambiente deixa esse efeito ainda mais evidente. Uma região escura da imagem não consegue ficar mais escura que a luz que já atinge a superfície.",
+      "Por isso, uma imagem menor em uma sala escura pode ficar melhor que uma tela enorme em um ambiente muito iluminado.",
+      "Antes de comprar, confira a resolução nativa, a distância de projeção, os aplicativos compatíveis e como o fabricante mede o brilho. A correção digital pode reduzir detalhes.",
+      "Compare projetores portáteis no NewestPicks Brasil. Confira o modelo exato, as especificações e o preço atual na loja."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  },
+  {
+    "id": "ventisol",
+    "name": "Base de resfriamento para PS5",
+    "lines": [
+      "Por que seu console esquenta? O processador e outros componentes eletrônicos transformam parte da energia elétrica em calor. Veja como o ar ajuda a removê-lo.",
+      "Dentro do console, um sistema de refrigeração integrado movimenta o ar pelas aberturas e pelos componentes que dissipam calor.",
+      "Uma base de resfriamento externa tem seus próprios ventiladores. Eles movimentam o ar ao redor, mas não substituem a refrigeração interna do console.",
+      "Mantenha as aberturas originais livres. Uma saída bloqueada ou uma prateleira fechada pode restringir a circulação. Não presuma que a base reduz a temperatura interna em um valor específico.",
+      "Algumas bases também guardam e carregam controles. Confira se você realmente precisa desses acessórios.",
+      "Antes de comprar, confirme o modelo do console, a compatibilidade da base, a alimentação e o espaço livre. Siga as orientações do fabricante.",
+      "Compare acessórios para o seu PlayStation no NewestPicks Brasil. Confira as especificações e o preço atual. Esta é uma explicação ilustrada, não um teste de temperatura."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  },
+  {
+    "id": "intelbras",
+    "name": "Fechadura digital biométrica",
+    "lines": [
+      "Como uma fechadura biométrica reconhece seu dedo? Ela não precisa guardar uma fotografia da sua mão inteira. Veja como funciona o processo básico.",
+      "Dependendo do sensor, o aparelho captura informações sobre as linhas e sulcos da ponta do dedo. Esses padrões ajudam a distinguir um dedo de outro.",
+      "Quando você cadastra uma digital, a fechadura armazena informações para comparar com uma leitura futura. O controlador eletrônico verifica se a leitura corresponde a uma credencial autorizada.",
+      "Se a credencial for reconhecida, a fechadura pode liberar o movimento da maçaneta ou do trinco. O funcionamento exato varia de acordo com o modelo.",
+      "O leitor pode ter dificuldades com dedos molhados ou sujos. Consulte as orientações do fabricante, as opções de acesso alternativo e os avisos de bateria.",
+      "Antes de comprar, confira a espessura da porta, a distância entre os furos, a instalação e se o modelo é indicado para aquele local.",
+      "Compare fechaduras digitais no NewestPicks Brasil. Verifique a documentação, os recursos de segurança e o preço atual antes de comprar."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  },
+  {
+    "id": "foodsaver",
+    "name": "Seladora a vácuo FoodSaver",
+    "lines": [
+      "Já se perguntou por que um saco embalado a vácuo fica tão apertado em volta do alimento? A máquina retira o ar, mas a atmosfera do lado de fora faz grande parte da pressão.",
+      "Primeiro, coloque a abertura de um saco compatível no canal de vácuo. Uma bomba retira o ar, reduzindo a pressão dentro do saco.",
+      "Observe estas partículas de ar. Quando elas saem, a pressão maior do lado de fora empurra o plástico flexível contra o alimento. Não é a máquina que está esmagando tudo.",
+      "Em seguida, uma barra aquecida une as duas camadas de plástico na abertura. Quando a vedação esfria, ajuda a impedir que o ar volte para dentro.",
+      "Menos ar pode retardar a oxidação e ajudar a reduzir queimaduras de congelamento. Mas o vácuo não esteriliza alimentos. Produtos perecíveis ainda precisam de refrigeração ou congelamento adequado.",
+      "Antes de escolher uma seladora, confira a compatibilidade dos sacos, a largura da vedação e as instruções para alimentos úmidos. Mantenha a área de selagem limpa.",
+      "Compare seladoras a vácuo no NewestPicks Brasil. Confira o modelo, os sacos compatíveis e o preço atual na loja antes de comprar."
+    ],
+    "market": "BR",
+    "lang": "p",
+    "voice": "pm_alex",
+    "landing": "https://www.newestpicks.com/br/"
+  }
+]
