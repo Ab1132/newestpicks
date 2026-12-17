@@ -1196,6 +1196,15 @@ def generate_market_discovery(dest):
  for slug,title,desc,parts,related in guides:
   path="/br/guias/"+slug+"/"
   body="".join("<section><h2>"+e(h)+"</h2><p>"+e(p)+"</p></section>" for h,p in parts)
+  # Only relevant catalog products with photos and existing affiliate destinations.
+  terms={"como-escolher-air-fryer":("air fryer","airfryer","fritadeira sem óleo","fritadeira elétrica"),"carregador-usb-c-como-escolher":("carregador usb-c","carregador usb c","carregador type-c","carregador tipo c")}
+  if slug in terms:
+   matches=[d for d in PRODUCTS if d.get("kind")=="product" and d.get("affiliate") and d.get("img") and any(t in d.get("t","").lower() for t in terms[slug])]
+   if matches:
+    cards=[]
+    for d in matches[:4]:
+     cards.append(f'<article class="product"><div class="photo">{photo(d)}</div><div class="cardbody"><span class="tag">{e(merchant(d))}</span><h3>{e(d["t"])}</h3><p>Confirme o preço e a versão na loja.</p>{buy(d)}</div></article>')
+    body+='<section><h2>Produtos do catálogo para comparar</h2><p>Confira as especificações de cada anúncio; não são resultados de testes práticos.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))">'+''.join(cards)+'</div></section>'
   body+="<h2>Continue comparando</h2>"+links(related)+links([x for x in hub if x[1]!=path][:2])
   doc(path,title,desc,body,"Article")
  block='<section class="panel np-buyer-guides"><h2>Guias para comprar melhor</h2><p>Compare o preço final, escolha o modelo certo e confira as condições do cupom antes de pagar.</p>'+links(hub+[("Todos os guias de compras","/br/guias/")])+'</section>'
@@ -1211,6 +1220,26 @@ def generate_market_discovery(dest):
    target.write_text(html.replace("</head>",alt+"</head>",1),encoding="utf-8")
  # Link the new localized editorial hub from the existing English shopping hub.
  add_block(page_path("/deals/"),'<section class="panel"><h2>Shopping in Brazil?</h2><p><a lang="pt-BR" href="/br/guias/">Guias de compras e economia no Brasil</a> · <a lang="pt-BR" href="/br/cupons/">Cupons Amazon Brasil</a></p></section>')
+ # Make the main coupon destination a real, crawlable page rather than a
+ # client-side filter that can be empty when no coupon is currently verified.
+ ushome=page_path("/")
+ html=ushome.read_text(encoding="utf-8")
+ old='<a href="#/coupons">Coupons <span id="nav-coupon-count"'
+ new='<a href="/amazon-coupons/">Coupons <span id="nav-coupon-count"'
+ assert old in html
+ html=html.replace(old,new,1)
+ oldtitle='<title>NewestPicks | Amazon US deals and coupon research</title>'
+ assert oldtitle in html
+ html=html.replace(oldtitle,'<title>Amazon Deals, Coupon Finds & Buying Guides | NewestPicks</title>',1)
+ olddesc='Explore Amazon US product research, reported coupon codes, buying guides, product comparisons and research-based reviews.'
+ newdesc='Compare Amazon US product picks, reported coupon codes, buying guides and model comparisons. Check the latest price and eligibility on Amazon.'
+ html=html.replace(olddesc,newdesc,1)
+ # Explicit text links to the highest-intent pages, outside the SPA render area.
+ quick=[("Amazon coupon codes","/amazon-coupons/"),("How Amazon coupons work","/blog/how-to-use-amazon-coupons/"),("Compare AirPods Pro 3 and Beats Solo 4","/comparisons/airpods-pro-3-vs-beats-solo-4/"),("Owala vs HydroJug","/comparisons/owala-freesip-vs-hydrojug-traveler/"),("Owala FreeSip review","/reviews/owala-freesip-review/"),("Shop by product type","/shopping/")]
+ section='<section class="wrap panel" aria-label="Popular buying resources"><h2>Coupon help and product comparisons</h2>'+links(quick)+'</section>'
+ assert '<footer' in html
+ html=html.replace('<footer',section+'<footer',1)
+ ushome.write_text(html,encoding="utf-8")
  # Preserve all existing URLs and add the six editorial routes to the sitemap.
  sitemap=dest/"sitemap.xml"
  xml=sitemap.read_text(encoding="utf-8")
