@@ -97,8 +97,30 @@
       return {market:'BR',network:'mercadolivre',asin:''};
     return null;
   }
+  // A positive signal of browser interaction, not a claim that the visitor
+  // is human. Never classify a city, IP address or device as a bot.
+  // Count once per tab session when storage is available.
+  const interactionKey='np_interaction_v1';
+  let interactionSent=false;
+  try{interactionSent=window.sessionStorage?.getItem(interactionKey)==='1';}catch(_){}
+  function recordInteraction(event){
+    if(event.isTrusted!==true||interactionSent)return;
+    if(event.type==='keydown'&&(event.repeat||['Shift','Control','Alt','Meta','Escape'].includes(event.key)))return;
+    interactionSent=true;
+    try{window.sessionStorage?.setItem(interactionKey,'1');}catch(_){}
+    window.gtag('event','np_verified_interaction',{
+      send_to:measurementId,
+      market:/^\/br(?:\/|$)/.test(location.pathname)?'BR':'US',
+      campaign_channel:campaignChannel||'unknown',
+      interaction_type:event.type,
+      transport_type:'beacon'
+    });
+  }
   function recordClick(event){
+    // Synthetic DOM clicks are not a valid affiliate conversion.
+    if(event.isTrusted===false)return;
     if(event.type==='auxclick'&&event.button!==1)return;
+    recordInteraction(event);
     const a=event.target&&event.target.closest&&event.target.closest('a[href]');
     if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
        (a.dataset.curatedAction==='details'||a.dataset.curatedAction==='amazon')){
@@ -174,7 +196,11 @@
       transport_type:'beacon'
     });
   }
-  document.addEventListener('pointerdown',prepareLink,true);
+  document.addEventListener('pointerdown',function(event){
+    recordInteraction(event);
+    prepareLink(event);
+  },true);
+  document.addEventListener('keydown',recordInteraction,true);
   document.addEventListener('contextmenu',prepareLink,true);
   document.addEventListener('click',recordClick,true);
   document.addEventListener('auxclick',recordClick,true);
