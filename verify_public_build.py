@@ -16,9 +16,17 @@ assert 'GTM-5J2QMVVQ' in home, 'Missing current Google Tag Manager container ID'
 assert 'Shop product picks' in home and 'href="/featured-picks/"' in home, 'Homepage CTA must lead to buying picks'
 assert (root/"conversion-ux.css").is_file() and '/conversion-ux.css' in home, "Mobile conversion stylesheet is absent"
 assert 'GTM-PLTTF4WB' not in home, 'Obsolete Google Tag Manager container ID remains'
-for changed_article in ("blog/how-to-use-amazon-coupons/","comparisons/airpods-pro-3-vs-beats-solo-4/","reviews/owala-freesip-review/"):
+search_articles=("blog/how-to-use-amazon-coupons/","comparisons/airpods-pro-3-vs-beats-solo-4/","reviews/owala-freesip-review/","comparisons/owala-freesip-vs-hydrojug-traveler/")
+sitemap_root=ET.parse(root/"sitemap.xml").getroot()
+ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
+sitemap_dates={u.findtext("s:loc",namespaces=ns):u.findtext("s:lastmod",namespaces=ns) for u in sitemap_root.findall("s:url",ns)}
+search_hub=(root/"deals"/"index.html").read_text(encoding="utf-8")
+for changed_article in search_articles:
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
-    assert '"dateModified": "2026-12-14"' in article or '"dateModified":"2026-12-14"' in article, f"Missing updated article date for {changed_article}"
+    assert '"dateModified": "2026-12-17"' in article or '"dateModified":"2026-12-17"' in article, f"Missing updated article date for {changed_article}"
+    assert 'class="panel search-answer"' in article, f"Missing visible answer for {changed_article}"
+    assert sitemap_dates.get("https://www.newestpicks.com/"+changed_article)=="2026-12-17", f"Incorrect sitemap lastmod for {changed_article}"
+    assert 'href="https://www.newestpicks.com/'+changed_article+'"' in search_hub, f"Missing shopping hub link to {changed_article}"
 # The same stable, high-resolution brand icon must be declared on the homepage
 # and on search landing pages (including Beauty and Electronics).
 favicon_tag='<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'
