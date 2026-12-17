@@ -40,7 +40,7 @@ CSS += "body{background:#fafaf8;color:#222923}a{color:#245449}nav[aria-label=\"M
 CSS += """
 .coupon-list{display:grid;gap:12px;margin:16px 0 28px}.coupon-card{display:grid;grid-template-columns:132px minmax(0,1fr) 180px;gap:18px;align-items:center;background:#fff;border:1px solid #e3e5df;border-radius:8px;padding:13px}.coupon-photo{display:block;aspect-ratio:1/1;border:1px solid #edf0eb;border-radius:6px;overflow:hidden;background:#fff}.coupon-photo img{width:100%;height:100%;object-fit:contain;padding:8px}.coupon-kind{display:inline-block;background:#e8efe9;color:#245449;border-radius:4px;padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.6px}.coupon-discount{font-size:25px;font-weight:900;color:#a52d35;line-height:1.15;margin:7px 0}.coupon-card h3{font-size:16px;margin:0 0 7px}.coupon-card h3 a{text-decoration:none;color:#222923}.coupon-card h3 a:hover{text-decoration:underline}.coupon-price{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:7px 0}.coupon-price strong{font-size:20px;color:#245449}.coupon-price s,.coupon-price small,.coupon-meta,.coupon-terms,.coupon-source{font-size:11px;color:#626a63}.coupon-price small{font-weight:700;color:#245449}.coupon-meta,.coupon-terms{margin:5px 0;line-height:1.4}.coupon-actions{display:flex;flex-direction:column;gap:9px}.coupon-reveal{min-height:42px;background:#e8f4eb;color:#245449;border:1px dashed #7da48b;border-radius:5px;padding:9px;font-weight:800}.coupon-actions .button{display:grid;place-items:center;text-align:center;min-height:42px}.coupon-expired{display:block;background:#eff1ee;color:#626a63;padding:12px;text-align:center;border-radius:5px;font-weight:800}.coupon-code{display:block;padding:8px;border:1px dashed #dce7e1;background:#f7faf8;border-radius:5px;text-align:center;font-weight:800;letter-spacing:1px}.coupon-note{font-size:12px;color:#626a63;background:#f6f3eb;border-left:3px solid #b6a570;padding:10px 12px}.coupon-empty{padding:16px;border:1px dashed #dce7e1;border-radius:7px;color:#626a63;background:#fff}@media(max-width:680px){.coupon-card{grid-template-columns:96px minmax(0,1fr);gap:11px;padding:10px}.coupon-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.coupon-actions .button,.coupon-actions .coupon-reveal{min-height:44px}.coupon-card h3{font-size:14px}.coupon-discount{font-size:21px}}@media(max-width:420px){.coupon-card{grid-template-columns:82px minmax(0,1fr);gap:8px}.coupon-photo img{padding:4px}.coupon-actions{grid-template-columns:1fr}.coupon-card h3{font-size:13px}}
 """
-SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy, Analytics & Cookie Choices","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How to Use Amazon Coupon Codes","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala FreeSip 24 oz vs HydroJug Traveler 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip 24 oz: Research & Buying Guide","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","amazon-deal-calculator/":"Amazon Discount & Unit Price Calculator","featured-picks/":"10 Amazon Products Worth Comparing","more-picks/":"Amazon Product Picks"}
+SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy, Analytics & Cookie Choices","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How Amazon Coupons Work & How to Use Them","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4: Which to Buy?","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala vs HydroJug: FreeSip 24 oz vs 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip Water Bottle Review (24 oz)","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","amazon-deal-calculator/":"Amazon Discount & Unit Price Calculator","featured-picks/":"10 Amazon Products Worth Comparing","more-picks/":"Amazon Product Picks"}
 def seo_title(path,title):
     # Keep descriptive search titles short without changing visible headings or URLs.
     label=SEO_TITLES.get(path,' '.join(str(title).split()))
@@ -441,9 +441,35 @@ def generate(dest,items,now,active):
         "vegetable-chopper-vs-knife":(("kitchen",),("vegetable chopper","knife","knives")),
         "practical-kitchen-gifts":(("kitchen",),("kitchen","coffee","blender","air fryer","toaster")),
     }
+    # Prioritize search terms already showing impressions in Search Console.
+    # These are visible editorial summaries, not hidden text or fabricated tests.
+    search_answers={
+        "how-to-use-amazon-coupons":(
+            "How do coupons work on Amazon?",
+            "Select the exact eligible product and variant, activate the coupon if the listing offers one, or enter the promo code at checkout. Confirm that the order summary actually reflects the discount before paying. Availability, eligible sellers and account restrictions can change.",
+            [("Where to find reported Amazon coupons","amazon-coupons/"),("Calculate the final discount","amazon-deal-calculator/"),("Compare Amazon deals","blog/how-to-compare-amazon-deals/")],
+        ),
+        "airpods-pro-3-vs-beats-solo-4":(
+            "AirPods Pro 3 or Beats Solo 4: which should you buy?",
+            "Choose AirPods Pro 3 if a compact in-ear design and active noise cancellation are priorities. Consider Beats Solo 4 if you prefer an on-ear headband, a wired listening option and the manufacturer's stated battery life of up to 50 hours. Check fit and device compatibility; this is a specifications-based comparison, not a hands-on listening test.",
+            [("Browse headphone buying advice","blog/headphones-for-commuting-and-travel/"),("Compare electronics picks","electronics-deals/")],
+        ),
+        "owala-freesip-vs-hydrojug-traveler":(
+            "Owala vs HydroJug: which bottle fits your day?",
+            "The 24 oz FreeSip is the smaller-capacity choice with two drinking styles. The 40 oz HydroJug Traveler holds 16 oz more water, which means fewer refills but roughly one additional pound of water when full. Check dimensions, cleaning instructions and lid design before buying.",
+            [("Read our Owala FreeSip review","reviews/owala-freesip-review/"),("Compare 24 oz and 40 oz bottle sizes","blog/water-bottle-size-for-work-and-gym/")],
+        ),
+        "owala-freesip-review":(
+            "Is the Owala FreeSip 24 oz worth considering?",
+            "It is worth considering if you want a compact bottle with a choice of sipping through a built-in straw or drinking through a wider opening. The main trade-off is fewer ounces between refills than a 40 oz bottle. Check the exact variant, lid-cleaning instructions and replacement-part availability. We have not conducted hands-on durability or insulation tests.",
+            [("Owala vs HydroJug Traveler","comparisons/owala-freesip-vs-hydrojug-traveler/"),("Choose the right water bottle capacity","blog/water-bottle-size-for-work-and-gym/")],
+        ),
+    }
     for a in articles:
         a=dict(a)
         path=a["section"]+"/"+a["slug"]+"/"
+        if a["slug"] in search_answers:
+            a["updated"]="2026-12-17"
         if not a.get("products") and a["slug"] in guide_targets:
             cats,terms=guide_targets[a["slug"]]
             candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
@@ -466,6 +492,9 @@ def generate(dest,items,now,active):
                 cats,_=guide_targets[a["slug"]]
                 href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
                 body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
+        if a["slug"] in search_answers:
+            question,answer,related_links=search_answers[a["slug"]]
+            body+='<section class="panel search-answer"><h2>'+e(question)+'</h2><p>'+e(answer)+'</p><p><strong>Useful next steps:</strong> '+ ' · '.join('<a href="/'+e(p)+'">'+e(label)+'</a>' for label,p in related_links)+'</p></section>'
         # Intent-matched next step, backed by existing editorial collections.
         slug=a["slug"]
         if any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
@@ -600,10 +629,21 @@ def generate(dest,items,now,active):
             append_links(dest/"product"/asin.lower()/"index.html",'<section class="panel"><h2>Compare related products</h2><ul>'+''.join('<li><a href="/'+e(p)+'">'+e(l)+'</a></li>' for p,l in topics)+'</ul></section>')
         assert len({x[0] for x in topic_pages})==len(topic_pages)
         print("US SEO: "+str(len(topic_pages))+" specific shopping collections and a linked directory; "+str(len(topic_members))+" product detail pages linked back to relevant collections")
+    # Give already-discovered commercial articles crawlable links from the
+    # shopping hub, rather than relying only on sitemap discovery.
+    search_hub=dest/"deals"/"index.html"
+    if search_hub.is_file():
+        original=search_hub.read_text(encoding="utf-8")
+        selected=[a for a in articles if a["slug"] in search_answers]
+        block='<section class="panel"><h2>Popular shopping questions and comparisons</h2><p>Find practical coupon instructions and compare exact product models before buying.</p>'+grid(''.join(link(base,a["section"]+"/"+a["slug"]+"/",search_answers[a["slug"]][0],a["desc"]) for a in selected))+'</section>'
+        assert "</main>" in original
+        search_hub.write_text(original.replace("</main>",block+"</main>",1),encoding="utf-8")
     register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
     root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
     # Keep lastmod truthful: only explicit editorial updates, not each deployment.
     lastmod={a["section"]+"/"+a["slug"]+"/":a["updated"] for a in articles if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",str(a.get("updated","")))}
+    # These four pages received substantial visible answer blocks today.
+    lastmod.update({a["section"]+"/"+a["slug"]+"/":"2026-12-17" for a in articles if a["slug"] in search_answers})
     for p in sorted(set(paths)):
         u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
         SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p
