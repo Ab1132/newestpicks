@@ -145,7 +145,7 @@ function prioritizeStripImages(track){
     # Only pure declarations before refreshStrip are evaluated; no DOM/network activity.
     prefix=source[:source.index("let stripImageObserver;")]
     fixture=folder/"render-seed-temp.js"
-    fixture.write_text("const setInterval=()=>0; const localStorage={getItem:()=>null};\\n"+prefix+"""
+    fixture.write_text("const setInterval=()=>0; const localStorage={getItem:()=>null};\n"+prefix+"""
 const ds=featuredProducts(products);
 const key=JSON.stringify(ds.map(d=>[d.asin,d.img,active(d),browseDiscount(d),browsePrice(d),saved.has(d.asin)]));
 console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.replace('loading="lazy"','loading="eager" fetchpriority="high"');return h;}).join(''),count:ds.length}));
