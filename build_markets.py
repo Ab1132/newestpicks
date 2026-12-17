@@ -1236,9 +1236,12 @@ def generate_market_discovery(dest):
  html=html.replace(olddesc,newdesc,1)
  # Explicit text links to the highest-intent pages, outside the SPA render area.
  quick=[("Amazon coupon codes","/amazon-coupons/"),("How Amazon coupons work","/blog/how-to-use-amazon-coupons/"),("Compare AirPods Pro 3 and Beats Solo 4","/comparisons/airpods-pro-3-vs-beats-solo-4/"),("Owala vs HydroJug","/comparisons/owala-freesip-vs-hydrojug-traveler/"),("Owala FreeSip review","/reviews/owala-freesip-review/"),("Shop by product type","/shopping/")]
- section='<section class="wrap panel" aria-label="Popular buying resources"><h2>Coupon help and product comparisons</h2>'+links(quick)+'</section>'
- assert '<footer' in html
- html=html.replace('<footer',section+'<footer',1)
+ # Compact inline links inside the existing resources panel; preserve the 80 KB HTML budget.
+ anchor='<p>Compare products, understand coupon restrictions and choose the right model before buying.</p>'
+ assert anchor in html
+ concise=[("Coupon guide","/blog/how-to-use-amazon-coupons/"),("AirPods vs Beats","/comparisons/airpods-pro-3-vs-beats-solo-4/"),("Owala vs HydroJug","/comparisons/owala-freesip-vs-hydrojug-traveler/"),("Owala review","/reviews/owala-freesip-review/")]
+ extra=' · '.join(f'<a href="{url}">{label}</a>' for label,url in concise if page_path(url).is_file())
+ html=html.replace(anchor,anchor+'<p>'+extra+'</p>',1)
  ushome.write_text(html,encoding="utf-8")
  # Preserve all existing URLs and add the six editorial routes to the sitemap.
  sitemap=dest/"sitemap.xml"
