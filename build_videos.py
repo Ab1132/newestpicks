@@ -95,9 +95,76 @@ def optimize_public_assets(dest):
     assert len(candidates)==1, "Expected exactly one storefront script"
     m=candidates[0]
     # Preserve synchronous order and global declarations for existing scripts.
-    src=write_asset("storefront","js",m.group(1))
+    source=m.group(1)
+    # Preserve the existing affiliate image URLs and all product cards.
+    # Only fetch far-offscreen carousel images when they approach its viewport.
+    old="track.innerHTML=ds.map(card).join('');const first=track.querySelector('img');if(first){first.loading='eager';first.fetchPriority='high';}"
+    assert old in source
+    source=source.replace(old,"track.innerHTML=ds.map(card).join('');prioritizeStripImages(track);",1)
+    pos=source.index("function refreshStrip(path,p)")
+    source=source[:pos]+"""let stripImageObserver;
+function prioritizeStripImages(track){
+  if(stripImageObserver)stripImageObserver.disconnect();
+  const imgs=[...track.querySelectorAll('img')];
+  if(imgs[0]){imgs[0].loading='eager';imgs[0].fetchPriority='high';}
+  if(!('IntersectionObserver' in window))return;
+  stripImageObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const img=entry.target;if(img.dataset.npSrc){img.src=img.dataset.npSrc;delete img.dataset.npSrc;}stripImageObserver.unobserve(img);}}, {root:track,rootMargin:'0px 100px',threshold:0});
+  for(const img of imgs){if(img.dataset.npSrc)stripImageObserver.observe(img);}
+}
+"""+source[pos:]
+    # Use lazy source attributes at markup construction time, before images enter DOM.
+    source=source.replace("track.innerHTML=ds.map(card).join('');prioritizeStripImages(track);","track.innerHTML=ds.map((d,i)=>{const html=card(d);return i>=5&&'IntersectionObserver' in window?html.replace('<img src=','<img data-np-src='):html;}).join('');prioritizeStripImages(track);",1)
+    # Precompute simple facet counts in a single scan on the unfiltered landing page.
+    old=" const count=(changes)=>filterCatalog(pool,{...f,...changes,countOnly:true}).length;"
+    assert old in source
+    source=source.replace(old,""" const plain=!f.cat&&!f.q&&!f.budget&&!f.min&&!f.priced&&f.offer==='all';
+ const counts={};
+ if(plain&&catalogReady){
+  const now=Date.now();
+  const add=(key)=>counts[key]=(counts[key]||0)+1;
+  for(const d of pool){
+   const live=active(d,now),price=browsePrice(d,now),discount=browseDiscount(d,now);
+   add('cat:');add('cat:'+d.cat);add('offer:all');
+   if(live||d.historicalPromo)add('offer:reported');
+   if(live)add('offer:deals');
+   if(live&&d.promo.code)add('offer:coupons');
+   if(d.historicalPromo)add('offer:history');
+   add('budget:0');add('min:0');
+   if(price!==null)for(const n of [10,25,50,100,200])if(price<=n*100)add('budget:'+n);
+   for(const n of [10,20,30,50,60,70,80])if(discount>=n)add('min:'+n);
+  }
+ }
+ const count=(changes)=>{const [k,v]=Object.entries(changes)[0];return plain&&catalogReady?(counts[k+':'+v]||0):filterCatalog(pool,{...f,...changes,countOnly:true}).length;};""",1)
+    # Coupon navigation now uses its dedicated crawlable page. Preserve legacy hash links.
+    assert "if(path==='/coupons'){showCoupons(p);return}" in source
+    source=source.replace("if(path==='/coupons'){showCoupons(p);return}","if(path==='/coupons'){location.replace('/amazon-coupons/');return}",1)
+    src=write_asset("storefront","js",source)
     subprocess.run(["node","--check",str(dest/src.lstrip("/"))],check=True)
     html=before[:m.start()]+f'<script src="{src}"></script>'+before[m.end():]
+    # Build the initial carousel with the actual production card renderer, not a second template.
+    # Only pure declarations before refreshStrip are evaluated; no DOM/network activity.
+    prefix=source[:source.index("let stripImageObserver;")]
+    fixture=folder/"render-seed-temp.js"
+    fixture.write_text("const setInterval=()=>0; const localStorage={getItem:()=>null};\\n"+prefix+"""
+const ds=featuredProducts(products);
+const key=JSON.stringify(ds.map(d=>[d.asin,d.img,active(d),browseDiscount(d),browsePrice(d),saved.has(d.asin)]));
+console.log(JSON.stringify({key,html:ds.map((d,i)=>{let h=card(d);if(i===0)h=h.replace('loading="lazy"','loading="eager" fetchpriority="high"');return h;}).join(''),count:ds.length}));
+""",encoding="utf-8")
+    try:
+        data=json.loads(subprocess.check_output(["node",str(fixture)],text=True))
+    finally:
+        fixture.unlink()
+    assert data["count"]>0
+    old='<div class="strip-track" id="strip-track" tabindex="0" aria-label="Featured product carousel"></div>'
+    assert old in html
+    html=html.replace(old,'<div class="strip-track" id="strip-track" tabindex="0" aria-label="Featured product carousel" data-key="'+escape(data["key"],quote=True)+'">'+data["html"]+'</div>',1)
+    html=html.replace('id="featured-strip" aria-labelledby="strip-title" hidden','id="featured-strip" aria-labelledby="strip-title"',1)
+    html=html.replace('<h2 id="strip-title">Featured picks</h2>','<h2 id="strip-title">Featured price &amp; discount picks</h2>',1)
+    html=html.replace('<p id="strip-caption">Recently researched products</p>','<p id="strip-caption">No coupon required · dated prices and discounts · verify on Amazon</p>',1)
+    html=html.replace('<script src="/coupons.js"></script>','',1)
+    # Stabilize top-of-page counters and hit targets without altering brand layout.
+    critical="""<style>.brand-hero,.featured-strip{animation:none!important}.strip-track .photo,.grid .product .photo{aspect-ratio:1/1}.strip-track .photo img,.grid .product .photo img{width:100%;height:100%;object-fit:contain}.strip-track .product{min-width:0}.status .wrap{min-height:30px}.status .pill{min-height:20px}.status .right{min-height:18px}@media(max-width:760px){.status .wrap{min-height:55px}.nav .search button,.product .save{min-width:44px;min-height:44px}.subtlelink,.foot a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}}</style>"""
+    html=html.replace("</head>",critical+"</head>",1)
     # Externalize only large style blocks with no relative URL dependencies.
     # All existing rules and stylesheet order are preserved.
     def styles(html):
