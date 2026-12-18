@@ -173,3 +173,5 @@ body.np-shop{--pine:#053f30;--gold:#ffd454;--ink:#142f29;--paper:#f6f8f6;backgro
  .np-shop .np-exit small{font-size:10px}
  .np-shop .product .cardbody a.buy{font-size:12px}
 }
+.np-guide-shortcuts{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;background:#ebf7f1;border:1px solid #bedfce;border-radius:12px;margin:12px 0 18px;padding:10px 16px;color:#254137;font-size:14px;line-height:1.4}.np-guide-shortcuts strong{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.np-guide-shortcuts a{color:#065a44;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 0}.np-guide-shortcuts a:hover{color:#00382a}
+@media(max-width:760px){.np-guide-shortcuts{display:grid;gap:2px}.np-guide-shortcuts a+a{border-top:1px solid #c7e2d6}.np-guide-shortcuts a{padding:9px 0}}

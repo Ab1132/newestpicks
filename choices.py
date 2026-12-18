@@ -6,6 +6,7 @@ from html import escape as e
 from pathlib import Path
 from build_seo import GTM_HEAD, GTM_BODY
 from picks import US,BR
+from guide_links import LINKS, power_panel
 
 ROOT=Path(__file__).parent
 BASE="https://www.newestpicks.com"
@@ -40,6 +41,16 @@ def build(dest):
         data={p[t('id','asin')]:p for p in (raw if br else raw['items'])}
         guides=[a for a in book if a['market']==market]
         assert len(guides)==15 and len(names)==25
+        from collections import defaultdict
+        context=defaultdict(list)
+        finder=[]
+        for a in guides:
+            keywords,sections,tips=LINKS[a['slug']]
+            assert len(tips)==len(a['ids'])
+            a['tips']=dict(zip(a['ids'],tips))
+            for section in sections.split():
+                context[home+section+'/'].append(a)
+            finder.append(dict(path=index+a['slug']+'/',title=a['title'],terms=keywords,ids=a['ids']))
         heading=t('Antes de comprar','Before you buy')
         nav=f'<nav><div class="wrap"><a class="brand" href="{home}">Newest<span>Picks</span></a><a href="{index}">{t("Escolhas","Picks")}</a><a href="{coupons}">{t("Cupons","Coupons")}</a><a href="{home}#/{t("catalogo","all")}">{t("Catálogo","Catalog")}</a></div></nav>'
         notice=t('Como associado da Amazon, ganho com compras qualificadas. Também posso receber comissão do Mercado Livre.','As an Amazon Associate I earn from qualifying purchases.')
@@ -67,7 +78,7 @@ def build(dest):
             return f'<img src="{e(data[key]["img"])}" alt="{e(names[key])}" loading="{"lazy" if lazy else "eager"}" width="200" height="160" referrerpolicy="no-referrer">'
         def tile(a):
             return f'<a class="tile" href="{path(a)}">{image(a["ids"][0])}<div><small>{e(a["topic"])}</small><h3>{e(a["title"])} →</h3></div></a>'
-        def product(key):
+        def product(key,tips):
             d=data[key]
             assert d['img'] and d[t('affiliate','imageAuthorized')]
             ml=d.get("store")=="ml"
@@ -75,19 +86,21 @@ def build(dest):
             link=d['url']
             if not ml:assert '/dp/'+key in link
             detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
-            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names[key])}</strong></a>
+            hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
+            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names[key])}</strong>{hint}</a>
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
-        def row(ids):return '<div class="choice-products">'+''.join(product(k) for k in ids)+'</div>'
+        def row(ids,tips=None):return '<div class="choice-products">'+''.join(product(k,tips) for k in ids)+'</div>'
         for a in guides:
             first=a['ids'][0]
             body=f'<p class="crumb"><a href="{index}">{heading}</a> / {e(a["topic"])}</p><h1>{e(a["title"])}</h1><p class="lead">{e(a["dek"])}</p>'
-            body+='<p class="note">'+notice+'</p>'+row(a['ids'])
+            body+='<p class="note">'+notice+'</p>'+row(a['ids'],a['tips'])
             body+='<div class="reading">'+''.join('<h2>'+e(h)+'</h2><p>'+e(v)+'</p>' for h,v in a['sections'])
             if a['slug']=='ssd-2230-ou-2280':
                 body+='<p><a href="https://www.kingston.com/datasheets/SNV3S_br.pdf">Ficha técnica da Kingston com formatos e códigos de peça (PDF)</a></p>'
             body+=f'<a class="calc" href="{calc}">{t("Calcular preço com desconto e frete","Compare total cost and unit prices")} →</a></div>'
-            related=sorted([b for b in guides if b!=a],key=lambda b:(b['topic']==a['topic'],len(set(a['ids'])&set(b['ids']))),reverse=True)
-            body+='<h2>'+t("Outras escolhas","More buying decisions")+'</h2><div class="tiles">'+''.join(map(tile,related[:3]))+'</div>'
+            related=sorted([b for b in guides if b!=a and b['topic']==a['topic']],key=lambda b:(b['topic']==a['topic'],len(set(a['ids'])&set(b['ids']))),reverse=True)
+            if related:body+='<h2>'+t("Outras escolhas","More buying decisions")+'</h2><div class="tiles">'+''.join(map(tile,related[:3]))+'</div>'
+            body+=f'<p><a class="calc" href="{index}">{t("Todos os guias de escolha","Browse all buying decisions")} →</a></p>'
             write(path(a),a['title'],a['dek'],body,data[first]['img'],True)
         title=t("15 guias para escolher antes de comprar","15 practical guides for choosing the right model")
         intro=t("Compare tamanho, encaixe e custo de uso. Veja 25 produtos da Amazon Brasil e do Mercado Livre e confira os preços direto nas lojas.","Check fit, compare running costs and narrow down 25 Amazon picks by the jobs you need them to do.")
@@ -107,19 +120,60 @@ def build(dest):
                 if related:item['guideUrl']=BASE+related[0]
                 else:item['guideUrl']=item['landingUrl']
                 item['guideLinks']={channel:item['guideUrl'].split('#')[0]+'?utm_source='+channel+'&utm_medium=social&utm_campaign=decision_guides&utm_content='+key for channel in item['links']}
+        def links(group):
+            label=t('Compare antes de escolher','Compare your options')
+            items=''.join(f'<a href="{path(b)}" style="display:block;color:#075e50;text-decoration:underline;text-underline-offset:3px;padding:7px 0;font:650 16px/1.45 system-ui">{e(b["title"])} →</a>' for b in group)
+            return f'<aside class="np-related-guides" style="background:#edf8f2;border-inline-start:4px solid #148569;margin:22px auto;padding:14px 20px;border-radius:10px;max-width:1100px;grid-column:1/-1"><strong style="color:#204239;font:750 17px/1.4 system-ui">{label}</strong>{items}</aside>'
+        power_route=t('/br/guias/carregador-usb-c-como-escolher/','/shopping/usb-c-chargers/')
+        context.setdefault(power_route,[])
+        for route,group in context.items():
+            page=dest/route.strip('/')/'index.html'
+            html=page.read_text()
+            anchor='</main>'
+            if '/shopping/' in route:anchor='<section><h2>Continue your research'
+            elif '/br/ofertas/' in route:anchor='<h2>Produtos para comparar'
+            elif '/br/guias/' in route:anchor='<h2>Produtos do catálogo para comparar'
+            if anchor not in html:anchor='</main>'
+            assert anchor in html
+            if group:html=html.replace(anchor,links(group)+anchor,1)
+            if route==power_route:
+                marker=t('<section><h2>Carregadores com várias portas','<section class="shop-products review-storefront" id="topic-products"')
+                assert marker in html
+                html=html.replace(marker,power_panel(br)+marker,1)
+            page.write_text(html)
+            for node in tree.getroot():
+                if node.findtext(NS+'loc')==BASE+route:
+                    last=node.find(NS+'lastmod')
+                    if last is None:last=ET.SubElement(node,NS+'lastmod')
+                    last.text=DATE
+        if not br:
+            for key in names:
+                group=[a for a in guides if key in a['ids']]
+                if not group:continue
+                page=dest/'product'/key.lower()/'index.html'
+                html=page.read_text()
+                assert '</section>' in html
+                pos=html.index('</section>',html.index('<h1'))+len('</section>')
+                page.write_text(html[:pos]+links(group)+html[pos:])
+        print(market,len(context),'contextual buying guide sections')
         # Put one crawlable entry in existing directories and next to the carousel.
         for loc in [home,guide_dir]+([] if br else ['/featured-picks/','/comparisons/']):
             page=dest/loc.strip('/')/'index.html'
             raw=page.read_text()
             cta=f'<a href="{index}" style="color:#075e50;font-weight:750;text-decoration:underline">{t("15 guias para escolher melhor","Explore 15 buying guides")} →</a>'
             if loc==home:
+                lookup=json.dumps(finder,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+                raw=raw.replace('</head>',f'<script id="np-guide-list" type="application/json">{lookup}</script></head>')
                 pos=raw.index('</p>',raw.index('id="featured-strip"'))
                 raw=raw[:pos]+' · '+cta+raw[pos:]
             else:
+                lookup=json.dumps(finder,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+                raw=raw.replace('</head>',f'<script id="np-guide-list" type="application/json">{lookup}</script></head>')
                 pos=raw.index('</h1>')+5
                 raw=raw[:pos]+'<p>'+cta+'</p>'+raw[pos:]
             page.write_text(raw)
     (dest/'social-campaigns.json').write_text(json.dumps(campaigns,ensure_ascii=False,separators=(',',':')))
+    (dest/'watts.js').write_text((ROOT/'watts.js').read_text())
     (dest/'choices.css').write_text((ROOT/'choices.css').read_text())
     tree.write(sitemap,encoding='utf-8',xml_declaration=True)
     print('Decision guides: 30 original articles, two directories, 50 linked products')

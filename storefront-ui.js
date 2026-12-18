@@ -92,6 +92,43 @@
   window.addEventListener('pageshow',hide);
   if(i===0)new MutationObserver(()=>{if(document.querySelector('.np-float-search:not([hidden])'))hide();}).observe(document.querySelector('.np-float-search')||f,{attributeFilter:['hidden']});
  });
+ // Keep search terms local. Only expose links from the build's market-specific list.
+ const guides=JSON.parse(document.getElementById('np-guide-list')?.textContent||'[]');
+ const searchable=s=>norm(s).replace(/(\d)\s+(gb|tb|v|l)\b/g,'$1$2').split(/[^a-z0-9]+/).filter(Boolean);
+ for(const g of guides)g.tokens=new Set(searchable([g.title,g.terms,...g.ids].join(' ')));
+ function relatedGuides(){
+  const panel=document.getElementById('catalog-filters');
+  const product=location.hash.match(/^#\/(?:deal|produto)\/([a-z0-9_-]+)(?:[?\/]|$)/i);
+  const target=product?main.querySelector('.detailgrid'):panel;
+  const previous=main.querySelector('.np-guide-shortcuts');
+  if(!target||location.hash.startsWith('#/saved')||location.hash.startsWith('#/salvos')){
+   previous?.remove();return;
+  }
+  const words=searchable((document.getElementById('q')?.value||'').trim()).filter(x=>!['de','para','do','da','com','for','the','vs','ou','or'].includes(x));
+  const results=guides.filter(g=>product?g.ids.includes(product[1]):words.length&&words.some(x=>x.length>=3||/^\d+[a-z]+$/.test(x))&&words.every(w=>g.tokens.has(w))).slice(0,2);
+  if(!results.length){previous?.remove();return;}
+  const key=results.map(g=>g.path).join(' ');
+  if(previous&&previous.dataset.paths===key&&target.nextElementSibling===previous)return;
+  previous?.remove();
+  const box=document.createElement('aside');
+  box.className='np-guide-shortcuts';box.dataset.paths=key;
+  const title=document.createElement('strong');
+  title.textContent=t('Ajuda para escolher','Buying guides');
+  box.append(title);
+  for(const g of results){
+   const a=document.createElement('a');
+   a.href=g.path;a.textContent=g.title+' →';
+   a.addEventListener('click',()=>window.gtag?.('event','np_guide_open',{guide_path:g.path,market:br?'BR':'US',guide_source:product?'product':'search'}));
+   box.append(a);
+  }
+  target.after(box);
+ }
+ if(guides.length){
+  relatedGuides();
+  document.addEventListener('np:results',()=>queueMicrotask(relatedGuides));
+  document.addEventListener('np:catalog',relatedGuides);
+  window.addEventListener('hashchange',()=>queueMicrotask(relatedGuides));
+ }
  const photo=document.querySelector('.np-feature-photo img');
  if(photo){
   const fail=()=>{photo.closest('.np-feature-photo').hidden=true;photo.closest('.np-feature').classList.add('np-text-only');};

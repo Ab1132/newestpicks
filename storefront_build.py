@@ -113,6 +113,28 @@ def optimize_us(dest, source):
       ds.sort((a,b)=>Number(shown.has(a.asin))-Number(shown.has(b.asin)));
     }
     document.dispatchEvent(new CustomEvent('np:results'""")
+    # Restore the matching results, including the expanded list, on return.
+    source=change(source,"let lastUserRoute=null;", "let lastUserRoute=null,listing=null;")
+    source=change(source,"if(catalogRoute!==location.hash){catalogRoute=location.hash;catalogLimit=12;}", r"""
+    if(catalogRoute!==location.hash){
+      const prev=catalogRoute||'#/';
+      const next=location.hash||'#/';
+      if(next.startsWith('#/deal/')&&!prev.startsWith('#/deal/')){
+        listing=/^#\/(?:all|saved|category\/[a-z0-9_-]+)?(?:\?|$)/i.test(prev)?{url:prev,limit:catalogLimit}:null;
+      }
+      catalogLimit=listing?.url===next?listing.limit:12;
+      catalogRoute=location.hash;
+    }""")
+    source=change(source,'<a href="#/">← All products</a>', """<a href="${E(listing?.url||'#/')}">← ${listing&&listing.url!=='#/'?'Back to results':'All products'}</a>""")
+    source=change(source,"filterFocus='';render();if(stay)", """filterFocus='';
+    const from=catalogRoute?.match(/^#\\/deal\\/([A-Z0-9]{10})$/i);
+    const returning=from&&listing?.url===(location.hash||'#/');
+    render();
+    if(returning){
+      const item=document.querySelector('article[data-product-route="/deal/'+from[1]+'"]');
+      if(item){item.scrollIntoView({block:'center'});item.querySelector('.name')?.focus({preventScroll:true});return;}
+    }
+    if(stay)""")
     return source
 
 
