@@ -23,17 +23,21 @@ def optimize_us(dest, source):
     items = []
     for row in raw["items"]:
         d = {k: row[k] for k in fields if row.get(k)}
-        if row.get("historicalPrice"):
-            d["historicalPrice"] = {k: v for k, v in row["historicalPrice"].items()
-                                    if k in {"amountCents", "checkedAt", "source", "code",
-                                             "referenceCents", "referenceType"}}
-        if row.get("historicalPromo") and (row.get("promo") or {}).get("hideAfter","9999") <= raw["generatedAt"]:
-            d["historicalPromo"] = {k:row["historicalPromo"][k] for k in ("observedAt", "percent")}
-            # Preserve the expiry and code indicator. Keep archived copy in the full export.
-            d["promo"] = {k: row["promo"].get(k) for k in ("observedAt", "hideAfter", "code")}
-        elif row.get("promo"):
-            d["promo"] = row["promo"]
+        if row.get("promo"):
+            d["promo"]=row["promo"]
         items.append(d)
+    from picks import US
+    by_id={d["asin"]:d for d in items}
+    seed=[]
+    for rank,(asin,title) in enumerate(US.items(),1):
+        d=by_id[asin]
+        assert d["imageAuthorized"] and d["enabled"] and d["img"]
+        d.update(choice=rank,keywords=d["t"],t=title)
+        seed.append(dict(d,url="https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
+    # Use the same ordered, authorized models before and after hydration.
+    start=source.index("const products=")+len("const products=")
+    _,length=json.JSONDecoder().raw_decode(source[start:])
+    source=source[:start]+json.dumps(seed,ensure_ascii=False,separators=(",",":"))+source[start+length:]
     slim = {k: raw[k] for k in ("version", "generatedAt", "capturedCount", "fullCatalog")}
     slim["items"] = items
     (dest / "catalog-lite.json").write_text(json.dumps(slim, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -55,7 +59,7 @@ def optimize_us(dest, source):
     source = change(source, "const q=String(f.q||'').toLowerCase().trim()", r"""const normalizeTerm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc');
  const q=normalizeTerm(String(f.q||'')).trim()""")
     source = change(source, "q.every(t=>(d.t+' '+d.asin).toLowerCase().includes(t))",
-                    "q.every(t=>(d.searchKey||(d.searchKey=normalizeTerm(d.t+' '+d.asin))).includes(t))")
+                    "q.every(t=>(d.searchKey||(d.searchKey=normalizeTerm(d.t+' '+(d.keywords||'')+' '+d.asin))).includes(t))")
     source = change(source, "filterCatalog(isSaved?products.filter(d=>saved.has(d.asin)):products,filters);",
                     "filterCatalog(isSaved?products.filter(d=>saved.has(d.asin)):products,filters);document.dispatchEvent(new CustomEvent('np:results',{detail:{total:ds.length,ready:catalogReady}}));")
     source = change(source, "document.querySelector('#search input').value=p.get('q')||'';",
@@ -73,7 +77,43 @@ def optimize_us(dest, source):
     # Explicit pagination keeps the editorial section and footer reachable.
     start = source.index("if('IntersectionObserver' in window){catalogObserver=new IntersectionObserver")
     end = source.index("catalogObserver.observe(more);}",start)+len("catalogObserver.observe(more);}")
-    return source[:start]+source[end:]
+    source=source[:start]+source[end:]
+    start=source.index("function featuredOffer(")
+    end=source.index("let stripImageObserver;",start)
+    source=source[:start]+"""function featuredProducts(items){
+ return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code).sort((a,b)=>a.choice-b.choice).slice(0,15);
+}
+"""+source[end:]
+    source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)&&d.promo.code?coupon(d):'';
+"""+source[source.index("const npMoneyFormat="):]
+    source=source.replace('${promo(d)}${price(d)}','${promo(d)}')
+    source=source.replace('View on Amazon →','Check price on Amazon →')
+    source=change(source,"return Number(bv.live)", "return (a.choice||999)-(b.choice||999)||Number(bv.live)")
+    source=source.replace('Price highlights','Editor picks').replace('Past prices and discounts. Check Amazon for today’s price.', 'Compare models and check today’s price on Amazon.')
+    source=source.replace('Past offers and reported prices are not current guarantees. Check Amazon for price and coupon eligibility.', 'As an Amazon Associate I earn from qualifying purchases.')
+    # Preserve category/search/saved state on legacy budget URLs without
+    # silently filtering the catalog by stale prices.
+    start=source.index("const min=Number(p.get('min')")
+    end=source.index("const filters={cat,q,min",start)
+    source=source[:start]+"""const min=0,sort=p.get('sort')==='az'?'az':'new',offer='all',budget=0,priced=false;"""+source[end:]
+    start=source.index('<label>Offer type<select')
+    end=source.index("+(f.q?",start)
+    source=source[:start]+"""<label>Sort by<select id="sort">'+opts([['new','Editor picks first'],['az','Name A–Z']],f.sort)+'</select></label></div>'"""+source[end:]
+    source=source.replace("['cat','offer','budget','min','sort','priced']", "['cat','sort']")
+    source=change(source, "const nextPath=isSaved?", "for(const k of ['offer','budget','min','priced'])next.delete(k);const nextPath=isSaved?")
+    # The initial strip caption includes a permanent, crawlable guide link.
+    start=source.index("document.getElementById('strip-caption').textContent=")
+    end=source.index('updateStripButtons();',start)
+    source=source[:start]+source[end:]
+    # Show different items immediately below the strip. Search and category
+    # routes always retain all matching products in normal sort order.
+    source=change(source,";document.dispatchEvent(new CustomEvent('np:results'", """
+    ;if(path==='/'&&!p.size){
+      const shown=new Set(featuredProducts(products).map(d=>d.asin).concat('B0DVD67F76'));
+      ds.sort((a,b)=>Number(shown.has(a.asin))-Number(shown.has(b.asin)));
+    }
+    document.dispatchEvent(new CustomEvent('np:results'""")
+    return source
 
 
 def main_nav(br):
@@ -81,14 +121,14 @@ def main_nav(br):
         links = [("Todos os produtos", "#/catalogo"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
                  ("Eletrônicos", "/br/ofertas/eletronicos/"), ("Informática", "/br/ofertas/informatica/"),
                  ("Beleza", "/br/ofertas/beleza/"), ("Ferramentas", "/br/ofertas/ferramentas/"),
-                 ("Até R$ 100", "#/catalogo?budget=100"), ("Comparar preços", "/br/comparar-precos/"),
+                 ("Como escolher", "/br/escolhas/"), ("Comparar preços", "/br/comparar-precos/"),
                  ("Guias", "/br/guias/")]
         actions = '<a href="/br/cupons/">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US" aria-label="United States, English">US</a>'
         label, placeholder = "Buscar produtos", "Buscar na Amazon e no Mercado Livre"
     else:
         links = [("All products", "#/all"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
                  ("Home", "/home-deals/"), ("Beauty", "/beauty-deals/"), ("Tools", "/tools-deals/"),
-                 ("Under $25", "/deals-under-25/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
+                 ("How to choose", "/choose/"), ("Under $25", "/deals-under-25/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
                  ("Reviews", "/reviews/"), ("All categories", "/shopping/")]
         actions = '<a href="/amazon-coupons/">Coupons <span id="nav-coupon-count"></span></a><a href="#/saved">Saved</a><a href="/br/" hreflang="pt-BR" lang="pt-BR" aria-label="Brasil, português">BR</a>'
         label, placeholder = "Search products", "Search products, brands or models"
@@ -137,13 +177,13 @@ def refresh_home(dest, br, shared):
     if not br:
         content = re.sub(r'<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="[^"]*">.*?</a>', '', content, count=1)
         content = change(content, 'See all 10 with buying checklists', 'Shop product picks →')
-        content = change(content, 'Featured price &amp; discount picks', 'Price highlights')
-        content = change(content, 'No coupon required · dated prices and discounts · verify on Amazon', 'Past prices and discounts. Check Amazon for today’s price.')
+        content = change(content, 'Featured price &amp; discount picks', 'Editor picks')
+        content = change(content, 'No coupon required · dated prices and discounts · verify on Amazon', 'Compare models and check today’s price on Amazon.')
         content = change(content, '<div class="status">', '<div class="status" hidden>')
     else:
         content = change(content, '<div class="status">', '<div class="status" hidden>')
         content = change(content, '<nav class="nav">', '<a class="skiplink" href="#main">Pular para produtos</a><nav class="nav">')
-        content = change(content, 'Percentuais e preços registrados anteriormente, não ofertas atuais confirmadas. Confira o valor na loja.', 'Preços e descontos históricos. Confira o valor de hoje na loja.')
+        content = change(content, 'Percentuais e preços registrados anteriormente, não ofertas atuais confirmadas. Confira o valor na loja.', 'Confira o preço de hoje na loja. Valores do Mercado Livre são históricos.')
         content = change(content, '<section class="filterpanel">', '<section class="filterpanel" id="catalog-filters">')
     start = content.index('<nav class="nav">')
     end = content.index('<section class="wrap featured-strip"',start)

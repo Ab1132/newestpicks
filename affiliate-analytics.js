@@ -121,7 +121,16 @@
     if(event.isTrusted===false)return;
     if(event.type==='auxclick'&&event.button!==1)return;
     recordInteraction(event);
-    const a=event.target&&event.target.closest&&event.target.closest('a[href]');
+    let a=event.target&&event.target.closest&&event.target.closest('a[href]');
+    // The BR reveal button opens the store directly, without a link click.
+    const button=!a&&event.type==='click'&&event.target?.closest?.('button[data-br-reveal][data-br-open]');
+    if(button&&button.dataset?.brOpen){
+      const candidate={href:button.dataset.brOpen};
+      if(destination(candidate)?.market!=='BR')return;
+      tagLink(candidate);
+      button.dataset.brOpen=candidate.href;
+      a=candidate;
+    }
     if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
        (a.dataset.curatedAction==='details'||a.dataset.curatedAction==='amazon')){
       window.gtag('event','curated_product_click',{
@@ -167,7 +176,9 @@
     const productId=info.asin||selectedId||(info.market==='BR'
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
-    const placement=inside('#np-mobile-buy')?'mobile_sticky':
+    const placement=button?'br_coupon':
+      inside('.choice-products')?'decision_guide':
+      inside('#np-mobile-buy')?'mobile_sticky':
       inside('#brand-hero')?'home_feature':
       inside('.exact-models')?'exact_model':
       inside('.np-spotlight')?'home_spotlight':
@@ -205,6 +216,29 @@
       page_path:location.pathname,
       transport_type:'beacon'
     });
+  }
+  // One visible, engaged visit per document. No referrer, query or user ID.
+  // Distinguish this from a page load, and from a completed affiliate exit.
+  let qualified=false,started=0;
+  function visibility(){
+    started=document.visibilityState==='visible'?Date.now():0;
+  }
+  function qualify(event){
+    if(qualified||!started||!event.isTrusted||Date.now()-started<2500)return;
+    if(event.type==='scroll'&&!(window.scrollY>160))return;
+    qualified=true;
+    window.gtag('event','np_engaged_visit',{
+      send_to:measurementId,market:location.pathname.startsWith('/br/')?'BR':'US',
+      campaign_channel:campaignChannel||'unknown',interaction_type:event.type,
+      page_path:location.pathname,transport_type:'beacon'
+    });
+  }
+  if(document.visibilityState&&window.addEventListener){
+    visibility();
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('scroll',qualify,{passive:true});
+    window.addEventListener('pointerdown',qualify,{capture:true,passive:true});
+    window.addEventListener('keydown',qualify,true);
   }
   document.addEventListener('pointerdown',function(event){
     recordInteraction(event);

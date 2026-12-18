@@ -55,7 +55,7 @@
    const words=q.split(/\s+/).filter(Boolean);
    const found=[],prefix=[];
    for(const row of data.items){
-    const key=row.searchKey||norm(row.t+' '+(row.id||row.asin)+(br?' '+row.cat:''));
+    const key=row.searchKey||norm(row.t+' '+(row.keywords||'')+' '+(row.id||row.asin)+(br?' '+row.cat:''));
     if(!words.every(w=>key.includes(w))||!row.img||row.linkOnly||(row.imgExpiry&&Date.parse(row.imgExpiry)<=Date.now()))continue;
     (key.startsWith(q)?prefix:found).push(row);
     if(prefix.length===4)break;

@@ -241,13 +241,7 @@ def generate(dest,items,now,active):
             amount=p["amountCents"];reference=p.get("referenceCents")
             ref=type(reference) is int and reference>amount
             return '<div class="shop-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if ref else '')+(('<small>Save '+money(reference-amount)+' vs. reference</small>') if ref else '')+'<span>Previously recorded Amazon price · check current price at checkout.</span></div>'
-        h=d.get("historicalPrice")
-        if isinstance(h,dict) and type(h.get("amountCents")) is int and h["amountCents"]>0:
-            try:date=datetime.fromisoformat(str(h["checkedAt"]).replace("Z","+00:00")).strftime("%b %d, %Y")
-            except (TypeError,ValueError):date="date not confirmed"
-            ref=h.get("referenceCents");has_ref=type(ref) is int and ref>h["amountCents"]
-            return '<div class="shop-price historical"><strong>'+money(h["amountCents"])+'</strong>'+(('<s>'+money(ref)+'</s>') if has_ref else '')+'<span>Last reported '+e(date)+' · not current. Verify on Amazon.</span></div>'
-        return '<div class="shop-price-missing">Price not recently confirmed. Check Amazon before buying.</div>'
+        return ""
     CSS += """.quick-buy{border:1px solid #dce7e1;border-radius:10px;background:#fff;padding:12px 15px;margin:6px 0 14px}.quick-buy h2{font-size:18px;margin:0 0 6px}.quick-buy .note{font-size:12px;margin:0 0 6px}.quick-buy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e5ece6}.quick-buy-name{font-size:14px;font-weight:700;color:#173f32;text-decoration:none}.quick-buy-row .button{white-space:nowrap;font-size:13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:#ffd51a;color:#202000}.quick-buy-row .paid{display:none}.quick-buy-footer{font-size:12px;margin:7px 0 0}.quick-buy-footer a{font-weight:700}@media(max-width:600px){.editorial-layout .ed-product-grid{grid-template-columns:1fr;gap:9px}.editorial-layout .ed-product{display:grid;grid-template-columns:90px minmax(0,1fr)}.editorial-layout .ed-product-photo{min-height:100px;padding:6px}.editorial-layout .ed-product-photo img{height:94px}.editorial-layout .ed-product-copy{padding:9px;gap:5px}.editorial-layout .ed-product-copy h3{font-size:14px;margin:0}.editorial-layout .ed-product-copy .button{min-height:44px;font-size:13px}.quick-buy-row{gap:7px}.quick-buy-name{font-size:13px;line-height:1.25}.quick-buy-row .button{font-size:12px;padding:8px 9px}}"""
     def quick_buy(products,more_href):
         rows=[];seen_asins=set()
@@ -269,8 +263,6 @@ def generate(dest,items,now,active):
             if active(d,now) and type(promo.get("percent")) is int and 0<promo["percent"]<100:
                 label="Amazon-reported" if promo.get("discountBasis")=="amazon_api" else "Reported"
                 offer_badge='<span class="shop-promo">'+str(promo["percent"])+'% '+label+' discount</span>'
-            elif type(historic.get("percent")) is int and 0<historic["percent"]<100:
-                offer_badge='<span class="shop-promo past">'+str(historic["percent"])+'% past offer · not current</span>'
             alt_label='<span class="review-alternative">Alternative product</span>' if asin in alternatives else ''
             cards.append('<article class="shop-product"><a class="shop-product-media" href="'+e(detail)+'" aria-label="View '+e(title)+'"><img src="'+e(d["img"])+'" alt="'+e(title)+'" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><div class="shop-product-copy">'+alt_label+offer_badge+'<h3><a href="'+e(detail)+'">'+e(title)+'</a></h3>'+price_display(d)+'<div class="shop-product-action">'+buy(asin)+'</div></div></article>')
         return '<section class="shop-products review-storefront" id="'+e(section_id)+'"><div class="shop-products-heading"><div><p class="kicker">Compare before you buy</p><h2>'+e(heading)+'</h2></div><p class="note">Check the current price and variant on Amazon. Paid links.</p></div><div class="shop-product-grid">'+''.join(cards)+'</div></section>'
@@ -331,12 +323,9 @@ def generate(dest,items,now,active):
             for offset in range(0,coupon_count,48):
                 cards=[coupon_card(d) for d in selected[offset:offset+48]]
                 (feed/f"{offset//48}.json").write_text(json.dumps(cards,ensure_ascii=False),encoding="utf-8")
-        elif kind=="budget25":
-            selected=[d for d in approved if isinstance((p:=d.get("historicalPrice")),dict) and type(p.get("amountCents")) is int and 0<p["amountCents"]<=2500]
-            catalog="/#/all?budget=25"
-        elif kind=="budget50":
-            selected=[d for d in approved if isinstance((p:=d.get("historicalPrice")),dict) and type(p.get("amountCents")) is int and 0<p["amountCents"]<=5000]
-            catalog="/#/all?budget=50"
+        elif kind in ("budget25","budget50"):
+            selected=[]
+            catalog="/#/all"
         elif kind:
             selected=[d for d in approved if d.get("cat")==kind]
             catalog="/#/category/"+kind
@@ -356,8 +345,6 @@ def generate(dest,items,now,active):
             # The retailer owns its current price/deal information; avoid
             # passing historical research off as a live verified offer.
             body+='<section class="panel"><h2>Looking for offers available right now?</h2><p>Our research catalog is not a real-time Amazon price feed. To browse currently listed Amazon promotions, use the retailer’s deals page and verify the exact price, seller and eligibility there.</p><p><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current deals on Amazon</a> <span class="paid">Paid link · prices are set by Amazon</span></p></section>'
-        if kind in ("budget25","budget50") and selected:
-            body+='<p class="note"><strong>Past prices only.</strong> These products previously had reported prices within this budget, but may cost more now. Verify the current total, delivery and tax at Amazon.</p>'
         if path=="amazon-deals/" and selected and not any(active(d,now) for d in selected):
             body+='<p class="note"><strong>No current deal confirmed.</strong> These are product research picks, not verified discounts. Check current prices and availability on Amazon.</p>'
         if selected and kind!='coupon':
@@ -380,7 +367,7 @@ def generate(dest,items,now,active):
         if path=="amazon-coupons/":
             body+='<p class="note">Shopping in Brazil? <a href="/br/cupons/" lang="pt-BR">Veja os cupons informados da Amazon Brasil</a>. US and Brazilian promo codes have separate eligibility rules.</p>'
 
-        body+=section("Price and promotion accuracy","Displayed prices are dated research observations, not live retailer quotes. Promotions may have expired and third-party discount reports are not Amazon-confirmed. Verify the exact variant, seller, current price and final checkout total at the retailer.")
+        body+=section("Price and promotion accuracy","Check the exact model and current price on Amazon. Promotions may have expired and third-party discount reports are not Amazon-confirmed. Verify the exact variant, seller, current price and final checkout total at the retailer.")
         if path in ("amazon-deals/","amazon-coupons/","deals-under-25/","deals-under-50/","kitchen-deals/"):
             body+='<p>Need to check an advertised saving or compare package sizes? <a href="/amazon-deal-calculator/">Try the free discount and unit-price calculator</a>. Values must be entered from the retailer and are not verified by NewestPicks.</p>'
         if selected or kind=="coupon":
@@ -420,31 +407,16 @@ def generate(dest,items,now,active):
 
     approved_by_asin={d["asin"]:d for d in approved}
     CSS += """.review-storefront{margin:8px 0 24px}.review-storefront .shop-product-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;max-width:920px}.review-storefront .shop-product{position:relative;border-radius:12px;border-color:#dce7e1}.review-storefront .shop-product-media{background:#fff;min-height:150px;padding:8px;border-bottom:1px solid #dce7e1}.review-storefront .shop-product-media img{height:150px}.review-storefront .shop-product-copy{padding:10px;gap:7px}.review-storefront .shop-product-copy h3{font-size:14px;min-height:2.6em}.review-storefront .shop-product-action .button{background:#ffd51a;color:#201d00;border-radius:30px;font-size:13px;font-weight:800}.review-storefront .shop-price strong{color:#b53405}.review-storefront .shop-price.historical strong{color:#626a63}.review-storefront .shop-promo{background:#c60b3d;color:#fff}.review-storefront .shop-promo.past{background:#f5e9e9;color:#9b2839}.review-alternative{font-size:10px;font-weight:800;color:#095541;text-transform:uppercase}.exact-models{margin:0 0 12px;padding:10px 12px;background:#fff;border:1px solid #dce7e1;border-radius:9px}.exact-models h2{font-size:16px;margin:0 0 5px}.exact-models p{font-size:12px;margin:0 0 8px}.exact-models .quick-buy-row{padding:5px 0}@media(max-width:600px){.review-storefront .shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.review-storefront .shop-product-media{min-height:112px}.review-storefront .shop-product-media img{height:112px}.review-storefront .shop-product-copy h3{font-size:12px}.review-storefront .shop-product-action .button{font-size:12px;padding:8px 5px}}"""
-    # Explicit catalog alternatives are not representations of the reviewed model.
-    alternative_ids={
-        'B0FQFB8FMG':('B0D5N9L8XC','B0HKHWPZGG'),
-        'B0CZPLV566':('B0D5N9L8XC','B0HKHWPZGG'),
-        'B085DTZQNZ':('B085DVNHHK','B0B6DBM5HM'),
-        'B09715G57M':('B0FNW6XFJG','B0FNWG3CNM','B0DVD67F76'),
-    }
     def review_products(a):
-        exact=[];related=[];missing=[];seen=set()
-        for name,asin in a.get('products',[]):
-            if asin in approved_by_asin:
-                if asin not in seen:exact.append(approved_by_asin[asin]);seen.add(asin)
-            elif re.fullmatch('[A-Z0-9]{10}',str(asin)):
-                missing.append((name,asin))
-        for _,asin in missing:
-            for candidate in alternative_ids.get(asin,()):
-                if candidate not in seen and candidate in approved_by_asin:
-                    related.append(approved_by_asin[candidate]);seen.add(candidate)
-        result=''
-        if exact or related:
-            result=shop_product_cards((exact+related)[:6],section_id='product-picks',heading='Shop the products' if not related else 'Shop products and clearly labeled alternatives',alternatives={d['asin'] for d in related})
-        if missing:
-            exact_links='<section class="exact-models"><h2>Exact models in this review</h2><p>Product photos and prices for these exact listings are not confirmed in our catalog. Check Amazon directly. Paid links.</p>'+''.join('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong><div>'+buy(asin)+'</div></div>' for name,asin in missing)+'</section>'
-            result=exact_links+result if not exact else result+exact_links
-        return result
+        # Give every model in the headline equal prominence. Never use another
+        # size's photo or link when a listing lacks approved photography.
+        wanted=dict((asin,name) for name,asin in a["products"] if re.fullmatch("[A-Z0-9]{10}",asin))
+        if all(i in approved_by_asin for i in wanted):
+            return shop_product_cards([approved_by_asin[i] for i in wanted],section_id="product-picks",heading="Shop the products")
+        rows=[]
+        for asin,name in wanted.items():
+            rows.append('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong><div>'+buy(asin)+'</div></div>')
+        return '<section class="quick-buy exact-models" id="product-picks"><h2>Check the exact models</h2><p class="note">Paid links. Confirm the size and color on Amazon.</p>'+"".join(rows)+'</section>'
     # Shopping-first landings: keep existing social URLs useful and show real
     # catalog products before editorial copy. Only use authorized catalog photos.
     guide_targets={
@@ -494,8 +466,8 @@ def generate(dest,items,now,active):
     for a in articles:
         a=dict(a)
         path=a["section"]+"/"+a["slug"]+"/"
-        if a["slug"] in search_answers:
-            a["updated"]="2026-12-17"
+        if a["slug"] in search_answers or a.get("products"):
+            a["updated"]="2026-12-18"
         if not a.get("products") and a["slug"] in guide_targets:
             cats,terms=guide_targets[a["slug"]]
             candidates=[d for d in approved if (not cats or d.get("cat") in cats) and (not terms or any(t in d["t"].lower() for t in terms))]
@@ -511,7 +483,7 @@ def generate(dest,items,now,active):
         body=f'<p class="crumb"><a href="{e(base)}/">Home</a> / <a href="{e(base)}/{e(a["section"])}/">{e(SECTIONS[a["section"]][0])}</a></p>'
         if a.get("products"):
             body+=f'<header style="padding:8px 0 12px"><p class="ed-kicker">Shop the picks</p><h1 style="font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.14">{e(a["title"])}</h1><p style="margin:0;color:#586960">{e(a["desc"])}</p></header>'
-            body+=review_products(a)
+            product_block=review_products(a)
         else:
             body+=ed.hero(a,SECTIONS[a["section"]][0])
             if a["slug"] in guide_targets:
@@ -521,6 +493,7 @@ def generate(dest,items,now,active):
         if a["slug"] in search_answers:
             question,answer,related_links=search_answers[a["slug"]]
             body+='<section class="panel search-answer"><h2>'+e(question)+'</h2><p>'+e(answer)+'</p><p><strong>Useful next steps:</strong> '+ ' · '.join('<a href="/'+e(p)+'">'+e(label)+'</a>' for label,p in related_links)+'</p></section>'
+        if a.get("products"):body+=product_block
         # Intent-matched next step, backed by existing editorial collections.
         slug=a["slug"]
         if any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
@@ -546,7 +519,7 @@ def generate(dest,items,now,active):
             body+='<section class="panel scroll ed-table"><h2>At a glance</h2><table><thead><tr>'+''.join('<th>'+e(x)+'</th>' for x in ["Factor"]+columns)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+e(x)+'</td>' for x in row)+'</tr>' for row in a["rows"])+'</tbody></table></section>'
         contents=''.join(f'<li><a href="#topic-{i}">{e(t)}</a></li>' for i,(t,p) in enumerate(a["parts"],1))
         reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
-        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="'+('#product-picks' if a.get('products') and any(asin in approved_by_asin or any(x in approved_by_asin for x in alternative_ids.get(asin,())) for _,asin in a['products']) else '/featured-picks/')+'">Browse product picks</a></aside></div>'
+        body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="'+('#product-picks' if a.get('products') else '/featured-picks/')+'">Browse product picks</a></aside></div>'
         if a.get("sources"):
             body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
         asins={p[1] for p in a.get("products",[])}
@@ -716,7 +689,7 @@ def generate(dest,items,now,active):
     # Keep lastmod truthful: only explicit editorial updates, not each deployment.
     lastmod={a["section"]+"/"+a["slug"]+"/":a["updated"] for a in articles if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",str(a.get("updated","")))}
     # These four pages received substantial visible answer blocks today.
-    lastmod.update({a["section"]+"/"+a["slug"]+"/":"2026-12-17" for a in articles if a["slug"] in search_answers})
+    lastmod.update({a["section"]+"/"+a["slug"]+"/":"2026-12-18" for a in articles if a["slug"] in search_answers or a.get("products")})
     if "shopping/usb-c-chargers/" in paths:lastmod["shopping/usb-c-chargers/"]="2026-12-17"
     for p in sorted(set(paths)):
         u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")

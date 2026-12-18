@@ -36,9 +36,9 @@ sitemap_dates={u.findtext("s:loc",namespaces=ns):u.findtext("s:lastmod",namespac
 search_hub=(root/"deals"/"index.html").read_text(encoding="utf-8")
 for changed_article in search_articles:
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
-    assert '"dateModified": "2026-12-17"' in article or '"dateModified":"2026-12-17"' in article, f"Missing updated article date for {changed_article}"
+    assert '"dateModified": "2026-12-18"' in article or '"dateModified":"2026-12-18"' in article, f"Missing updated article date for {changed_article}"
     assert 'class="panel search-answer"' in article, f"Missing visible answer for {changed_article}"
-    assert sitemap_dates.get("https://www.newestpicks.com/"+changed_article)=="2026-12-17", f"Incorrect sitemap lastmod for {changed_article}"
+    assert sitemap_dates.get("https://www.newestpicks.com/"+changed_article)=="2026-12-18", f"Incorrect sitemap lastmod for {changed_article}"
     assert 'href="https://www.newestpicks.com/'+changed_article+'"' in search_hub, f"Missing shopping hub link to {changed_article}"
 # The same stable, high-resolution brand icon must be declared on the homepage
 # and on search landing pages (including Beauty and Electronics).
@@ -301,6 +301,13 @@ assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','a
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
 assert.equal(window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
+const reveal={dataset:{brOpen:"https://www.amazon.com.br/coupons?tag=newestpicks-20",brReveal:"EXAMPLE"}};
+const revealEvent={type:"click",isTrusted:true,target:{closest:selector=>selector.startsWith("button")?reveal:null}};
+handlers.click({...revealEvent,isTrusted:false});
+handlers.click(revealEvent);
+const couponHits=window.dataLayer.filter(x=>x[1]==='affiliate_click'&&x[2].click_placement==='br_coupon');
+assert.equal(couponHits.length,1);
+assert.ok(!JSON.stringify(couponHits).includes("EXAMPLE"));
 function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   const handlers={}, window={dataLayer:[],sessionStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;},removeItem:()=>{stored='';}}};
   const document={referrer:ref,head:{appendChild:()=>{}},createElement:()=>({}),addEventListener:(type,fn)=>{handlers[type]=fn;}};
@@ -405,9 +412,9 @@ assert '<details class="shopping-guides">' in home
 
 from urllib.parse import parse_qs
 social=json.loads((root/"social-campaigns.json").read_text(encoding="utf-8"))
-assert social.get("version")==1 and len(social.get("products",[]))==25, "Missing authorized social campaigns"
-assert sum(p["market"]=="US" for p in social["products"])==10
-assert sum(p["market"]=="BR" for p in social["products"])==15
+assert social.get("version")==1 and len(social.get("products",[]))==50, "Missing authorized social campaigns"
+assert sum(p["market"]=="US" for p in social["products"])==25
+assert sum(p["market"]=="BR" for p in social["products"])==25
 for item in social["products"]:
     assert item.get("image") and item.get("currentPriceVerified") is False
     assert set(item["links"])=={"facebook","instagram","threads","pinterest","youtube"}
@@ -419,7 +426,7 @@ for item in social["products"]:
             assert u.path=="/br/" and u.fragment.startswith("/produto/")
         else:
             assert (root/u.path.lstrip("/")/"index.html").is_file()
-print("Social links verified: 10 US + 15 BR products, five channels per product")
+print("Social links verified: 25 US + 25 BR products, five channels per product")
 
 # Search and social previews must not claim prices or use nonexistent images.
 preview=(root/"product"/"b0764hs4sl"/"index.html").read_text(encoding="utf-8")
@@ -487,3 +494,32 @@ print("SEO shopping calculator and IndexNow public key validated")
 for loc in urls:
     raw=(root/urlsplit(loc.text).path.strip('/')/'index.html').read_text(encoding='utf-8')
     assert 'https://newestpicks.com/' not in raw.split('</head>',1)[0], f'Redirecting URL in metadata: {loc.text}'
+
+# Verify actual production surfaces, independently of the archival catalog.
+from picks import US,BR
+assert 'class="price-history"' not in home and '% OFF' not in home
+lite=json.loads((root/'catalog-lite.json').read_text())['items']
+assert len(lite)==len(snapshot['items'])
+assert all(not d.get('historicalPrice') and not d.get('historicalPromo') for d in lite)
+br_lite=json.loads((root/'br/catalog-lite.json').read_text())
+assert all(not d.get('price') and not d.get('discount') for d in br_lite if d['store']=='amazon')
+assert {d['asin'] for d in lite if d.get('choice')}==set(US)
+assert {d['id'] for d in br_lite if d.get('choice')}==set(BR)
+for a in json.loads((source_dir/'editorial.json').read_text()):
+    if not a.get('products'):continue
+    html=(root/a['section']/a['slug']/'index.html').read_text()
+    ids=re.findall(r'https://www.amazon.com/dp/([A-Z0-9]{10})',html.split('id="product-picks"',1)[1].split('</section>',1)[0])
+    assert ids==[asin for _,asin in a['products']],(a['slug'],ids)
+for loc in seen:
+    raw=(root/urlsplit(loc).path.strip('/')/'index.html').read_text()
+    assert 'class="shop-price historical"' not in raw and 'class="shop-promo past"' not in raw
+for prefix in ('choose','br/escolhas'):
+    assert len(list((root/prefix).glob('*/index.html')))==15
+for product in social["products"]:
+    page=(root/urlsplit(product['guideUrl']).path.strip('/')/'index.html').read_text()
+    assert product['productId'] in page
+    assert set(product['guideLinks'])==set(product['links'])
+print("Verified exact models, decision guide links, Amazon price suppression and both shortlists")
+
+assert 'SSD' in next(r['t'] for r in lite if r['asin']=='B0DHLFWBQ1')
+assert all(r.get('keywords') for r in lite if r.get('choice'))

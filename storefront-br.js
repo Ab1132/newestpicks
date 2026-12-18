@@ -32,7 +32,7 @@ function refreshFacets(f){
   }
  }
 }
-function featuredDeals(items){return items.filter(d=>d.affiliate===true&&discountOf(d)>=25&&Number.isInteger(d.price)&&d.price>0&&Number.isInteger(d.reference)&&d.reference>d.price).sort((a,b)=>discountOf(b)-discountOf(a)||(b.reference-b.price)-(a.reference-a.price)||(a.id<b.id?-1:a.id>b.id?1:0)).slice(0,15);}
+function featuredDeals(items){return items.filter(d=>d.affiliate===true&&d.choice&&d.img).sort((a,b)=>a.choice-b.choice).slice(0,15);}
 const merchant=d=>d.store==='amazon'?'Amazon Brasil':'Mercado Livre';
 function picture(d,large=false){
  const src=d.imgExpiry&&Date.parse(d.imgExpiry)<=Date.now()?'':d.img;
@@ -41,7 +41,7 @@ function picture(d,large=false){
 }
 function purchase(d){
  const tag=d.affiliate?'sponsored nofollow noopener':'nofollow noopener';
- const label=d.store==='amazon'?'Ver na Amazon':'Ver no Mercado Livre';
+ const label=d.store==='amazon'?'Ver preço na Amazon':'Ver preço no Mercado Livre';
  const expired=[d.priceExpiry,d.discountExpiry].some(x=>x&&Date.parse(x)<=Date.now());
  const price=expired?'<p>Conferir preço na loja</p>':d.priceHtml;
  return price+'<a class="buy merchant" href="'+esc(d.url)+'" target="_blank" rel="'+tag+'" data-product-id="'+esc(d.id)+'" data-store="'+esc(d.store)+'" data-affiliate="'+!!d.affiliate+'">'+label+' →</a><span class="paid">'+(d.affiliate?'Link de afiliado':'Link não remunerado')+'</span>';
@@ -69,6 +69,13 @@ function buttons(){
 }
 function filter(){
  if(!detail.hidden)return;
+ const amazon=$('store').value==='amazon';
+ for(const id of ['priced','budget','min']){
+  $(id).disabled=amazon;
+  if(amazon){if(id==='priced')$(id).checked=false;else $(id).value='';}
+ }
+ for(const o of $('sort').options)o.disabled=amazon&&!!o.value&&o.value!=='az';
+ if(amazon&&$('sort').value!=='az')$('sort').value='';
  const f={q:$('q').value.trim(),s:$('store').value,c:$('cat').value,p:Number($('budget').value),min:Number($('min').value),priced:$('priced').checked};
  const sort=$('sort').value;
  const ds=matchBR(rows,f);
@@ -78,6 +85,10 @@ function filter(){
  if(sort==='off')ds.sort((a,b)=>discountOf(b)-discountOf(a));
  if(sort==='savings')ds.sort((a,b)=>((b.reference||b.price||0)-(b.price||0))-((a.reference||a.price||0)-(a.price||0)));
  if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));
+ if(fullBR&&(!location.hash||location.hash==='#/')){
+  const shown=new Set(featuredDeals(rows).map(d=>d.id).concat('B0D98VK8PP'));
+  ds.sort((a,b)=>Number(shown.has(a.id))-Number(shown.has(b.id)));
+ }
  grid.innerHTML=ds.slice(0,limit).map(card).join('');
  $('count').textContent=fullBR?Math.min(limit,ds.length)+' de '+ds.length+' produtos':failedBR?'Catálogo indisponível. Tentando novamente…':'Carregando catálogo…';
  $('load-more').hidden=ds.length<=limit;

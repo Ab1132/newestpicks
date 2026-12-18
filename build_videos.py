@@ -335,3 +335,5 @@ if __name__ == "__main__":
     add_mobile_purchase_path(Path(sys.argv[1]))
     from storefront_build import finish
     finish(Path(sys.argv[1]))
+    from choices import build
+    build(Path(sys.argv[1]))
