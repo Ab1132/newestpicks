@@ -1,0 +1,36 @@
+name: Publish four original NewestPicks videos to Threads and Pinterest
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/science-social-20261219.yml']
+permissions:
+  contents: write
+concurrency:
+  group: newestpicks-publish-20261219-science-social
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.sha }}
+      - name: Publish native videos on NewestPicks Threads and Pinterest
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          PYTHONPATH: social
+        run: python3 social/publish-science-social-20261219.py
+      - name: Persist publication results
+        if: always()
+        run: |
+          if test -f social/history/2026-12-19-lab-social.json; then
+            git config user.name newestpicks-bot
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add social/history/2026-12-19-lab-social.json
+            git commit -m 'Record approved December 19 publication results'
+            git pull --rebase origin feat/social-official-apis
+            git push origin HEAD:feat/social-official-apis
+          fi
