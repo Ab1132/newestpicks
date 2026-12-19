@@ -1,0 +1,50 @@
+name: Verify NewestPicks publication status for the four science clips
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/lab-readback-20261219.yml']
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Check live publication records without uploading
+        env:
+          PYTHONPATH: social
+          PIN_REFRESH_CONFIGURED: ${{ secrets.PINTEREST_REFRESH_TOKEN != '' && secrets.PINTEREST_APP_ID != '' && secrets.PINTEREST_APP_SECRET != '' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.parse as up
+          from daily_publish_media import request, required
+          print("PINTEREST_REFRESH_READY",os.getenv("PIN_REFRESH_CONFIGURED"))
+          items=[{"key":"coin","title":"How Can a Metal Detector Hear a Buried Coin? #Shorts","desc":"A coin under dry sand can answer a changing magnetic field. Watch what happens to the signal when the very same coin moves closer. Would you dig for it?","product":"GoGonova metal detector","asin":"B0CXPXZKB7","file":"NPShort_Hidden_Coin_EN.mp4","blob":"07f67d11a08d28e223fa218c5c056b635fa32eee","digest":"d82071bf9b4f277db27b069df27a69eae7ebb735de4494eac9c65b40f271c001"},{"key":"screen","title":"Why Do Sunglasses Turn Your Screen Black? #Shorts","desc":"Rotate a polarized lens over an LCD and the image can disappear. Now hold the lens still and rotate the screen. What happens on yours?","product":"Polarized sunglasses","asin":"B0FWJFFRJH","file":"NPShort_Black_Screen_EN.mp4","blob":"08b68372864735293e71158acad364ee98b93617","digest":"56bbe9966790552ef3657958440857a7e45fe82b51580744c77c2e889e528642"},{"key":"bridge","title":"How Does a 3D Printer Print in Thin Air? #Shorts","desc":"Watch the first strand cross an empty gap. The nozzle anchors the plastic on one side, and cooling helps it hold its shape. How far would you try to bridge?","product":"ELEGOO 3D printer filament","asin":"B0C14M5HR9","file":"NPShort_Printing_Air_EN.mp4","blob":"28c23c84655f98b9d5fdd10eebc0aa12dd6d0af5","digest":"f764029e0b97f07a85ed5f0e1dde2af7b5c52da58e191fc958d2b7fe3bef3342"},{"key":"piston","title":"The Piston Stops. Why Does the Wheel Keep Turning? #Shorts","desc":"Freeze the piston right at the top and follow the yellow pin. One cylinder gets a power stroke every two turns in this four-stroke engine. So what carries it through the rest?","product":"V8 engine model","asin":"B07QCQNKG7","file":"NPShort_Frozen_Piston_EN.mp4","blob":"9646e32679265e44c2a8cb65446da4e22210af7d","digest":"b31da6b83a7e1f2dd21650cf2d4043de4941fedd1c190f60a6a945fadf699b03"}]
+          def match(text):
+           return next((x['key'] for x in items if x['desc'][:48] in text or x['title'] in text or x['asin'].lower() in text.lower()),None)
+          try:
+           c=json.loads(required('YOUTUBE_TOKEN_JSON'))
+           yt=request('https://oauth2.googleapis.com/token',form={k:c[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'})['access_token']
+           root='https://www.googleapis.com/youtube/v3/'
+           ch=next(x for x in request(root+'channels?part=id,contentDetails&mine=true',yt)['items'] if x['id']=='UCJVCc6oO3Pz_GEqMB2XctXg')
+           pl=ch['contentDetails']['relatedPlaylists']['uploads']
+           ids=[x['snippet']['resourceId']['videoId'] for x in request(root+'playlistItems?part=snippet&maxResults=15&playlistId='+pl,yt)['items'] if match(x['snippet']['title'])]
+           if ids:
+            for x in request(root+'videos?part=status,snippet&id='+','.join(ids),yt)['items']:
+             print('YT_CHECK',match(x['snippet']['title']),x['id'],x['status']['privacyStatus'],x['status']['uploadStatus'])
+           else:print('YT_CHECK no matches')
+          except Exception as e:print('YT_CHECK error',type(e).__name__)
+          for net,path,token in [('IG','17841450512860348/media?fields=id,caption,permalink,media_product_type&limit=20','IG_ACCESS_TOKEN'),('FB','1451697621368544/videos?fields=id,description,permalink_url,status&limit=20','FB_PAGE_TOKEN')]:
+           try:
+            rows=request('https://graph.facebook.com/v27.0/'+path,required(token))['data']
+            for x in rows:
+             key=match(x.get('caption') or x.get('description') or '')
+             if key:print(net+'_CHECK',key,x['id'],x.get('permalink') or x.get('permalink_url'),x.get('status',{}).get('video_status') or x.get('media_product_type'))
+           except Exception as e:print(net+'_CHECK error',type(e).__name__)
+          PY
