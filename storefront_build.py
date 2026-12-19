@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from html import escape
+from price_history import historical_block
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -19,12 +20,16 @@ def optimize_us(dest, source):
     """Leave the full public JSON intact. Only ship data needed for browsing."""
     raw = json.loads((dest / "catalogo.json").read_text(encoding="utf-8"))
     fields = ("asin", "t", "cat", "img", "imgExpiry", "linkOnly", "enabled",
-              "imageAuthorized", "observedAt", "observedOn", "reportedPrice", "specs", "features")
+              "imageAuthorized", "observedAt", "observedOn", "reportedPrice", "historicalPrice", "historicalPromo", "historicalDiscount", "specs", "features")
     items = []
     for row in raw["items"]:
         d = {k: row[k] for k in fields if row.get(k)}
         if row.get("promo"):
-            d["promo"]=row["promo"]
+            # Archived terms and source metadata remain in the full catalog and coupon pages.
+            # Browsing only needs the code and time bounds for these inactive offers.
+            promo=row["promo"]
+            d["promo"]=({k:promo[k] for k in ("code","observedAt","hideAfter","reportedStart","percent") if k in promo}
+                        if row.get("historicalPromo") else promo)
         items.append(d)
     from picks import US
     by_id={d["asin"]:d for d in items}
@@ -81,26 +86,17 @@ def optimize_us(dest, source):
     start=source.index("function featuredOffer(")
     end=source.index("let stripImageObserver;",start)
     source=source[:start]+"""function featuredProducts(items){
- return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code).sort((a,b)=>a.choice-b.choice).slice(0,15);
+ return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>a.choice-b.choice).slice(0,15);
 }
 """+source[end:]
-    source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)&&d.promo.code?coupon(d):'';
+    source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)?
+ '<div class="history-promo"><strong>'+Number(d.promo.percent)+'% OFF</strong><span>Reported offer</span></div>'+(d.promo.code?coupon(d):''):
+ !d.historicalPrice&&d.historicalPromo?historicalPromo(d):'';
 """+source[source.index("const npMoneyFormat="):]
-    source=source.replace('${promo(d)}${price(d)}','${promo(d)}')
-    source=source.replace('View on Amazon →','Check price on Amazon →')
-    source=change(source,"return Number(bv.live)", "return (a.choice||999)-(b.choice||999)||Number(bv.live)")
-    source=source.replace('Price highlights','Editor picks').replace('Past prices and discounts. Check Amazon for today’s price.', 'Compare models and check today’s price on Amazon.')
+    source=change(source,"return Number(bv.live)", "return Number(bv.price!==null)-Number(av.price!==null)||(a.choice||999)-(b.choice||999)||Number(bv.live)")
+    source=source.replace('Price highlights','Editor picks').replace('Past prices and discounts. Check Amazon for today’s price.', 'Compare past prices and discounts. Check today’s price on Amazon.')
     source=source.replace('Past offers and reported prices are not current guarantees. Check Amazon for price and coupon eligibility.', 'As an Amazon Associate I earn from qualifying purchases.')
-    # Preserve category/search/saved state on legacy budget URLs without
-    # silently filtering the catalog by stale prices.
-    start=source.index("const min=Number(p.get('min')")
-    end=source.index("const filters={cat,q,min",start)
-    source=source[:start]+"""const min=0,sort=p.get('sort')==='az'?'az':'new',offer='all',budget=0,priced=false;"""+source[end:]
-    start=source.index('<label>Offer type<select')
-    end=source.index("+(f.q?",start)
-    source=source[:start]+"""<label>Sort by<select id="sort">'+opts([['new','Editor picks first'],['az','Name A–Z']],f.sort)+'</select></label></div>'"""+source[end:]
-    source=source.replace("['cat','offer','budget','min','sort','priced']", "['cat','sort']")
-    source=change(source, "const nextPath=isSaved?", "for(const k of ['offer','budget','min','priced'])next.delete(k);const nextPath=isSaved?")
+    source=change(source,"['new','Newest first']","['new','Priced picks first']")
     # The initial strip caption includes a permanent, crawlable guide link.
     start=source.index("document.getElementById('strip-caption').textContent=")
     end=source.index('updateStripButtons();',start)
@@ -165,14 +161,14 @@ def hero(data, br):
     if br:
         ident, title = "B0D98VK8PP", "Air fryer Philips Walita"
         eyebrow, note = "Cozinha", "Série 1000 XL · 6,2 L · 110 V"
-        detail, action, disclosure = "#/produto/"+ident, "Ver preço na Amazon", "Link de afiliado"
+        detail, action, disclosure = "#/produto/"+ident, "Ver na Amazon", "Link de afiliado"
         guide, learn = "/br/guias/como-escolher-air-fryer/", "Qual tamanho escolher?"
         panels = [("MLB17949789","Café coado ou cápsula?","Calcule o custo por xícara","/br/custo-do-cafe/"),
                   ("B0FNV6GP6K","Amazon ou Mercado Livre?","Compare preço, frete e cupom","/br/comparar-precos/")]
     else:
         ident, title = "B0DVD67F76", "Nespresso Vertuo Pop+"
         eyebrow, note = "Coffee makers", "Single-serve coffee and espresso by De’Longhi"
-        detail, action, disclosure = "/product/"+ident.lower()+"/", "Check price on Amazon", "Paid link"
+        detail, action, disclosure = "/product/"+ident.lower()+"/", "View on Amazon", "Paid link"
         guide, learn = "/coffee-cost-calculator/", "Calculate cost per cup"
         panels = [("B0764HS4SL","Chopper or knife?","Compare prep and cleanup","/blog/vegetable-chopper-vs-knife/"),
                   ("B085DVNHHK","24 oz or 40 oz?","Choose a water bottle size","/blog/water-bottle-size-for-work-and-gym/")]
@@ -184,7 +180,7 @@ def hero(data, br):
     return f'''<section class="wrap brand-hero np-hero" id="brand-hero">
       <div class="np-feature"><div class="np-copy">
       <span class="np-type">{eyebrow}</span>
-      <h2><a href="{detail}">{title}</a></h2><p>{note}</p>
+      <h2><a href="{detail}">{title}</a></h2><p>{note}</p>{historical_block(d,br)}
       <div class="np-exit"><a class="np-cta" data-store="amazon" data-product-id="{ident}" data-affiliate="true" href="{escape(d["url"])}" target="_blank" rel="sponsored nofollow noopener">{action} ↗</a><small>{disclosure}</small></div>
       <a class="np-advice" href="{guide}">{learn} →</a></div>
       <a class="np-feature-photo" aria-label="{escape(d["t"])}" href="{detail}"><img alt="{escape(d["t"])}" width="375" height="300" fetchpriority="high" loading="eager" referrerpolicy="no-referrer" src="{escape(d["img"])}"></a></div>
@@ -200,12 +196,12 @@ def refresh_home(dest, br, shared):
         content = re.sub(r'<a href="/br/" hreflang="pt-BR" lang="pt-BR" style="[^"]*">.*?</a>', '', content, count=1)
         content = change(content, 'See all 10 with buying checklists', 'Shop product picks →')
         content = change(content, 'Featured price &amp; discount picks', 'Editor picks')
-        content = change(content, 'No coupon required · dated prices and discounts · verify on Amazon', 'Compare models and check today’s price on Amazon.')
+        content = change(content, 'No coupon required · dated prices and discounts · verify on Amazon', 'Compare past prices and discounts. Check today’s price on Amazon.')
         content = change(content, '<div class="status">', '<div class="status" hidden>')
     else:
         content = change(content, '<div class="status">', '<div class="status" hidden>')
         content = change(content, '<nav class="nav">', '<a class="skiplink" href="#main">Pular para produtos</a><nav class="nav">')
-        content = change(content, 'Percentuais e preços registrados anteriormente, não ofertas atuais confirmadas. Confira o valor na loja.', 'Confira o preço de hoje na loja. Valores do Mercado Livre são históricos.')
+        content = change(content, 'Percentuais e preços registrados anteriormente, não ofertas atuais confirmadas. Confira o valor na loja.', 'Preços e descontos históricos. Confira o valor atual na loja.')
         content = change(content, '<section class="filterpanel">', '<section class="filterpanel" id="catalog-filters">')
     start = content.index('<nav class="nav">')
     end = content.index('<section class="wrap featured-strip"',start)
@@ -233,6 +229,8 @@ def refresh_home(dest, br, shared):
 def finish(dest):
     def asset(name):
         text = (ROOT / name).read_text(encoding="utf-8")
+        if name in ('storefront.css','buying.css'):
+            text += '\n' + (ROOT / 'price-history.css').read_text(encoding='utf-8')
         digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         file = dest / "assets" / "np" / (name.split('.')[0]+'-'+digest+Path(name).suffix)
         file.write_text(text, encoding='utf-8')

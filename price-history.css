@@ -1,0 +1,22 @@
+.np-record{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;min-width:0;margin:5px 0 9px;line-height:1.25;font-variant-numeric:tabular-nums}
+.np-record strong{font-size:21px;letter-spacing:-.035em;color:#075d43;white-space:nowrap;font-weight:800}
+.np-record s{font-size:13px;color:#59685e;white-space:nowrap}
+.np-record b{display:inline-block;background:#b41435;color:#fff;font-size:13px;line-height:1.25;font-weight:750;border-radius:5px;padding:3px 6px}
+.np-record small{flex:1 0 100%;font:500 12px/1.35 system-ui;color:#475e54;overflow-wrap:anywhere}
+.np-record small a{color:inherit;text-underline-offset:2px}
+#brand-hero .np-record{margin:10px 0 0}
+#brand-hero .np-record strong,.np-product-detail .np-record strong,.detailgrid .np-record strong{font-size:26px}
+.np-shop .product .np-record{margin:1px 0 5px}
+.quick-buy-row:has(.np-record){flex-wrap:wrap}
+.quick-buy-row:has(.np-record) .quick-buy-name{flex:1 0 160px}
+.choice-products .np-record{grid-column:1/-1}
+@media(max-width:760px){
+ .np-shop .product .np-record{gap:4px 5px}
+ .np-shop .product .np-record strong{font-size:18px}
+ .np-shop .product .np-record small{font-size:11px}
+ .np-shop .product .np-record s{font-size:12px;order:1}
+ .np-shop .product .np-record small{order:2}
+ .np-shop .product .np-record b{font-size:12px;padding:2px 4px}
+ #brand-hero .np-record strong{font-size:22px}
+ #brand-hero .np-record small{font-size:11px}
+}

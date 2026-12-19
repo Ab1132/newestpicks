@@ -127,7 +127,8 @@ function prioritizeStripImages(track){
   for(const d of pool){
    const live=active(d,now),price=browsePrice(d,now),discount=browseDiscount(d,now);
    add('cat:');add('cat:'+d.cat);add('offer:all');
-   if(live||d.historicalPromo)add('offer:reported');
+   if(price!==null)add('offer:priced');
+   if(live||d.historicalPromo||d.historicalDiscount)add('offer:reported');
    if(live)add('offer:deals');
    if(live&&d.promo.code)add('offer:coupons');
    if(d.historicalPromo)add('offer:history');
@@ -272,6 +273,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const us=JSON.parse(fs.readFileSync(process.argv[2])).items,br=JSON.parse(fs.readFileSync(process.argv[3]));
 const f=(x)=>filterCatalog(us,{offer:'all',sort:'new',...x});
 assert.equal(f({}).length,us.length);
+assert.equal(f({offer:'priced'}).length,us.filter(d=>browsePrice(d)!==null).length);
 assert.ok(f({budget:25}).length>0);
 assert.ok(f({budget:25}).every(d=>browsePrice(d)<=2500));
 assert.ok(f({min:30}).length>0);

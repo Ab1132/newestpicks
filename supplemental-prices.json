@@ -354,5 +354,19 @@
     "checkedAt": "2026-12-09T05:00:00Z",
     "code": "",
     "source": "https://www.nabstash.com/p.php?id=94246"
+  },
+  "B0BHXPB9XG": {
+    "amountCents": 2899,
+    "checkedAt": "2026-12-18T18:13:38.228000+00:00",
+    "code": "",
+    "source": "https://trackpin.co/p/B0BHXPB9XG"
+  },
+  "B0FYF2X322": {
+    "amountCents": 3599,
+    "checkedAt": "2026-12-18T14:27:01.894000+00:00",
+    "code": "",
+    "source": "https://trackpin.co/p/B0FYF2X322",
+    "referenceCents": 4443,
+    "referenceType": "amazon_uvp"
   }
 }

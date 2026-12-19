@@ -100,8 +100,25 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
   await page.locator('#np-mobile-buy a').waitFor();
   assert.equal(await page.locator('#np-mobile-buy a').getAttribute('href'),url);
+  for(const [route,field,currency] of [['/#/all?offer=priced&budget=50&min=20&sort=price-low','#offer','$'],['/br/#/catalogo?store=amazon&priced=1&min=10&sort=price-low','#store','R$']]){
+   await go(route);
+   assert.equal(await page.locator(field).inputValue(),field==='#store'?'amazon':'priced');
+   assert.ok(await page.locator('#budget').isEnabled() && await page.locator('#min').isEnabled());
+   const cards=page.locator('#main .grid .product:visible');
+   assert.ok(await cards.count()>0);
+   const prices=await cards.locator('.np-record strong').allTextContents();
+   assert.equal(prices.length,await cards.count());
+   assert.ok(prices.every(v=>v.startsWith(currency)));
+   const cents=prices.map(v=>Number(v.replace(/[^0-9]/g,'')));
+   assert.deepEqual(cents,[...cents].sort((a,b)=>a-b));
+   assert.equal(await cards.locator('.np-record b').count(),prices.length);
+   await cards.first().locator('a.name').click();
+   await page.locator('.detailgrid .np-record strong').waitFor();
+   assert.equal(await page.locator('.detailgrid .np-record strong').first().textContent(),prices[0]);
+  }
   console.log('Testing coupon pagination and search');
   await go('/amazon-coupons/');
+  assert.ok(await page.locator('.coupon-list .np-record strong').count()>0);
   await page.locator('.np-next').click();
   await page.waitForFunction(()=>document.querySelectorAll('.coupon-list article').length===96);
   const needle=codes.at(-1).trim().split(' ').at(-1);

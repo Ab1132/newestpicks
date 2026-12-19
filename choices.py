@@ -74,6 +74,7 @@ def build(dest):
             item=ET.SubElement(tree.getroot(),NS+'url')
             ET.SubElement(item,NS+'loc').text=url
             ET.SubElement(item,NS+'lastmod').text=DATE
+        from price_history import historical_block
         def image(key,lazy=True):
             return f'<img src="{e(data[key]["img"])}" alt="{e(names[key])}" loading="{"lazy" if lazy else "eager"}" width="200" height="160" referrerpolicy="no-referrer">'
         def tile(a):
@@ -87,7 +88,7 @@ def build(dest):
             if not ml:assert '/dp/'+key in link
             detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
             hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
-            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names[key])}</strong>{hint}</a>
+            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names[key])}</strong>{hint}</a>{historical_block(d,br)}
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
         def row(ids,tips=None):return '<div class="choice-products">'+''.join(product(k,tips) for k in ids)+'</div>'
         for a in guides:
@@ -180,6 +181,6 @@ def build(dest):
             page.write_text(raw)
     (dest/'social-campaigns.json').write_text(json.dumps(campaigns,ensure_ascii=False,separators=(',',':')))
     (dest/'watts.js').write_text((ROOT/'watts.js').read_text())
-    (dest/'choices.css').write_text((ROOT/'choices.css').read_text())
+    (dest/'choices.css').write_text((ROOT/'choices.css').read_text()+'\n'+(ROOT/'price-history.css').read_text())
     tree.write(sitemap,encoding='utf-8',xml_declaration=True)
     print('Decision guides: 30 original articles, two directories, 50 linked products')

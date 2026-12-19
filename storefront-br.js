@@ -32,7 +32,7 @@ function refreshFacets(f){
   }
  }
 }
-function featuredDeals(items){return items.filter(d=>d.affiliate===true&&d.choice&&d.img).sort((a,b)=>a.choice-b.choice).slice(0,15);}
+function featuredDeals(items){return items.filter(d=>d.affiliate===true&&d.price>0&&d.img).slice(0,15);}
 const merchant=d=>d.store==='amazon'?'Amazon Brasil':'Mercado Livre';
 function picture(d,large=false){
  const src=d.imgExpiry&&Date.parse(d.imgExpiry)<=Date.now()?'':d.img;
@@ -41,7 +41,7 @@ function picture(d,large=false){
 }
 function purchase(d){
  const tag=d.affiliate?'sponsored nofollow noopener':'nofollow noopener';
- const label=d.store==='amazon'?'Ver preço na Amazon':'Ver preço no Mercado Livre';
+ const label=d.store==='amazon'?'Ver na Amazon':'Ver no Mercado Livre';
  const expired=[d.priceExpiry,d.discountExpiry].some(x=>x&&Date.parse(x)<=Date.now());
  const price=expired?'<p>Conferir preço na loja</p>':d.priceHtml;
  return price+'<a class="buy merchant" href="'+esc(d.url)+'" target="_blank" rel="'+tag+'" data-product-id="'+esc(d.id)+'" data-store="'+esc(d.store)+'" data-affiliate="'+!!d.affiliate+'">'+label+' →</a><span class="paid">'+(d.affiliate?'Link de afiliado':'Link não remunerado')+'</span>';
@@ -69,13 +69,6 @@ function buttons(){
 }
 function filter(){
  if(!detail.hidden)return;
- const amazon=$('store').value==='amazon';
- for(const id of ['priced','budget','min']){
-  $(id).disabled=amazon;
-  if(amazon){if(id==='priced')$(id).checked=false;else $(id).value='';}
- }
- for(const o of $('sort').options)o.disabled=amazon&&!!o.value&&o.value!=='az';
- if(amazon&&$('sort').value!=='az')$('sort').value='';
  const f={q:$('q').value.trim(),s:$('store').value,c:$('cat').value,p:Number($('budget').value),min:Number($('min').value),priced:$('priced').checked};
  const sort=$('sort').value;
  const ds=matchBR(rows,f);

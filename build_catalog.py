@@ -196,6 +196,10 @@ def main():
     for d in all_items:
         p=d.get('promo')
         if p and not active(d,now): d['historicalPromo']={k:p[k] for k in ('percent','observedAt','hideAfter','source') if k in p}
+    from price_history import us_discount, historical_block
+    for d in all_items:
+        if pct:=us_discount(d):
+            d['historicalDiscount']=pct
     # Publish static source records; no remote price feed or API credentials.
     now=datetime.now(timezone.utc)
     live=[d for d in all_items if active(d,now)]
@@ -314,7 +318,7 @@ def main():
         img=escape(d['img'],quote=True)
         brief=escape(choice['heading'],quote=True)
         url='https://www.amazon.com/dp/'+asin+'?tag=newestpicks20-20'
-        spotlight.append('<article class="np-spot-card"><a href="'+detail+'" data-curated-asin="'+asin+'" data-curated-action="details" class="np-spot-photo"><img loading="lazy" decoding="async" src="'+img+'" alt="'+title+'" width="220" height="180"></a><div class="np-spot-info"><small>'+brief+'</small><h3><a data-curated-asin="'+asin+'" data-curated-action="details" href="'+detail+'">'+title+'</a></h3><a class="np-spot-buy" data-curated-asin="'+asin+'" data-curated-action="amazon" rel="sponsored nofollow noopener" target="_blank" href="'+escape(url,quote=True)+'">Check on Amazon</a><span class="np-spot-paid">Paid link · verify current price</span></div></article>')
+        spotlight.append('<article class="np-spot-card"><a href="'+detail+'" data-curated-asin="'+asin+'" data-curated-action="details" class="np-spot-photo"><img loading="lazy" decoding="async" src="'+img+'" alt="'+title+'" width="220" height="180"></a><div class="np-spot-info"><small>'+brief+'</small><h3><a data-curated-asin="'+asin+'" data-curated-action="details" href="'+detail+'">'+title+'</a></h3>'+historical_block(d)+'<a class="np-spot-buy" data-curated-asin="'+asin+'" data-curated-action="amazon" rel="sponsored nofollow noopener" target="_blank" href="'+escape(url,quote=True)+'">Check on Amazon</a><span class="np-spot-paid">Paid link · verify current price</span></div></article>')
     spotlight_html='<section class="wrap np-spotlight" aria-labelledby="np-spotlight-title"><div class="np-spot-head"><div><p>NEWESTPICKS EDITORIAL PICKS</p><h2 id="np-spotlight-title">Products worth comparing</h2><span>Research-based suggestions, not confirmed current deals.</span></div><a href="/featured-picks/">See all 10 with buying checklists</a></div><div class="np-spot-grid">'+''.join(spotlight)+'</div></section>'
     public_html=public_html.replace('<section class="wrap" aria-labelledby="featured-guides">',spotlight_html+'<section class="wrap" aria-labelledby="featured-guides">',1)
     public_html=public_html.replace('</style>',"""
@@ -448,7 +452,20 @@ def main():
     public_html=public_html.replace('+notice+filterControls(filters,path,p)', '''+notice+(!deals.length&&(path==='/'||offer==='deals'||offer==='coupons')?'<div class="catalog-availability"><strong>No recently confirmed deals in our catalog.</strong> <a href="https://www.amazon.com/deals?tag=newestpicks20-20" target="_blank" rel="sponsored nofollow noopener">Browse live Amazon deals (paid link)</a>. Product picks below are not advertised as discounted.</div>':'')+filterControls(filters,path,p)''',1)
     public_html=public_html.replace('<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p>','<p><a href="/privacy/">Privacy</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a> · <a href="/terms/">Terms of Service</a></p>',1)
     # Clearly labeled historical observations are not active offers.
-    public_html=public_html.replace("const price=d=>","const historyDate=v=>{const t=Date.parse(v);return Number.isFinite(t)?new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}):'date unknown'};const historicalPrice=d=>{const p=d.historicalPrice;if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0)return priceFallback();const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;const label=p.referenceType==='amazon_uvp'?'List':p.referenceType==='median_90d'||p.referenceType==='median90d'?'90-day median':'Reference';return '<div class=\"price-history\"><span class=\"history-label\">Last reported price'+(p.code?' · with code':d.promo?.code?' · code not verified for this price':'')+'</span><div class=\"price-line\"><strong>'+usd(p.amountCents)+'</strong>'+(ref?'<span class=\"price-before\">'+label+' <s>'+usd(p.referenceCents)+'</s></span>':'')+'</div><small>'+historyDate(p.checkedAt)+' · <a href=\"'+E(p.source)+'\" target=\"_blank\" rel=\"noopener nofollow\">Source</a> · Not current'+(p.code?'; code unverified':'')+'</small></div>'};const historicalPromo=d=>{const p=d.historicalPromo;if(!p||!Number.isInteger(p.percent)||p.percent<=0||p.percent>=100)return '';return '<div class=\"history-promo\"><strong>'+p.percent+'% OFF</strong><span>Past offer · '+historyDate(p.observedAt)+'</span></div>'};const price=d=>",1)
+    public_html=public_html.replace("const price=d=>","""const historyDate=v=>{const t=Date.parse(v);return Number.isFinite(t)?new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}):'date unknown'};
+const historicalPrice=d=>{
+ const p=d.historicalPrice;
+ if(!p||!Number.isInteger(p.amountCents)||p.amountCents<=0)return d.historicalPromo?'':priceFallback();
+ const ref=Number.isInteger(p.referenceCents)&&p.referenceCents>p.amountCents;
+ const label=p.referenceType==='amazon_uvp'?'List':p.referenceType==='median_90d'||p.referenceType==='median90d'?'90-day median':'Reference';
+ const was=ref?'<s aria-label="'+label+' '+usd(p.referenceCents)+'">'+usd(p.referenceCents)+'</s>':'';
+ const badge=ref&&d.historicalDiscount?'<b>−'+d.historicalDiscount+'%</b>':'';
+ const separate=!ref&&d.historicalPromo?historicalPromo(d):'';
+ const note=p.code?'Past price with code':'Past price';
+ return '<div class="np-record"><strong>'+usd(p.amountCents)+'</strong>'+was+badge+'<small>'+note+' · <a href="'+E(p.source)+'" target="_blank" rel="noopener nofollow">'+historyDate(p.checkedAt)+'</a></small></div>'+separate;
+};
+const historicalPromo=d=>{const p=d.historicalPromo;if(!p||!Number.isInteger(p.percent)||p.percent<=0||p.percent>=100)return '';return '<div class="np-record"><b>−'+p.percent+'%</b><small>Past offer · '+historyDate(p.observedAt)+'</small></div>'};
+const price=d=>""",1)
     public_html=public_html.replace("<span class=\"tag\">CURATED PICK</span><span class=\"timestamp\">No current promotion confirmed</span>","${d.historicalPromo?historicalPromo(d):`<span class=\"tag\">CURATED PICK</span><span class=\"timestamp\">No current promotion confirmed</span>`}",1)
     public_html=public_html.replace("Number(filterPrice(b,now)!==null)-Number(filterPrice(a,now)!==null)||((Date.parse","Number(filterPrice(b,now)!==null)-Number(filterPrice(a,now)!==null)||Number(!!b.historicalPrice)-Number(!!a.historicalPrice)||Number(!!b.historicalPromo)-Number(!!a.historicalPromo)||((Date.parse",1)
     public_html=public_html.replace("const ds=products.filter(d=>!d.linkOnly&&active(d)).sort","const ds=products.filter(d=>!d.linkOnly&&(active(d)||d.historicalPrice||d.historicalPromo)).sort",1)
@@ -528,12 +545,12 @@ def main():
     patch_filter('"sports":"Sports & Outdoors"}', '"sports":"Sports & Outdoors","baby":"Baby & Kids","office":"Office & Crafts","grocery":"Grocery & Food"}')
     patch_filter("const discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;", """const discountOf=(d,now=Date.now())=>active(d,now)?Number(d.promo.percent)||0:0;
 const browsePrice=(d,now=Date.now())=>{const live=filterPrice(d,now),p=d.historicalPrice;return live!==null?live:p&&Number.isInteger(p.amountCents)&&p.amountCents>0?p.amountCents:null};
-const browseDiscount=(d,now=Date.now())=>discountOf(d,now)||Number(d.historicalPromo?.percent)||0;
+const browseDiscount=(d,now=Date.now())=>discountOf(d,now)||d.historicalDiscount||Number(d.historicalPromo?.percent)||0;
 const browseSavings=(d,now=Date.now())=>{const live=filterPrice(d,now),amount=browsePrice(d,now),ref=(live!==null?d.reportedPrice:d.historicalPrice)?.referenceCents;return amount!==null&&Number.isInteger(ref)&&ref>amount?ref-amount:null};""")
     patch_filter("const amount=filterPrice(d,now),on=active(d,now),code=on&&!!d.promo.code;", "const on=active(d,now),code=on&&!!d.promo.code,strict=f.priced||f.offer==='deals'||f.offer==='coupons',amount=strict?filterPrice(d,now):browsePrice(d,now),discount=strict?discountOf(d,now):browseDiscount(d,now);")
     patch_filter("(!min||discountOf(d,now)>=min)", "(!min||discount>=min)")
     patch_filter("(!f.priced||amount!==null)", "(!f.priced||filterPrice(d,now)!==null)")
-    patch_filter("(f.offer!=='history'||!!d.historicalPromo);", "(f.offer!=='history'||!!d.historicalPromo)&&(f.offer!=='reported'||on||!!d.historicalPromo);")
+    patch_filter("(f.offer!=='history'||!!d.historicalPromo);", "(f.offer!=='history'||!!d.historicalPromo)&&(f.offer!=='reported'||on||!!d.historicalPromo||!!d.historicalDiscount)&&(f.offer!=='priced'||amount!==null);")
     patch_filter("const pa=filterPrice(a,now),pb=filterPrice(b,now),sa=savingsOf(a,now),sb=savingsOf(b,now);", "const strict=f.priced||f.offer==='deals'||f.offer==='coupons',priceFor=strict?filterPrice:browsePrice,savingFor=strict?savingsOf:browseSavings,pa=priceFor(a,now),pb=priceFor(b,now),sa=savingFor(a,now),sb=savingFor(b,now);")
     patch_filter("if(f.sort==='off')return discountOf(b,now)-discountOf(a,now);", "if(f.sort==='off')return (strict?discountOf(b,now)-discountOf(a,now):browseDiscount(b,now)-browseDiscount(a,now));")
     patch_filter("return ds.sort(cmp);","return f.countOnly?ds:ds.sort(cmp);")
@@ -544,7 +561,7 @@ const browseSavings=(d,now=Date.now())=>{const live=filterPrice(d,now),amount=br
  const named=(rows,field)=>rows.map(([v,t])=>[v,t+' ('+(catalogReady?count({[field]:v}):'…')+')']);
  const catRows=named([['','All categories'],...Object.entries(cats).filter(([k])=>k!=='other'),['other',cats.other]],'cat');""")
     patch_filter("opts([['','All categories'],...Object.entries(cats)],f.cat)", "opts(catRows,f.cat)")
-    patch_filter("opts([['all','All products'],['deals','Active deals'],['coupons','With active coupon code'],['history','Previously reported deals']],f.offer)", "opts(named([['all','All products'],['reported','Reported deals (incl. past)'],['deals','Active deals only'],['coupons','Active coupon codes'],['history','Previously reported deals']],'offer'),f.offer)")
+    patch_filter("opts([['all','All products'],['deals','Active deals'],['coupons','With active coupon code'],['history','Previously reported deals']],f.offer)", "opts(named([['all','All products'],['priced','With prices'],['reported','Reported deals (incl. past)'],['deals','Active deals only'],['coupons','Active coupon codes'],['history','Previously reported deals']],'offer'),f.offer)")
     patch_filter("opts([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],f.budget||0)", "opts(named([['0','Any price'],['10','Up to $10'],['25','Up to $25'],['50','Up to $50'],['100','Up to $100'],['200','Up to $200']],'budget'),f.budget||0)")
     patch_filter("opts([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],f.min||0)", "opts(named([['0','Any discount'],['10','10% or more'],['20','20% or more'],['30','30% or more'],['50','50% or more'],['60','60% or more'],['70','70% or more'],['80','80% or more']],'min'),f.min||0)")
     patch_filter("Only recently confirmed prices</label>", "Only recently confirmed prices</label><span>Price and discount filters include last reported figures unless active/current only is selected. Unknown prices are excluded from budgets.</span>")

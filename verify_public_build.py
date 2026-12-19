@@ -497,12 +497,26 @@ for loc in urls:
 
 # Verify actual production surfaces, independently of the archival catalog.
 from picks import US,BR
-assert 'class="price-history"' not in home and '% OFF' not in home
+assert 'class="np-record"' in home and 'Past price' in home
 lite=json.loads((root/'catalog-lite.json').read_text())['items']
 assert len(lite)==len(snapshot['items'])
-assert all(not d.get('historicalPrice') and not d.get('historicalPromo') for d in lite)
+by_asin={d['asin']:d for d in snapshot['items']}
+for d in lite:
+    for key in ('historicalPrice','historicalPromo','historicalDiscount'):
+        assert d.get(key)==by_asin[d['asin']].get(key), (key,d['asin'])
+    if d.get('historicalPrice'):
+        amount=d['historicalPrice']['amountCents']
+        page=(root/'product'/d['asin'].lower()/'index.html').read_text()
+        if not d.get('reportedPrice'):
+            assert '<strong>$'+format(amount/100,',.2f')+'</strong>' in page, d['asin']
 br_lite=json.loads((root/'br/catalog-lite.json').read_text())
-assert all(not d.get('price') and not d.get('discount') for d in br_lite if d['store']=='amazon')
+for store in ('amazon','ml'):
+    assert any(d.get('discount') and d.get('price') for d in br_lite if d['store']==store)
+for d in br_lite:
+    if d.get('price') and d.get('priceBasis')!='amazon_api':
+        assert 'Preço registrado' in d['priceHtml'] and 'R$' in d['priceHtml']
+        if d.get('discount'):
+            assert d.get('reference')>d['price'] and '−'+str(d['discount'])+'%' in d['priceHtml']
 assert {d['asin'] for d in lite if d.get('choice')}==set(US)
 assert {d['id'] for d in br_lite if d.get('choice')}==set(BR)
 for a in json.loads((source_dir/'editorial.json').read_text()):
@@ -510,16 +524,13 @@ for a in json.loads((source_dir/'editorial.json').read_text()):
     html=(root/a['section']/a['slug']/'index.html').read_text()
     ids=re.findall(r'https://www.amazon.com/dp/([A-Z0-9]{10})',html.split('id="product-picks"',1)[1].split('</section>',1)[0])
     assert ids==[asin for _,asin in a['products']],(a['slug'],ids)
-for loc in seen:
-    raw=(root/urlsplit(loc).path.strip('/')/'index.html').read_text()
-    assert 'class="shop-price historical"' not in raw and 'class="shop-promo past"' not in raw
 for prefix in ('choose','br/escolhas'):
     assert len(list((root/prefix).glob('*/index.html')))==15
 for product in social["products"]:
     page=(root/urlsplit(product['guideUrl']).path.strip('/')/'index.html').read_text()
     assert product['productId'] in page
     assert set(product['guideLinks'])==set(product['links'])
-print("Verified exact models, decision guide links, Amazon price suppression and both shortlists")
+print("Verified exact models, decision guide links, dated prices on both markets and both shortlists")
 
 assert 'SSD' in next(r['t'] for r in lite if r['asin']=='B0DHLFWBQ1')
 assert all(r.get('keywords') for r in lite if r.get('choice'))

@@ -179,14 +179,15 @@ def generate(dest,items,now,active):
             try:end=datetime(year+1,month,day,tzinfo=timezone.utc)
             except ValueError:return None
         return end
+    from price_history import historical_block
     def coupon_price(d):
         price=d.get("reportedPrice") or {}
         checked=price.get("checkedAt");expiry=price.get("hideAfter")
         amount=price.get("amountCents");reference=price.get("referenceCents")
-        if price.get("sourceType")!="amazon_creators_api" or type(amount) is not int or amount<=0:return '<p class="coupon-meta">Check the current price on Amazon.</p>'
+        if price.get("sourceType")!="amazon_creators_api" or type(amount) is not int or amount<=0:return historical_block(d) or '<p class="coupon-meta">Check the current price on Amazon.</p>'
         try:
-            if not expiry or datetime.fromisoformat(str(expiry).replace("Z","+00:00"))<=now:return '<p class="coupon-meta">Check the current price on Amazon.</p>'
-        except (TypeError,ValueError):return '<p class="coupon-meta">Check the current price on Amazon.</p>'
+            if not expiry or datetime.fromisoformat(str(expiry).replace("Z","+00:00"))<=now:return historical_block(d) or '<p class="coupon-meta">Check the current price on Amazon.</p>'
+        except (TypeError,ValueError):return historical_block(d) or '<p class="coupon-meta">Check the current price on Amazon.</p>'
         money=lambda n:"$"+format(n/100,",.2f")
         has_reference=type(reference) is int and reference>amount
         return '<div class="coupon-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if has_reference else '')+(('<small>Save '+money(reference-amount)+'</small>') if has_reference else '')+'</div>'
@@ -241,7 +242,7 @@ def generate(dest,items,now,active):
             amount=p["amountCents"];reference=p.get("referenceCents")
             ref=type(reference) is int and reference>amount
             return '<div class="shop-price"><strong>'+money(amount)+'</strong>'+(('<s>'+money(reference)+'</s>') if ref else '')+(('<small>Save '+money(reference-amount)+' vs. reference</small>') if ref else '')+'<span>Previously recorded Amazon price · check current price at checkout.</span></div>'
-        return ""
+        return historical_block(d)
     CSS += """.quick-buy{border:1px solid #dce7e1;border-radius:10px;background:#fff;padding:12px 15px;margin:6px 0 14px}.quick-buy h2{font-size:18px;margin:0 0 6px}.quick-buy .note{font-size:12px;margin:0 0 6px}.quick-buy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e5ece6}.quick-buy-name{font-size:14px;font-weight:700;color:#173f32;text-decoration:none}.quick-buy-row .button{white-space:nowrap;font-size:13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:#ffd51a;color:#202000}.quick-buy-row .paid{display:none}.quick-buy-footer{font-size:12px;margin:7px 0 0}.quick-buy-footer a{font-weight:700}@media(max-width:600px){.editorial-layout .ed-product-grid{grid-template-columns:1fr;gap:9px}.editorial-layout .ed-product{display:grid;grid-template-columns:90px minmax(0,1fr)}.editorial-layout .ed-product-photo{min-height:100px;padding:6px}.editorial-layout .ed-product-photo img{height:94px}.editorial-layout .ed-product-copy{padding:9px;gap:5px}.editorial-layout .ed-product-copy h3{font-size:14px;margin:0}.editorial-layout .ed-product-copy .button{min-height:44px;font-size:13px}.quick-buy-row{gap:7px}.quick-buy-name{font-size:13px;line-height:1.25}.quick-buy-row .button{font-size:12px;padding:8px 9px}}"""
     def quick_buy(products,more_href):
         rows=[];seen_asins=set()
@@ -296,7 +297,7 @@ def generate(dest,items,now,active):
           +'<div class="curated-content"><span class="curated-kicker">'+e(choice["heading"])+'</span><h3><a href="'+e(detail)+'" data-curated-asin="'+e(asin)+'" data-curated-action="details">'+e(title)+'</a></h3>'
           +'<p>'+e(choice["reason"])+'</p><p class="curated-check"><strong>Before buying:</strong> '+e(choice["check"])+'</p>'
           +'<a class="curated-guide" href="/'+e(choice["guide"].strip("/"))+'/">Read the related buying guide</a>'
-          +'<div class="curated-actions"><a class="curated-detail" href="'+e(detail)+'" data-curated-asin="'+e(asin)+'" data-curated-action="details">View product details</a>'
+          +price_display(d)+'<div class="curated-actions"><a class="curated-detail" href="'+e(detail)+'" data-curated-asin="'+e(asin)+'" data-curated-action="details">View product details</a>'
           +'<a class="button" href="'+e(merchant)+'" target="_blank" rel="sponsored nofollow noopener" data-curated-asin="'+e(asin)+'" data-curated-action="amazon">Check on Amazon</a><span class="paid">Paid link · final price at Amazon</span></div></div></article>')
     curated_title="10 Amazon Products Worth Comparing"
     curated_desc="Compare 10 researched Amazon products with photos, buying checklists and related guides. Verify prices, availability and discounts on Amazon."
@@ -324,8 +325,9 @@ def generate(dest,items,now,active):
                 cards=[coupon_card(d) for d in selected[offset:offset+48]]
                 (feed/f"{offset//48}.json").write_text(json.dumps(cards,ensure_ascii=False),encoding="utf-8")
         elif kind in ("budget25","budget50"):
-            selected=[]
-            catalog="/#/all"
+            cap = 25 if kind=="budget25" else 50
+            selected=[d for d in approved if 0 < (current_price(d) or d.get("historicalPrice") or {}).get("amountCents",0) < cap*100]
+            catalog="/#/all?budget="+str(cap)
         elif kind:
             selected=[d for d in approved if d.get("cat")==kind]
             catalog="/#/category/"+kind
@@ -415,7 +417,7 @@ def generate(dest,items,now,active):
             return shop_product_cards([approved_by_asin[i] for i in wanted],section_id="product-picks",heading="Shop the products")
         rows=[]
         for asin,name in wanted.items():
-            rows.append('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong><div>'+buy(asin)+'</div></div>')
+            rows.append('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong>'+historical_block(approved_by_asin.get(asin,{}))+'<div>'+buy(asin)+'</div></div>')
         return '<section class="quick-buy exact-models" id="product-picks"><h2>Check the exact models</h2><p class="note">Paid links. Confirm the size and color on Amazon.</p>'+"".join(rows)+'</section>'
     # Shopping-first landings: keep existing social URLs useful and show real
     # catalog products before editorial copy. Only use authorized catalog photos.
