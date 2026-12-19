@@ -1,0 +1,31 @@
+name: NewestPicks science Shorts publication readiness
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/lab-four-integrations-20261219.yml']
+permissions: {}
+jobs:
+  preflight:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      TT_READY: ${{ secrets.TIKTOK_ACCESS_TOKEN != '' }}
+      X_READY: ${{ secrets.X_ACCESS_TOKEN != '' }}
+      PIN_READY: ${{ secrets.PINTEREST_ACCESS_TOKEN != '' }}
+      THREADS_READY: ${{ secrets.THREADS_ACCESS_TOKEN != '' }}
+      IG_READY: ${{ secrets.IG_ACCESS_TOKEN != '' }}
+      FB_READY: ${{ secrets.FB_PAGE_TOKEN != '' }}
+      YT_READY: ${{ secrets.YOUTUBE_TOKEN_JSON != '' }}
+    steps:
+      - name: Identify configured publication routes
+        run: echo "YouTube $YT_READY Instagram $IG_READY Facebook $FB_READY Threads $THREADS_READY Pinterest $PIN_READY"
+
+      - name: Check TikTok publication prerequisites
+        if: env.TT_READY == 'true'
+        run: echo 'TikTok identity and permissions must be verified before submission.'
+      - name: Check X publication prerequisites
+        if: env.X_READY == 'true'
+        run: echo 'X identity and permissions must be verified before submission.'
+      - name: No media sent during readiness check
+        run: echo 'No changes to posts.'
