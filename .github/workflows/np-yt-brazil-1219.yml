@@ -1,0 +1,24 @@
+name: Publish verified Portuguese science Shorts on NewestPicksBR
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/np-yt-brazil-1219.yml']
+permissions:
+  contents: read
+concurrency:
+  group: np-yt-science-brazil
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Verify Portuguese MP4s and publish only missing Brazilian Shorts
+        if: github.run_attempt == 1
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+          APPROVED_DIGESTS: '{"coin":"3514ed414a1d589a36665adbb48f466d915aa56086abcae547668ccfc98df724","screen":"45aa14c6cacf786cdc31a213f33e7f450f88e9b6054a0c780fa1e0cf461b5e0b","bridge":"a7f922c3c743db72b1981c1f5b5842b9af3a46a71400a1b5e376f4dd707139b2","piston":"363eb797049809e3b9cf897d36411dad7eafed1e076db40d014da4a064f53121"}'
+        run: python3 social/science_youtube_1219.py br
