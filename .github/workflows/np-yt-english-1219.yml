@@ -1,0 +1,27 @@
+name: Publish approved English science Shorts and check Brazilian history
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/np-yt-english-1219.yml']
+permissions:
+  contents: read
+concurrency:
+  group: np-yt-science-english
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Read Brazilian channel history without uploading
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+        run: python3 social/science_youtube_1219.py br check
+      - name: Publish on confirmed English channel and verify
+        if: github.run_attempt == 1
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 social/science_youtube_1219.py us
