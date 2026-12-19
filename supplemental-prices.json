@@ -16,8 +16,8 @@
     "referenceType": "amazon_uvp"
   },
   "B0DP5JNLQR": {
-    "amountCents": 11999,
-    "checkedAt": "2026-12-09T12:10:55.898000+00:00",
+    "amountCents": 19999,
+    "checkedAt": "2026-12-19T15:18:46.358000+00:00",
     "code": "",
     "source": "https://trackpin.co/p/B0DP5JNLQR"
   },
@@ -39,7 +39,7 @@
   },
   "B08VM9JN7H": {
     "amountCents": 14997,
-    "checkedAt": "2026-12-09T13:51:24.689000+00:00",
+    "checkedAt": "2026-12-19T11:56:27.908000+00:00",
     "code": "",
     "source": "https://trackpin.co/p/B08VM9JN7H"
   },
@@ -367,6 +367,30 @@
     "code": "",
     "source": "https://trackpin.co/p/B0FYF2X322",
     "referenceCents": 4443,
+    "referenceType": "amazon_uvp"
+  },
+  "B0CNY1YVDD": {
+    "amountCents": 5999,
+    "checkedAt": "2026-12-19T12:23:17.773000+00:00",
+    "code": "",
+    "source": "https://trackpin.co/p/B0CNY1YVDD",
+    "referenceCents": 11999,
+    "referenceType": "amazon_uvp"
+  },
+  "B01K2FQ4DE": {
+    "amountCents": 18995,
+    "checkedAt": "2026-12-19T13:12:36.068000+00:00",
+    "code": "",
+    "source": "https://trackpin.co/p/B01K2FQ4DE",
+    "referenceCents": 31995,
+    "referenceType": "amazon_uvp"
+  },
+  "B0HJR4D8PM": {
+    "amountCents": 16999,
+    "checkedAt": "2026-12-18T23:49:39.150000+00:00",
+    "code": "",
+    "source": "https://trackpin.co/p/B0HJR4D8PM",
+    "referenceCents": 29999,
     "referenceType": "amazon_uvp"
   }
 }
