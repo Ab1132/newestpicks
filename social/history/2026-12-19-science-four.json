@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-19",
+  "items": {
+    "coin": {
+      "asin": "B0CXPXZKB7",
+      "title": "How Can a Metal Detector Hear a Buried Coin? #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0cd5fde1a4c2e8ce9db5f44c256df1b116a3b1b6/review-videos/science-20261219/NPShort_Hidden_Coin_EN.mp4",
+      "sha256": "d82071bf9b4f277db27b069df27a69eae7ebb735de4494eac9c65b40f271c001",
+      "landing": "https://www.newestpicks.com/product/b0cxpxzkb7/?utm_source=youtube&utm_medium=social&utm_campaign=np_science_20261219&utm_content=np_20261219_coin_v3",
+      "preflight": "verified",
+      "facebook": {
+        "status": "ready",
+        "id": "1022430200413320",
+        "url": "/reel/1022430200413320/",
+        "provider_status": {
+          "video_status": "ready",
+          "uploading_phase": {
+            "status": "complete",
+            "bytes_transferred": 10022363
+          },
+          "processing_phase": {
+            "status": "complete"
+          },
+          "publishing_phase": {
+            "status": "complete",
+            "publish_status": "published",
+            "publish_time": "2026-12-19T05:47:20+0000"
+          },
+          "copyright_check_status": {
+            "status": "complete",
+            "matches_found": false
+          }
+        }
+      },
+      "instagram": {
+        "status": "published",
+        "container_id": "18037559876683763",
+        "id": "18042282272850509",
+        "url": "https://www.instagram.com/reel/DhHnNXUR7Al/"
+      }
+    },
+    "screen": {
+      "asin": "B0FWJFFRJH",
+      "title": "Why Do Sunglasses Turn Your Screen Black? #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0cd5fde1a4c2e8ce9db5f44c256df1b116a3b1b6/review-videos/science-20261219/NPShort_Black_Screen_EN.mp4",
+      "sha256": "56bbe9966790552ef3657958440857a7e45fe82b51580744c77c2e889e528642",
+      "landing": "https://www.newestpicks.com/product/b0fwjffrjh/?utm_source=youtube&utm_medium=social&utm_campaign=np_science_20261219&utm_content=np_20261219_screen_v3",
+      "preflight": "verified",
+      "facebook": {
+        "status": "ready",
+        "id": "1153214974164873",
+        "url": "/reel/1153214974164873/",
+        "provider_status": {
+          "video_status": "ready",
+          "uploading_phase": {
+            "status": "complete",
+            "bytes_transferred": 10758797
+          },
+          "processing_phase": {
+            "status": "complete"
+          },
+          "publishing_phase": {
+            "status": "complete",
+            "publish_status": "published",
+            "publish_time": "2026-12-19T05:47:28+0000"
+          },
+          "copyright_check_status": {
+            "status": "complete",
+            "matches_found": false
+          }
+        }
+      },
+      "instagram": {
+        "status": "published",
+        "container_id": "18037559936683763",
+        "id": "18122836157517935",
+        "url": "https://www.instagram.com/reel/DhHnR2Ru0nW/"
+      }
+    },
+    "bridge": {
+      "asin": "B0C14M5HR9",
+      "title": "How Does a 3D Printer Print in Thin Air? #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0cd5fde1a4c2e8ce9db5f44c256df1b116a3b1b6/review-videos/science-20261219/NPShort_Printing_Air_EN.mp4",
+      "sha256": "f764029e0b97f07a85ed5f0e1dde2af7b5c52da58e191fc958d2b7fe3bef3342",
+      "landing": "https://www.newestpicks.com/product/b0c14m5hr9/?utm_source=youtube&utm_medium=social&utm_campaign=np_science_20261219&utm_content=np_20261219_bridge_v3",
+      "preflight": "verified",
+      "facebook": {
+        "status": "ready",
+        "id": "1178892301782264",
+        "url": "/reel/1178892301782264/",
+        "provider_status": {
+          "video_status": "ready",
+          "uploading_phase": {
+            "status": "complete",
+            "bytes_transferred": 6767298
+          },
+          "processing_phase": {
+            "status": "complete"
+          },
+          "publishing_phase": {
+            "status": "complete",
+            "publish_status": "published",
+            "publish_time": "2026-12-19T05:47:36+0000"
+          },
+          "copyright_check_status": {
+            "status": "complete",
+            "matches_found": false
+          }
+        }
+      },
+      "instagram": {
+        "status": "published",
+        "container_id": "18037560059683763",
+        "id": "17965203510293651",
+        "url": "https://www.instagram.com/reel/DhHndoZyf_5/"
+      }
+    },
+    "piston": {
+      "asin": "B07QCQNKG7",
+      "title": "The Piston Stops. Why Does the Wheel Keep Turning? #Shorts",
+      "source": "https://raw.githubusercontent.com/Ab1132/newestpicks/0cd5fde1a4c2e8ce9db5f44c256df1b116a3b1b6/review-videos/science-20261219/NPShort_Frozen_Piston_EN.mp4",
+      "sha256": "b31da6b83a7e1f2dd21650cf2d4043de4941fedd1c190f60a6a945fadf699b03",
+      "landing": "https://www.newestpicks.com/product/b07qcqnkg7/?utm_source=youtube&utm_medium=social&utm_campaign=np_science_20261219&utm_content=np_20261219_piston_v3",
+      "preflight": "verified",
+      "facebook": {
+        "status": "ready",
+        "id": "1068957342885899",
+        "error": "HTTP 400; code=100; subcode=33; reason=None",
+        "provider_status": {
+          "video_status": "ready",
+          "uploading_phase": {
+            "status": "complete",
+            "bytes_transferred": 8415666
+          },
+          "processing_phase": {
+            "status": "complete"
+          },
+          "publishing_phase": {
+            "status": "complete",
+            "publish_status": "published",
+            "publish_time": "2026-12-19T05:47:44+0000"
+          },
+          "copyright_check_status": {
+            "status": "complete",
+            "matches_found": false
+          }
+        },
+        "url": "/reel/1068957342885899/"
+      },
+      "instagram": {
+        "status": "published",
+        "container_id": "18037560134683763",
+        "id": "17982010101158836",
+        "url": "https://www.instagram.com/reel/DhHnlSByNid/"
+      }
+    }
+  },
+  "errors": [
+    "YouTube HTTP 400; code=None; subcode=None; reason=None"
+  ]
+}
