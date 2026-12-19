@@ -1,0 +1,68 @@
+name: Synthesize four Portuguese science voice tracks with Kokoro
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/np-yt-voicebr-1219.yml']
+permissions:
+  contents: write
+concurrency:
+  group: np-yt-science-voicebr
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Prepare Portuguese speech
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libespeak-ng1
+          python3 -m venv "$RUNNER_TEMP/voice"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          pip install -q 'kokoro-onnx>=0.4,<1' 'misaki-fork' soundfile
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+            curl --fail --retry 3 -LsS "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$f" -o "$RUNNER_TEMP/$f"
+          done
+          python - <<'PY'
+          from kokoro_onnx import Kokoro
+          from misaki.espeak import EspeakG2P
+          import numpy as np, os, json, subprocess, soundfile as sf
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          engine=Kokoro(str(root/'kokoro-v1.0.onnx'),str(root/'voices-v1.0.bin'))
+          g2p=EspeakG2P(language='pt-br')
+          texts=[["Ouviu o apito? Tem uma moeda debaixo da areia. Mas o detector não enxerga.","Então, como ele sabe? Olha esse aro na ponta.","Lá dentro, uma corrente elétrica percorre uma bobina de fio. Isso cria um campo magnético que varia com o tempo.","Agora, a moeda entra nesse campo. Pequenas correntes começam a circular no metal.","E olha que curioso. Essas correntes criam o próprio campo magnético.","O detector percebe esse segundo campo e transforma o sinal em som.","Um apito mais forte indica um tesouro maior? Olha o que acontece quando a moeda chega mais perto.","O sinal aumentou. A moeda é a mesma! Até um lacre de latinha pode te enganar. E aí, você cavaria?","Veja mais achados no Níu Est Pícs Brasil. Podemos ganhar comissão pelos links."],["Apaguei essa tela sem apertar nenhum botão.","Olha a borda. A imagem continua ali. Só desaparece a parte que fica atrás da lente.","O segredo está na luz. Em muitas telas de éle cê dê, ela já sai polarizada.","Imagina uma onda numa corda. Ela pode vibrar pra cima e pra baixo, ou de um lado pro outro.","A lente polarizada seleciona uma direção. Quando ela se alinha com a luz da tela, você vê a imagem.","Agora, gire a lente um quarto de volta. As direções se cruzam e quase nada de luz passa.","Quer ver outro jeito? Segure os óculos bem parados e gire só a tela.","Escureceu de novo! O que importa é o ângulo entre eles. Teste em outras telas. Algumas quase não mudam.","Veja mais achados no Níu Est Pícs Brasil. Podemos ganhar comissão pelos links."],["A impressora três dê acabou de desenhar uma linha no ar. Como ela se segura?","Olha por baixo. Nenhum suporte. Só um vão entre duas torres.","Agora, em câmera lenta. O bico começa sobre o plástico firme e prende a primeira ponta do fio.","Ele cruza o vão, puxando um fio bem fino de plástico quente.","A ventoinha sopra ar sobre o fio. Ele esfria e endurece enquanto o bico chega ao outro lado.","Isso se chama ponte. O próximo fio cai ao lado do primeiro. Mais alguns e temos um piso.","Mas e se a gente afastar as torres? Agora o fio pode ceder mais antes de endurecer.","Uma ponte curta pode ficar perfeita. Já uma mais longa talvez precise de apoio. Mesma impressora, mesmo rolo.","Veja mais achados no Níu Est Pícs Brasil. Podemos ganhar comissão pelos links."],["O pistão parou. Então, por que a roda continua girando?","Congele a imagem aqui. Lá no alto, o pistão precisa mudar de sentido.","Por um instante, a velocidade dele é zero. Mas olha o pino lá embaixo. Ele ainda se move pro lado.","É assim que a biela funciona. Uma ponta sobe e desce. A outra descreve um círculo.","Olha a faísca. Num motor a gasolina, os gases se expandem, empurram o pistão e giram o virabrequim.","Só que, num motor de quatro tempos, esse cilindro só dá um impulso a cada duas voltas.","O que mantém o giro nesse intervalo? O volante do motor guarda energia e devolve uma parte.","E num vê oito, os outros cilindros também se revezam. Olha o pino de novo quando o pistão para.","Veja mais achados no Níu Est Pícs Brasil. Podemos ganhar comissão pelos links."]]
+          out=Path('review-videos/science-20261219/pt-voice')
+          out.mkdir(exist_ok=True,parents=True)
+          for i,lines in enumerate(texts):
+              t=0
+              ts=[]; chunks=[]
+              for phrase in lines:
+                  phonemes,_=g2p(phrase)
+                  a,sr=engine.create(phonemes,'pf_dora',speed=1.04,is_phonemes=True)
+                  active=np.flatnonzero(abs(a)>.005)
+                  a=a[max(0,active[0]-930):active[-1]+1800]
+                  a=np.pad(a,(300,2250))
+                  assert sr==24000 and np.isfinite(a).all()
+                  chunks.append(a)
+                  end=t+len(a)/sr
+                  ts.append([t,end]);t=end
+              print('PT_DURATION',i,t,ts,flush=True)
+              (out/f't{i}.json').write_text(json.dumps(ts))
+              sf.write(root/'voice.wav', np.concatenate(chunks),sr)
+              subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(root/'voice.wav'),'-c:a','libopus','-b:a','64k',str(out/f'a{i}.ogg')],check=True)
+          PY
+      - name: Save the four voice tracks and timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name newestpicks-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add review-videos/science-20261219/pt-voice
+          git commit -m 'Save Portuguese narration for the four science Shorts [skip vercel]'
+          gh auth setup-git
+          git pull --rebase origin feat/social-official-apis
+          git push origin HEAD:feat/social-official-apis
