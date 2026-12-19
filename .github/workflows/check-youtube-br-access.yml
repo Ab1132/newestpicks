@@ -1,0 +1,48 @@
+name: Verify NewestPicksBR YouTube access
+on:
+  push:
+    branches: ['feat/social-official-apis']
+    paths: ['.github/workflows/check-youtube-br-access.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check OAuth renewal and Brazilian channel identity without uploading
+        env:
+          BR_CREDENTIALS: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.parse, urllib.error
+          try:
+              config = json.loads(os.environ['BR_CREDENTIALS'])
+              config = config.get('web', config)
+              form = {key: config[key] for key in ('client_id', 'client_secret', 'refresh_token')}
+              if not all(isinstance(v, str) and v.strip() for v in form.values()):
+                  raise ValueError
+          except (KeyError, ValueError, TypeError, AttributeError):
+              sys.exit('BR_CHECK invalid_credentials_format')
+          form['grant_type'] = 'refresh_token'
+          stage = 'renewal'
+          try:
+              with urllib.request.urlopen('https://oauth2.googleapis.com/token', urllib.parse.urlencode(form).encode(), timeout=20) as res:
+                  token = json.load(res)['access_token']
+              print('BR_CHECK renewed', flush=True)
+              stage = 'identity'
+              req = urllib.request.Request('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&fields=items(id)', headers={'Authorization': 'Bearer ' + token})
+              with urllib.request.urlopen(req, timeout=20) as res:
+                  ids = [ch['id'] for ch in json.load(res).get('items', [])]
+              if ids != ['UC9u0cs3FruOD35SKBnXv-1w']:
+                  sys.exit('BR_CHECK identity_mismatch')
+              print('BR_CHECK verified_NewestPicksBR')
+          except urllib.error.HTTPError as exc:
+              try:
+                  error = json.load(exc).get('error')
+              except Exception:
+                  error = None
+              reason = error if error in ('invalid_grant','invalid_client','invalid_request','unauthorized_client','invalid_scope') else 'HTTP_' + str(exc.code)
+              sys.exit('BR_CHECK ' + stage + ' ' + reason)
+          except Exception:
+              sys.exit('BR_CHECK ' + stage + ' unavailable')
+          PY
