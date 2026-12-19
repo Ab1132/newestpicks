@@ -95,6 +95,12 @@ def build(dest):
             body=f'<p class="crumb"><a href="{index}">{heading}</a> / {e(a["topic"])}</p><h1>{e(a["title"])}</h1><p class="lead">{e(a["dek"])}</p>'
             body+='<p class="note">'+notice+'</p>'+row(a['ids'],a['tips'])
             body+='<div class="reading">'+''.join('<h2>'+e(h)+'</h2><p>'+e(v)+'</p>' for h,v in a['sections'])
+            if not br and a['slug']=='tilt-head-or-bowl-lift':
+                body+='''<section id="mixer-video" aria-labelledby="mixer-video-title">
+<h2 id="mixer-video-title">Will your mixer open under the cabinet?</h2>
+<p>Watch the two mechanisms side by side in 52 seconds. The animation illustrates clearance. Check the measurements for your exact model.</p>
+<iframe title="Tilt-head vs bowl-lift stand mixer clearance" src="https://www.youtube-nocookie.com/embed/aN-8xXwJQNY" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:100%;max-width:340px;aspect-ratio:9/16;border:0;border-radius:12px;background:#161616"></iframe>
+<p><a href="https://www.youtube.com/shorts/aN-8xXwJQNY" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></p></section>'''
             if a['slug']=='ssd-2230-ou-2280':
                 body+='<p><a href="https://www.kingston.com/datasheets/SNV3S_br.pdf">Ficha técnica da Kingston com formatos e códigos de peça (PDF)</a></p>'
             body+=f'<a class="calc" href="{calc}">{t("Calcular preço com desconto e frete","Compare total cost and unit prices")} →</a></div>'
