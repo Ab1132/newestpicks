@@ -1,9 +1,6 @@
 name: Check alternate individual price pages
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/alternate-price-check.yml']
 permissions:
   contents: write
 concurrency:
@@ -115,15 +112,14 @@ jobs:
                   if e.code in (401,403,429):print('Source refused access:',e.code,flush=True);break
               except Exception as e:print('Skipped',a,str(e)[:100],flush=True)
               if i%15==0:print('Checked:',i+1,'new price pairs:',len(found),flush=True)
-          out={a:r for a,r in old.items() if recent(r)}
+          out=dict(old)
           out.update(found)
           Path('bird-prices.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           print('New alternate price pairs:',len(found),flush=True)
           PY
       - name: Verify and publish
         run: |
-          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-bird
-          python3 verify_public_build.py /tmp/np-bird
+          bash build_store.sh /tmp/np-bird
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add bird-prices.json
@@ -132,8 +128,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { git rebase --abort; exit 1; }
-            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-bird
-            python3 verify_public_build.py /tmp/np-bird
+            bash build_store.sh /tmp/np-bird
             if git push origin HEAD:main; then exit 0; fi
             sleep 3
           done

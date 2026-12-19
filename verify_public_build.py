@@ -35,10 +35,11 @@ ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 sitemap_dates={u.findtext("s:loc",namespaces=ns):u.findtext("s:lastmod",namespaces=ns) for u in sitemap_root.findall("s:url",ns)}
 search_hub=(root/"deals"/"index.html").read_text(encoding="utf-8")
 for changed_article in search_articles:
+    changed="2026-12-19" if changed_article.startswith("comparisons/") else "2026-12-18"
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
-    assert '"dateModified": "2026-12-18"' in article or '"dateModified":"2026-12-18"' in article, f"Missing updated article date for {changed_article}"
+    assert re.search(r'"dateModified":\s*"'+changed+'"',article), f"Missing updated article date for {changed_article}"
     assert 'class="panel search-answer"' in article, f"Missing visible answer for {changed_article}"
-    assert sitemap_dates.get("https://www.newestpicks.com/"+changed_article)=="2026-12-18", f"Incorrect sitemap lastmod for {changed_article}"
+    assert sitemap_dates.get("https://www.newestpicks.com/"+changed_article)==changed, f"Incorrect sitemap lastmod for {changed_article}"
     assert 'href="https://www.newestpicks.com/'+changed_article+'"' in search_hub, f"Missing shopping hub link to {changed_article}"
 # The same stable, high-resolution brand icon must be declared on the homepage
 # and on search landing pages (including Beauty and Electronics).
@@ -205,9 +206,25 @@ for path in SHOP_PAGES:
         if path in ("electronics-deals/","kitchen-deals/","beauty-deals/","home-deals/","tools-deals/","amazon-deals/"):
             assert '<div class="shop-product-grid">' in commercial, f"Missing product cards: {path}"
             assert commercial.index('<div class="shop-product-grid">') < commercial.index('Price and promotion accuracy'), f"Products are buried below advice: {path}"
+from model_pages import notes
+selected_us=notes(False)
+for br in (False,True):
+    prefix='/br/produto/' if br else '/product/'
+    hub='/br/modelos/' if br else '/models/'
+    assert 'https://www.newestpicks.com'+hub in seen
+    directory=(root/hub.strip('/')/'index.html').read_text()
+    for asin in notes(br):
+        path=prefix+asin.lower()+'/'
+        assert 'href="'+path+'"' in directory and 'https://www.newestpicks.com'+path in seen
+        page=(root/path.strip('/')/'index.html').read_text()
+        assert ('data-check-price="' in page or (not br and asin in ("B0D4215HCX","B0FH6YL3XC","B0FMBTB5Y7"))) and 'src="/shopper.js"' in page, path
+        assert ('https://www.amazon.com'+('.br' if br else '')+'/dp/'+asin) in page and ('newestpicks-20' if br else 'newestpicks20-20') in page, path
 for page in (root/"product").glob("*/index.html"):
     html=page.read_text(encoding="utf-8")
-    assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
+    if page.parent.name.upper() in selected_us:
+        assert 'class="np-notes"' in html and "https://www.newestpicks.com/product/"+page.parent.name+"/" in seen
+    else:
+        assert '<meta name="robots" content="noindex,follow">' in html, f"Thin product page must remain noindex: {page}"
     assert '<img class="photo"' in html and '<a rel="sponsored nofollow noopener" href="https://www.amazon.com/dp/' not in html, f"Product detail photo must not be an Amazon link: {page}"
 assert 'priceFallback()' in home_source and 'See the latest price using the button below.' in home_source
 assert 'src="/affiliate-analytics.js"' in home, "Shared affiliate analytics script missing"
@@ -280,6 +297,7 @@ click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20');
 click('https://produto.mercadolivre.com.br/MLB-1',{affiliate:'true',store:'ml'});
 click('https://www.newestpicks.com/amazon-deals/');
 const hits=window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click');
+assert.deepEqual(Array.from(window.dataLayer.filter(x=>x[0]==='event'&&x[1].startsWith('np_exit_')),x=>x[1]),['np_exit_amazon_us','np_exit_amazon_br','np_exit_ml_br']);
 assert.equal(hits.length,3,'Must record only valid affiliate departures');
 const diagnostics=window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound');
 assert.equal(diagnostics.length,3,'GTM diagnostics must cover exactly the valid affiliate departures');
@@ -423,7 +441,10 @@ for item in social["products"]:
         assert u.scheme=="https" and u.hostname=="www.newestpicks.com"
         assert q.get("utm_source")==[channel] and q.get("utm_medium")==["social"]
         if item["market"]=="BR":
-            assert u.path=="/br/" and u.fragment.startswith("/produto/")
+            if item["productId"] in notes(True):
+                assert u.path=="/br/produto/"+item["productId"].lower()+"/" and not u.fragment
+            else:
+                assert u.path=="/br/" and u.fragment=="/produto/"+item["productId"]
         else:
             assert (root/u.path.lstrip("/")/"index.html").is_file()
 print("Social links verified: 25 US + 25 BR products, five channels per product")

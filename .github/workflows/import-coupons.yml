@@ -138,7 +138,12 @@ jobs:
               if not doc.find('h3'):break
               time.sleep(1)
           if not result:raise SystemExit('No eligible coupons; catalog unchanged')
-          previous.update(result)
+          # Keep a price conditional on its original coupon tied to that code.
+          protected={}
+          for filename in ('reported-prices.json','bird-prices.json','supplemental-prices.json'):
+              for asin,obs in json.loads(Path(filename).read_text()).items():
+                  if obs.get('code') or filename=='bird-prices.json':protected[asin]=obs.get('code','')
+          previous.update({a:r for a,r in result.items() if a not in protected or protected[a]==r['promo']['code']})
           Path('coupon-deals.json').write_text(json.dumps(list(previous.values()),ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
           print('Unique product coupons collected:',len(result),flush=True)
           PY
@@ -149,8 +154,7 @@ jobs:
           retention-days: 7
       - name: Validate build
         run: |
-          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-coupon-build
-          python3 verify_public_build.py /tmp/np-coupon-build
+          bash build_store.sh /tmp/np-coupon-build
       - name: Publish coupon catalog
         run: |
           git config user.name 'github-actions[bot]'
@@ -161,8 +165,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { git rebase --abort; exit 1; }
-            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-rebased-build
-            python3 verify_public_build.py /tmp/np-rebased-build
+            bash build_store.sh /tmp/np-rebased-build
             if git push origin HEAD:main; then exit 0; fi
             sleep 5
           done

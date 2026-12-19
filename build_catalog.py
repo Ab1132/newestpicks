@@ -155,6 +155,12 @@ def main():
     # Preserve dated observations separately from current API prices.
     price_file=ROOT/'reported-prices.json'
     price_rows=json.loads(price_file.read_text(encoding='utf-8')) if price_file.exists() else {}
+    prior_prices={}
+    for a,p in json.loads((ROOT/'price-samples.json').read_text()).items():
+        old=price_rows.get(a,{})
+        if not old.get('code') and (not old or parse_date(p['checkedAt'])>parse_date(old['checkedAt'])):
+            if old: prior_prices[a]=old
+            price_rows[a]=p
     supplement=ROOT/'supplemental-prices.json'
     if supplement.exists():
         for a,p in json.loads(supplement.read_text(encoding='utf-8')).items():
@@ -189,6 +195,8 @@ def main():
         price_end=checked+timedelta(hours=24)
         if code and parse_date(d['promo'].get('hideAfter')): price_end=min(price_end,parse_date(d['promo']['hideAfter']))
         d['historicalPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc in ('www.birdxdeal.com','www.nabstash.com') else ''),'code':code}
+        if d['asin'] in prior_prices:
+            d['previousObservation']=prior_prices[d['asin']]
         reference=p.get('referenceCents')
         kind=p.get('referenceType')
         if type(reference) is int and value<reference<=100000000 and kind in ('amazon_uvp','median_90d','median90d','source_reference'):

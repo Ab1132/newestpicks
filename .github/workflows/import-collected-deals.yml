@@ -1,9 +1,6 @@
 name: Import collected Amazon offers
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/import-collected-deals.yml']
 permissions:
   contents: write
   actions: read
@@ -60,8 +57,7 @@ jobs:
           PY
       - name: Verify public site before publishing
         run: |
-          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-build
-          python3 verify_public_build.py /tmp/np-build
+          bash build_store.sh /tmp/np-build
           python3 - <<'PY'
           import json
           from pathlib import Path

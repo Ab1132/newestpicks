@@ -136,7 +136,7 @@ def optimize_us(dest, source):
 
 def main_nav(br):
     if br:
-        links = [("Todos os produtos", "#/catalogo"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
+        links = [("Todos os produtos", "#/catalogo"), ("Amazon Brasil", "/br/modelos/"), ("Mercado Livre", "#/catalogo?store=ml"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
                  ("Eletrônicos", "/br/ofertas/eletronicos/"), ("Informática", "/br/ofertas/informatica/"),
                  ("Beleza", "/br/ofertas/beleza/"), ("Ferramentas", "/br/ofertas/ferramentas/"),
                  ("Como escolher", "/br/escolhas/"), ("Comparar preços", "/br/comparar-precos/"),
@@ -144,7 +144,7 @@ def main_nav(br):
         actions = '<a href="/br/cupons/">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US" aria-label="United States, English">US</a>'
         label, placeholder = "Buscar produtos", "Buscar na Amazon e no Mercado Livre"
     else:
-        links = [("All products", "#/all"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
+        links = [("All products", "#/all"), ("Model guides", "/models/"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
                  ("Home", "/home-deals/"), ("Beauty", "/beauty-deals/"), ("Tools", "/tools-deals/"),
                  ("How to choose", "/choose/"), ("Under $25", "/deals-under-25/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
                  ("Reviews", "/reviews/"), ("All categories", "/shopping/")]
@@ -161,7 +161,7 @@ def hero(data, br):
     if br:
         ident, title = "B0D98VK8PP", "Air fryer Philips Walita"
         eyebrow, note = "Cozinha", "Série 1000 XL · 6,2 L · 110 V"
-        detail, action, disclosure = "#/produto/"+ident, "Ver na Amazon", "Link de afiliado"
+        detail, action, disclosure = "/br/produto/"+ident.lower()+"/", "Ver na Amazon", "Link de afiliado"
         guide, learn = "/br/guias/como-escolher-air-fryer/", "Qual tamanho escolher?"
         panels = [("MLB17949789","Café coado ou cápsula?","Calcule o custo por xícara","/br/custo-do-cafe/"),
                   ("B0FNV6GP6K","Amazon ou Mercado Livre?","Compare preço, frete e cupom","/br/comparar-precos/")]

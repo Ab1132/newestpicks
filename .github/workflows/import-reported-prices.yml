@@ -1,5 +1,7 @@
 name: Import recent reported product prices
 on:
+  schedule:
+    - cron: '40 17 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -220,16 +222,16 @@ jobs:
                   time.sleep(1)
           print('Total price matches after individual pages:',len(found),flush=True)
 
-          merged={}
-          for a,r in old.items():
-              try:checked=datetime.fromisoformat(r['checkedAt'].replace('Z','+00:00'))
-              except (ValueError,KeyError):continue
-              if a in products and now-timedelta(hours=24)<checked<=now:merged[a]=r
+          # Keep older observations for dated comparisons when a source drops an ASIN.
+          merged=dict(old)
           for a,r in found.items():
-              if a not in merged or r['checkedAt']>=merged[a]['checkedAt']:merged[a]=r
-          if not merged:raise SystemExit('No recent matching prices; catalog unchanged')
+              previous=merged.get(a,{})
+              if previous.get('code') and previous['code']!=r.get('code'):continue
+              if previous.get('referenceCents') and not r.get('referenceCents'):continue
+              if not previous or r['checkedAt']>previous['checkedAt']:merged[a]=r
+          if merged==old:print('No new observations, catalog unchanged');raise SystemExit(0)
           Path('reported-prices.json').write_text(json.dumps(merged,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-          print('Recent price observations:',len(merged),flush=True)
+          print('Recent price observations:',len(found),flush=True)
           print('Reference price pairs:',sum('referenceCents' in r for r in merged.values()),flush=True)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -239,8 +241,7 @@ jobs:
           retention-days: 7
       - name: Validate and publish
         run: |
-          SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-price-build
-          python3 verify_public_build.py /tmp/np-price-build
+          bash build_store.sh /tmp/np-price-build
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add reported-prices.json
@@ -249,8 +250,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { git rebase --abort; exit 1; }
-            SITE_BASE_URL=https://newestpicks.com python3 build_catalog.py /tmp/np-price-build
-            python3 verify_public_build.py /tmp/np-price-build
+            bash build_store.sh /tmp/np-price-build
             if git push origin HEAD:main; then exit 0; fi
             sleep 5
           done

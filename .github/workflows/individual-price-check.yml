@@ -41,9 +41,14 @@ jobs:
               try:return now-timedelta(hours=24)<datetime.fromisoformat(row['checkedAt'].replace('Z','+00:00'))<=now
               except (KeyError,ValueError,TypeError):return False
           bird=load('bird-prices.json',{})
+          samples=load('price-samples.json',{})
           def has_price(a):
-              return any(type(rows.get(a,{}).get('amountCents')) is int and rows[a]['amountCents']>0 for rows in (existing,supplemental,bird))
+              return any(type(rows.get(a,{}).get('amountCents')) is int and rows[a]['amountCents']>0 for rows in (existing,supplemental,bird,samples))
           missing=[a for a,p in products.items() if not has_price(a) and re.fullmatch(r'[A-Z0-9]{10}',a)]
+          from picks import US
+          featured=[a for a in US if a in products and not (products[a].get('promo') or {}).get('code') and
+                    not any(recent(src.get(a,{})) for src in (existing,supplemental,bird,samples))]
+          missing=list(dict.fromkeys(featured+missing))
           print('Exact ASINs without a recent price:',len(missing),flush=True)
           base='https://trackpin.co'
           ua='NewestPicks research/1.0'
@@ -85,6 +90,7 @@ jobs:
                       label=str(claim.get('label','')).strip().lower().rstrip(':')
                       if type(ref) is int and amount<ref<=100000000 and type(claim_ts) is int and abs(claim_ts-observed)<=300000 and label in ('list','list price','was','typical price'):
                           row.update(referenceCents=ref,referenceType='amazon_uvp' if label.startswith('list') else 'source_reference')
+                      if any(src.get(a,{}).get('referenceCents') for src in (existing,supplemental,bird,samples)) and not row.get('referenceCents'):continue
                       found[a]=row
                       break
               except urllib.error.HTTPError as e:
@@ -105,8 +111,7 @@ jobs:
           retention-days: 7
       - name: Verify and publish matching observations
         run: |
-          SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py /tmp/np-individual
-          python3 verify_public_build.py /tmp/np-individual
+          bash build_store.sh /tmp/np-individual
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add supplemental-prices.json
@@ -115,8 +120,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { git rebase --abort; exit 1; }
-            SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py /tmp/np-individual
-            python3 verify_public_build.py /tmp/np-individual
+            bash build_store.sh /tmp/np-individual
             if git push origin HEAD:main; then exit 0; fi
             sleep 3
           done

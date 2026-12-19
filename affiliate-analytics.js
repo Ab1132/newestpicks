@@ -152,6 +152,11 @@
           send_to:measurementId,product_id:detail[2],market:detail[1]==='produto'?'BR':'US',
           page_path:location.pathname,transport_type:'beacon'
         });
+        const brItem=url.pathname.match(/^\/br\/produto\/([a-z0-9]{10})\/?$/i);
+        if(local&&brItem)window.gtag('event','product_detail_click',{
+          send_to:measurementId,product_asin:brItem[1].toUpperCase(),market:'BR',
+          page_path:location.pathname,transport_type:'beacon'
+        });
         const product=url.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i);
         if(product&&url.origin===new URL(location.href).origin){
           window.gtag('event','product_detail_click',{
@@ -177,6 +182,7 @@
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
     const placement=button?'br_coupon':
+      inside('.np-offer')?'br_product_detail':
       inside('.choice-products')?'decision_guide':
       inside('#np-mobile-buy')?'mobile_sticky':
       inside('#brand-hero')?'home_feature':
@@ -204,6 +210,10 @@
       click_placement:placement,
       page_path:location.pathname
     });
+    // GA4 can break down these mutually exclusive diagnostics by event name
+    // even if custom dimensions are unavailable. Only affiliate_click is a key event.
+    const marker=info.network==='mercadolivre'?'np_exit_ml_br':info.market==='BR'?'np_exit_amazon_br':'np_exit_amazon_us';
+    window.gtag('event',marker,{send_to:measurementId,transport_type:'beacon'});
     window.gtag('event','affiliate_click',{
       send_to:measurementId,
       affiliate_network:info.network,

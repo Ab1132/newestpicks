@@ -41,7 +41,7 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
   };
   for(const [w,h] of [[320,640],[390,844],[768,1024],[1360,860]]){
    await page.setViewportSize({width:w,height:h});
-   for(const route of ['/','/br/','/product/b0764hs4sl/','/br/#/produto/B0D98VK8PP','/amazon-coupons/','/br/cupons/','/coffee-cost-calculator/','/br/comparar-precos/','/reviews/owala-freesip-review/']){
+   for(const route of ['/','/br/','/product/b0764hs4sl/','/br/#/produto/B0D98VK8PP','/models/','/br/modelos/','/br/produto/b0d98vk8pp/','/amazon-coupons/','/br/cupons/','/coffee-cost-calculator/','/br/comparar-precos/','/reviews/owala-freesip-review/']){
     await go(route);
     const home=route==='/'||route==='/br/';
     await checkLayout((home?'home':'page')+route+' '+w);
@@ -138,6 +138,18 @@ const pixel=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
   assert.match(await page.innerText('.np-results'),/21,00/);
   await page.fill('#v-aoff','90');assert.match(await page.innerText('.np-results'),/cupom/);
   await page.fill('#v-aoff','4,90');assert.match(await page.innerText('.np-results'),/67,10/);
+  await page.evaluate(()=>localStorage.removeItem('np_market'));
+  await page.route('**/market-region.json',route=>route.fulfill({json:{market:'br'}}));
+  await go('/product/b0dbr3dzwg/?utm_source=facebook');
+  await page.waitForSelector('#np-region a');
+  assert.equal(await page.locator('#np-region a').getAttribute('href'),base+'/br/produto/b0dbr3dzwg/?utm_source=facebook');
+  await page.click('#np-region a');
+  await page.waitForSelector('.np-offer a.merchant');
+  await page.locator('.np-offer a.merchant').dispatchEvent('contextmenu');
+  assert.match(await page.locator('.np-offer a.merchant').getAttribute('href'),/amazon.com.br\/dp\/B0DBR3DZWG.*npbrfb-20/);
+  await page.fill('#np-total','1,00');
+  await page.click('.np-compare button');
+  assert.match(await page.innerText('.np-compare output'),/abaixo/);
   assert.deepEqual(errors,[]);
   console.log('PASS storefront mobile, tablet, desktop, saved products, filters, search, sticky destination, calculators and coupons');
  }finally{await browser.close();}
