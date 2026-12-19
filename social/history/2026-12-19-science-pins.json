@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-19",
+  "market": "US",
+  "items": [
+    {
+      "key": "coin",
+      "asin": "B0CXPXZKB7",
+      "pinterest": "https://www.pinterest.com/pin/222365300350892817/",
+      "format": "image_link_to_reel",
+      "destination": "https://www.facebook.com/reel/1022430200413320/",
+      "status": "published"
+    },
+    {
+      "key": "screen",
+      "asin": "B0FWJFFRJH",
+      "pinterest": "https://www.pinterest.com/pin/222365300350892823/",
+      "format": "image_link_to_reel",
+      "destination": "https://www.facebook.com/reel/1153214974164873/",
+      "status": "published"
+    },
+    {
+      "key": "bridge",
+      "asin": "B0C14M5HR9",
+      "pinterest": "https://www.pinterest.com/pin/222365300350892825/",
+      "format": "image_link_to_reel",
+      "destination": "https://www.facebook.com/reel/1178892301782264/",
+      "status": "published"
+    },
+    {
+      "key": "piston",
+      "asin": "B07QCQNKG7",
+      "pinterest": "https://www.pinterest.com/pin/222365300350892827/",
+      "format": "image_link_to_reel",
+      "destination": "https://www.facebook.com/reel/1068957342885899/",
+      "status": "published"
+    }
+  ]
+}
