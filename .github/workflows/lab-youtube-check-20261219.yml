@@ -1,0 +1,25 @@
+name: Verify NewestPicks YouTube OAuth status only
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/lab-youtube-check-20261219.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Identify Google authorization state without publishing
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request as u, urllib.parse as p, urllib.error as e
+          c=json.loads(os.environ['YOUTUBE_TOKEN_JSON'])
+          try:
+           data=json.load(u.urlopen('https://oauth2.googleapis.com/token',p.urlencode({k:c[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'}).encode(),timeout=20))
+           print('AUTH_STATUS','valid' if 'access_token' in data else 'no_token')
+          except e.HTTPError as exc:
+           info=json.load(exc);error=info.get('error','')
+           print('AUTH_STATUS',error if error in ('invalid_grant','unauthorized_client','invalid_client','invalid_request','access_denied','invalid_scope','temporarily_unavailable') else 'other')
+          PY
