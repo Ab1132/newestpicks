@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-19",
+  "items": {
+    "coin": {
+      "title": "How Can a Metal Detector Hear a Buried Coin? #Shorts",
+      "asin": "B0CXPXZKB7",
+      "threads": {
+        "status": "published",
+        "container": "17901066636433866",
+        "id": "18119540492145273",
+        "url": "https://www.threads.com/@newestpicks/post/DhHnWhnujIg"
+      }
+    },
+    "screen": {
+      "title": "Why Do Sunglasses Turn Your Screen Black? #Shorts",
+      "asin": "B0FWJFFRJH",
+      "threads": {
+        "status": "published",
+        "container": "17901066642433866",
+        "id": "18437121301145060",
+        "url": "https://www.threads.com/@newestpicks/post/DhHnWsUAzk7"
+      }
+    },
+    "bridge": {
+      "title": "How Does a 3D Printer Print in Thin Air? #Shorts",
+      "asin": "B0C14M5HR9",
+      "threads": {
+        "status": "published",
+        "container": "17901066645433866",
+        "id": "18047957363838953",
+        "url": "https://www.threads.com/@newestpicks/post/DhHnWxdNCPf"
+      }
+    },
+    "piston": {
+      "title": "The Piston Stops. Why Does the Wheel Keep Turning? #Shorts",
+      "asin": "B07QCQNKG7",
+      "threads": {
+        "status": "published",
+        "container": "17901066648433866",
+        "id": "18106678718653756",
+        "url": "https://www.threads.com/@newestpicks/post/DhHnW5LMJuk"
+      }
+    }
+  },
+  "errors": [
+    "pinterest HTTP 401; code=None; subcode=None; reason=None"
+  ]
+}
