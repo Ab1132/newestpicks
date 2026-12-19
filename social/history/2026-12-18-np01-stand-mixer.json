@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-18",
+  "timezone": "America/Sao_Paulo",
+  "items": {
+    "np01": {
+      "campaign_id": "np01_us",
+      "utm_campaign": "np01_us",
+      "topic": "Tilt-head vs bowl-lift stand mixer operating clearance below cabinet trim",
+      "asin": "B0000635XA",
+      "comparison_asin": "B0G8HN99MK",
+      "title": "It Fits Under the Cabinet. Now Try Opening It.",
+      "video_id": "aN-8xXwJQNY",
+      "sha256": "d456a4552972eb0b8c4d3e7c1e73139e5a5adcbdab2bfc77a82d7da87fd3db22",
+      "landing": "https://www.newestpicks.com/choose/tilt-head-or-bowl-lift/",
+      "site_commit": "20764cf78d9c3a578a0c3461401074ab5143f7fd",
+      "networks": {
+        "youtube": {
+          "status": "public",
+          "id": "aN-8xXwJQNY",
+          "url": "https://www.youtube.com/watch?v=aN-8xXwJQNY",
+          "published_at": "2026-12-19T02:37:51Z"
+        },
+        "instagram": {
+          "status": "published",
+          "id": "18023263013953306",
+          "url": "https://www.instagram.com/reel/DhHRKbHxbh2/"
+        },
+        "facebook": {
+          "status": "published",
+          "id": "1451697621368544_122109806895574818",
+          "video_id": "2740221693081750",
+          "url": "https://www.facebook.com/reel/2740221693081750/"
+        },
+        "threads": {
+          "status": "published",
+          "id": "18383486998300466",
+          "url": "https://www.threads.com/@newestpicks/post/DhHRXeBiFOk",
+          "format": "still + Reel link"
+        },
+        "pinterest": {
+          "status": "published",
+          "id": "222365300350885876",
+          "url": "https://www.pinterest.com/pin/222365300350885876/",
+          "format": "image pin"
+        }
+      }
+    }
+  },
+  "errors": []
+}
