@@ -1,0 +1,23 @@
+name: NewestPicks NP01 publication readiness
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/np01-publication-check.yml']
+permissions: {}
+jobs:
+  preflight:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      TT_READY: ${{ secrets.TIKTOK_ACCESS_TOKEN != '' }}
+      X_READY: ${{ secrets.X_ACCESS_TOKEN != '' }}
+    steps:
+      - name: Check TikTok publication prerequisites
+        if: env.TT_READY == 'true'
+        run: echo 'TikTok identity and permissions must be verified before submission.'
+      - name: Check X publication prerequisites
+        if: env.X_READY == 'true'
+        run: echo 'X identity and permissions must be verified before submission.'
+      - name: No media sent during readiness check
+        run: echo 'No changes to posts.'
