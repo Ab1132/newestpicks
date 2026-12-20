@@ -1,0 +1,30 @@
+name: Publish verified NewestPicks US and BR Shorts
+on:
+  push:
+    branches: [feat/social-official-apis]
+    paths: ['.github/workflows/np-yt-ugc-1220.yml']
+permissions:
+  contents: read
+concurrency:
+  group: np-yt-ugc1220
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Publish approved br Shorts
+        if: github.run_attempt == 1 && !cancelled()
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+          APPROVED_DIGESTS: '{"br0":"10bf476cea7508a7f5a63dd9160d110c321673123ca28b553b674a09312f9ccd","br1":"b08cb6b092ce8538266ec30633f0c80c5d5ebf3d0106a7bd864082531b9ebce4","us1":"5136ce90f27478f80e79e85ba45b615ea9af64a92453d4cbab907974e34e4779"}'
+        run: python3 social/ugc1220.py br
+      - name: Publish approved us Shorts
+        if: github.run_attempt == 1 && !cancelled()
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          APPROVED_DIGESTS: '{"br0":"10bf476cea7508a7f5a63dd9160d110c321673123ca28b553b674a09312f9ccd","br1":"b08cb6b092ce8538266ec30633f0c80c5d5ebf3d0106a7bd864082531b9ebce4","us1":"5136ce90f27478f80e79e85ba45b615ea9af64a92453d4cbab907974e34e4779"}'
+        run: python3 social/ugc1220.py us
