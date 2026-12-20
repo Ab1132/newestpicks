@@ -362,3 +362,47 @@ if __name__ == "__main__":
         html = page.read_text(encoding="utf-8")
         if "</head>" in html and link not in html:
             page.write_text(html.replace("</head>", link + "</head>", 1), encoding="utf-8")
+
+    # Short, market-specific paths to existing shopping decisions.
+    bottles = "comparisons/owala-freesip-vs-hydrojug-traveler/"
+    audio = "comparisons/airpods-pro-3-vs-beats-solo-4/"
+    calc = "amazon-deal-calculator/"
+    guide = "blog/how-to-use-amazon-coupons/"
+    meta = {
+        bottles: ("Owala vs HydroJug: FreeSip 24 oz or Traveler 40 oz?", "Compare the 24 oz Owala FreeSip and 40 oz HydroJug Traveler for daily carry, drinking style and capacity. Check both models and prices."),
+        audio: ("AirPods Pro 3 vs Beats Solo 4: Which Fits Your Routine?", "Compare in-ear and on-ear comfort, noise control and wired listening. See which pair fits your commute and check current Amazon listings."),
+        calc: ("Amazon Coupon Calculator: Final Price and Cost per Unit", "Calculate the price after a coupon and compare cost per unit across pack sizes. Check which deal costs less before ordering on Amazon."),
+        guide: ("How to Use Amazon Coupons and Check Your Discount", "Find and apply an Amazon coupon, check eligibility and confirm the discount at checkout. Learn what to check when savings do not appear."),
+    }
+    routes = {
+        "": [("Shop coupons","amazon-coupons/"),("Under $25","deals-under-25/"),("Shop by video","videos/")],
+        "br/": [("Ver cupons","br/cupons/"),("Comparar preços","br/comparar-precos/"),("Vi no vídeo","br/videos/")],
+        calc: [("Find Amazon coupons","amazon-coupons/"),("Check coupon rules",guide)],
+        guide: [("Browse coupons","amazon-coupons/"),("Calculate savings",calc)],
+        "amazon-coupons/":[("Check unit price",calc),("How to apply a coupon",guide)],
+        "br/cupons/":[("Calcular preço final","br/comparar-precos/"),("Como aplicar o cupom","br/guias/como-usar-cupons-amazon/")],
+        "br/comparar-precos/":[("Ver cupons","br/cupons/"),("Comparar lojas","br/guias/comparar-amazon-mercado-livre/")],
+        bottles:[("Compare the 32 oz Owala instead","choose/owala-32-vs-hydrojug-40/"),("FreeSip review","reviews/owala-freesip-review/")],
+        audio:[("Compare more headphones","shopping/headphones-earbuds/"),("Commute guide","blog/headphones-for-commuting-and-travel/")],
+        "videos/":[("Find a model","models/"),("Compare options","choose/")],
+        "br/videos/":[("Buscar por modelo","br/modelos/"),("Comparar opções","br/escolhas/")],
+        "shopping/water-bottles/":[("FreeSip vs Traveler",bottles)],
+        "shopping/headphones-earbuds/":[("AirPods Pro 3 vs Beats Solo 4",audio)],
+        "br/ofertas/casa-e-cozinha/":[("Air fryer de 4 ou 6 L?","br/escolhas/air-fryer-4-ou-6-litros/"),("Custo do café","br/custo-do-cafe/")],
+        "br/ofertas/informatica/":[("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
+    }
+    for route, links in routes.items():
+        file = public / route / "index.html"
+        html = file.read_text(encoding="utf-8")
+        if route in meta:
+            title, desc = meta[route]
+            for field, value in (("title",title),("description",desc)):
+                if field=="title":
+                    html=re.sub(r'<title>.*?</title>', '<title>'+escape(value)+'</title>',html,count=1)
+                html=re.sub(r'(<meta (?:name|property)="(?:og:|twitter:)?'+field+r'" content=")[^"]*"',lambda m:m[1]+escape(value)+'"',html)
+        items = "".join(f'<a data-np-shortcut="{dest}" href="/{dest}">{label}</a>' for label,dest in links if (public/dest/"index.html").exists())
+        label = "Atalhos de compra" if route.startswith("br/") else "Shopping shortcuts"
+        nav = f'<nav class="np-shortcuts" aria-label="{label}">{items}</nav>'
+        style = '<style>.np-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;flex-basis:100%}.np-shortcuts a{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;background:#e8f5f2;color:#104d47;border:1px solid #acd6ce;border-radius:12px;font:600 13px system-ui;text-decoration:none}.np-shortcuts a:is(:hover,:focus-visible){background:#104d47;color:white}</style>'
+        html=html.replace('</head>',style+'</head>',1).replace('</h1>','</h1>'+nav,1)
+        file.write_text(html,encoding="utf-8")

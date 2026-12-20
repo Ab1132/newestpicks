@@ -146,6 +146,9 @@
     if(a&&a.href){
       try{
         const url=new URL(a.href,location.href);
+        if(a.dataset?.npShortcut && url.origin===new URL(location.href).origin){
+          window.gtag('event','np_shortcut_click',{send_to:measurementId,page_path:location.pathname,shortcut_target:url.pathname,market:location.pathname.startsWith('/br/')?'BR':'US',transport_type:'beacon'});
+        }
         const local=url.origin===new URL(location.href).origin;
         const detail=local&&url.hash.match(/^#\/(deal|produto)\/([a-z0-9_-]{1,80})$/i);
         if(detail)window.gtag('event','product_detail_click',{
