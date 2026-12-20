@@ -67,6 +67,23 @@ function buttons(){
   $('strip-prev').disabled=atStart;$('strip-next').disabled=atEnd;
  });
 }
+const moreButton=$('load-more');
+const autoMore='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+ if(entries.some(entry=>entry.isIntersecting)&&fullBR&&!moreButton.hidden&&limit<300) appendBatch();
+},{rootMargin:'600px 0px'}) : null;
+let filteredRows=[];
+function updateMore(){
+ autoMore?.disconnect();
+ moreButton.hidden=filteredRows.length<=limit;
+ if(fullBR&&!moreButton.hidden&&limit<300)autoMore?.observe(moreButton);
+}
+function appendBatch(){
+ const end=limit+24;
+ grid.insertAdjacentHTML('beforeend',filteredRows.slice(limit,end).map(card).join(''));
+ limit=end;
+ $('count').textContent=Math.min(limit,filteredRows.length)+' de '+filteredRows.length+' produtos';
+ updateMore();
+}
 function filter(){
  if(!detail.hidden)return;
  const f={q:$('q').value.trim(),s:$('store').value,c:$('cat').value,p:Number($('budget').value),min:Number($('min').value),priced:$('priced').checked};
@@ -84,7 +101,8 @@ function filter(){
  }
  grid.innerHTML=ds.slice(0,limit).map(card).join('');
  $('count').textContent=fullBR?Math.min(limit,ds.length)+' de '+ds.length+' produtos':failedBR?'Catálogo indisponível. Tentando novamente…':'Carregando catálogo…';
- $('load-more').hidden=ds.length<=limit;
+ filteredRows=ds;
+ updateMore();
  $('empty').hidden=!!ds.length||!fullBR;
  if(fullBR&&!ds.length)$('empty').textContent=onlySaved&&!saved.size?'Toque no coração de um produto para guardá-lo aqui.':'Nenhum resultado. Tente outro nome ou limpe os filtros.';
  $('catalogo').querySelector('h1').textContent=onlySaved?'Seus favoritos':f.q?'Resultados para “'+f.q+'”':f.c||'Amazon Brasil e Mercado Livre';
@@ -186,7 +204,7 @@ async function loadBR(){
   setTimeout(loadBR,15000);
  }
 }
-$('load-more').onclick=()=>{limit+=24;filter();};
+moreButton.onclick=appendBatch;
 $('strip-prev').onclick=()=>window.npAnimateStrip(-1);
 $('strip-next').onclick=()=>window.npAnimateStrip(1);
 track.addEventListener('scroll',buttons,{passive:true});

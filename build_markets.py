@@ -711,7 +711,8 @@ BR_COUPON_CSS = """
 """
 BR_COUPON_JS = r"""(function(){
 document.addEventListener('click',function(event){
- const button=event.target.closest('button[data-br-reveal]');
+ const link=event.target.closest('.br-coupon-open');
+ const button=link?link.parentElement.querySelector('[data-br-reveal]'):event.target.closest('button[data-br-reveal]');
  if(!button)return;
  const code=button.dataset.brReveal||'',url=button.dataset.brOpen||'';
  const slot=button.parentElement.querySelector('.br-code');
@@ -720,7 +721,7 @@ document.addEventListener('click',function(event){
  button.textContent='Código revelado · abrir Amazon ↗';
  try{
   const destination=new URL(url,location.href);
-  if(destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br')
+  if(!link&&destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br')
    window.open(destination.href,'_blank','noopener,noreferrer');
  }catch(_){}
  window.dataLayer=window.dataLayer||[];
@@ -756,7 +757,7 @@ def br_coupons(full_page=False):
   low=terms.lower()
   category="Eletroportáteis" if "eletroport" in low else "Ventilação" if "ventila" in low else "Brinquedos" if "brinqued" in low else "Benefício Prime" if "prime" in low else "Produtos selecionados"
   valid_code=bool(re.fullmatch(r"[A-Z0-9]{4,24}",code))
-  action=(f'<button type="button" class="br-coupon-reveal" data-br-reveal="{e(code)}" data-br-open="{e(link)}" aria-expanded="false" aria-label="Revelar e copiar código do cupom {e(category)}, e abrir Amazon">••••{e(code[-2:])} · Revelar e abrir Amazon ↗</button><span class="br-code" hidden></span>' if valid_code else "")
+  action=(f'<button type="button" class="br-coupon-reveal" data-br-reveal="{e(code)}" data-br-open="{e(link)}" aria-expanded="false" aria-label="Revelar e copiar código do cupom {e(category)}, e abrir Amazon">Revelar e abrir Amazon ↗</button><span class="br-code" hidden></span>' if valid_code else "")
   cards.append(f'<article class="br-coupon-card"><div class="br-coupon-visual" aria-hidden="true"><span class="br-coupon-symbol">🎟️</span><strong>Amazon</strong><small>BRASIL</small></div><div class="br-coupon-info"><span class="br-coupon-type">Cupom informado · {e(category)}</span><div class="br-coupon-off">{e(off)}</div><h3>Cupom Amazon Brasil: {e(terms.split(";",1)[0][:100])}</h3><p>{e(terms)}</p></div><div class="br-coupon-actions">{action}<a class="buy merchant br-coupon-open" data-store="amazon" data-affiliate="true" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon ↗</a></div></article>')
  heading="h1" if full_page else "h2"
  more=('<a href="/br/cupons/">Abrir página de cupons →</a>' if not full_page else '<a href="/br/#/catalogo">Ver produtos do Brasil →</a>')
