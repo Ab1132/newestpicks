@@ -79,10 +79,7 @@ def optimize_us(dest, source):
     source = change(source, "← All deals", "← All products")
     source = change(source, "Paid link · prices may change", "Paid link")
     source = change(source, "Explore Amazon picks", "Explore the catalog")
-    # Explicit pagination keeps the editorial section and footer reachable.
-    start = source.index("if('IntersectionObserver' in window){catalogObserver=new IntersectionObserver")
-    end = source.index("catalogObserver.observe(more);}",start)+len("catalogObserver.observe(more);}")
-    source=source[:start]+source[end:]
+    # Keep the bounded observer so scrolling stops at 300 products.
     start=source.index("function featuredOffer(")
     end=source.index("let stripImageObserver;",start)
     source=source[:start]+"""function featuredProducts(items){
