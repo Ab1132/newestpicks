@@ -4,6 +4,7 @@ import re
 import shutil
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from html import escape as e
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,7 +23,7 @@ def notes(br):
         key, name, question, fit, check, other = line.split('|')
         assert re.fullmatch('[A-Z0-9]{10}', key) and key not in rows and len(fit+check)>190
         rows[key] = (name, question, fit, check, other)
-    assert len(rows)==25 and len({r[1] for r in rows.values()})==25
+    assert len(rows)==(25 if br else 29) and len({r[1] for r in rows.values()})==len(rows)
     return rows
 
 
@@ -48,6 +49,9 @@ def publish(dest):
     listed={n.findtext(NS+'loc'):n for n in sm.getroot()}
     def include(path):
         url=BASE+path
+        stamp_date=DATE
+        if path in ('/','/br/','/models/','/br/modelos/','/videos/','/br/videos/','/amazon-deal-calculator/','/product/b07qcqnkg7/','/product/b0c14m5hr9/','/product/b0cxpxzkb7/','/product/b0fwjffrjh/'):
+            stamp_date='2026-12-20'
         if url not in listed:
             node=ET.SubElement(sm.getroot(),NS+'url')
             ET.SubElement(node,NS+'loc').text=url
@@ -55,7 +59,7 @@ def publish(dest):
             listed[url]=node
         stamp=listed[url].find(NS+'lastmod')
         if stamp is None: stamp=ET.SubElement(listed[url],NS+'lastmod')
-        stamp.text=DATE
+        stamp.text=stamp_date
     def put(path,content):
         include(path)
         file=dest/path.strip('/')/'index.html'
@@ -83,13 +87,15 @@ def publish(dest):
             url=BASE+path
             schema={'@context':'https://schema.org','@type':'Article' if detail else 'CollectionPage',
                     'headline':title,'name':title,'url':url,'description':desc,'image':image,
-                    'inLanguage':lang,'dateModified':DATE,'author':{'@type':'Organization','name':'NewestPicks'}}
+                    'inLanguage':lang,'dateModified':'2026-12-20' if not detail else DATE,'author':{'@type':'Organization','name':'NewestPicks'}}
             extras='<link rel="stylesheet" href="/np-mobile-buy.css"><script defer src="/np-mobile-buy.js"></script>' if detail else ''
             return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="index,follow"><link rel="canonical" href="{url}">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><meta property="og:url" content="{url}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{e(image)}"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/choices.css"><link rel="stylesheet" href="/price-history.css">{extras}{GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script></head>
 <body>{GTM_BODY}{nav}<main class="wrap">{body}</main><footer><div class="wrap"><p>{notice}</p><a href="/affiliate-disclosure/">{t('Afiliados','Affiliate disclosure')}</a> · <a href="/privacy/">{t('Privacidade','Privacy')}</a></div></footer><script src="/pinterest-web.js" defer></script></body></html>'''
+        from video_topics import publish as publish_topics
+        publish_topics(br,rows,models,layout,put)
         cards=[]
         for key,(name,question,fit,check,other) in models.items():
             d=rows[key]
@@ -117,6 +123,10 @@ def publish(dest):
                              'B0CF88RN17':('/choose/steamer-for-travel/','Check travel requirements'),
                              'B0D5N9L8XC':('/comparisons/airpods-pro-3-vs-beats-solo-4/','Compare in-ear and on-ear options')}[key]
                 topic=re.sub(r'<a href="/product/[^"]+">[^<]+</a>',f'<a href="{replacement[0]}">{replacement[1]}</a>',topic)
+            if key in {'B07QCQNKG7','B0C14M5HR9','B0CXPXZKB7','B0FWJFFRJH'}:
+                topic=re.sub(r'<a href="/product/[^"]+">[^<]+</a>', '<a href="/amazon-coupons/">Explore coupon codes</a>',topic)
+            if not br and amount and not d.get('historicalPrice',{}).get('code'):
+                topic=topic.replace('<a href="/models/">',f'<a href="/amazon-deal-calculator/?model={key}">Check a coupon with this past price</a><a href="/models/">')
             title=name+t(' | Guia de compra',' | Buying guide')
             if len(title)>60: title=name
             desc=name+' — '+question+' '+fit.split('. ')[0].rstrip('.')+'.'
@@ -143,6 +153,7 @@ def publish(dest):
                'Check dimensions, compatibility and running costs. Compare the total in your cart with dated price records for selected US models.')
         more=t('<a href="/br/#/catalogo?store=amazon">Todos da Amazon Brasil</a><a href="/br/#/catalogo?store=ml">Mercado Livre</a><a href="/br/comparar-precos/">Calcular frete e desconto</a>',
                '<a href="/#/all">Browse all products</a><a href="/comparisons/">Head-to-head comparisons</a><a href="/amazon-deal-calculator/">Calculate savings</a>')
+        more+=t('<a href="/br/videos/">Produtos dos vídeos</a>','<a href="/videos/">Shop by video topic</a>')
         body=f'''<h1>{t('Qual modelo comprar na Amazon Brasil?','Which model fits your needs?')}</h1><p class="lead">{desc}</p><div class="np-paths">{more}</div><div class="np-models">{"".join(cards)}</div>'''
         put(hub,layout(hub,title,desc,body,rows[next(iter(models))]['img']))
         include(home)
@@ -189,6 +200,17 @@ def publish(dest):
         put(path,html[:idx]+block+html[idx:])
     path='/amazon-deal-calculator/'
     html=get(path)
+    # Only allow known model IDs. The browser never receives a price via query parameters.
+    data={r['asin']:r.get('historicalPrice',{}) for r in json.loads((dest/'catalogo.json').read_text())['items']}
+    options=[]
+    for key,(name,*_) in notes(False).items():
+        price=data[key]
+        if not price.get('amountCents') or price.get('code'):continue
+        cents=price['amountCents']
+        day=price.get('observationDayUTC') or datetime.fromisoformat(price['checkedAt'].replace('Z','+00:00')).astimezone(ZoneInfo('America/New_York')).date().isoformat()
+        options.append(f'<option value="{key}" data-cents="{cents}">{e(name)} · ${cents/100:.2f} · {day}</option>')
+    assert options and '<!-- model-options -->' in html
+    html=html.replace('<!-- model-options -->',''.join(options))
     marker='<section class="panel calculator-checklist">'
     assert marker in html
     put(path,html.replace(marker,'''<section class="np-more"><h2>What are you comparing?</h2>
@@ -200,4 +222,4 @@ def publish(dest):
         html=file.read_text()
         if '<main' in html and '/affiliate-analytics.js' in html:
             file.write_text(html.replace('</head>','<link rel="stylesheet" href="/shopper.css"><script src="/shopper.js" defer></script></head>',1))
-    print('Published 50 model guides and 2 directories, sitemap URLs:',len(listed))
+    print('Published 54 model guides and 2 directories, sitemap URLs:',len(listed))

@@ -147,6 +147,13 @@ def main():
     all_items=list(embedded.values())
     for d in all_items:
         d['cat']=classify_category(d['t'],d.get('cat','other'))
+    # Preserve the source catalog. Promote reviewed names by exact ASIN.
+    labels=json.loads((ROOT/'product-labels.json').read_text())
+    for d in all_items:
+        if d['asin'] in labels:
+            group,title=labels[d['asin']]
+            assert group in CATS and 5<len(title)<92
+            d['cat'],d['t']=group,title
     snapshot['categoryCounts']={cat:sum(d['cat']==cat for d in all_items) for cat in sorted(CATS)}
     # Preserve only fresh official Creators API prices; third-party historical reports are not current retail prices.
     for d in all_items:
@@ -190,11 +197,13 @@ def main():
         if source.netloc=='onecutecouponer.com' and (d['asin']!='B0HKFMR5VC' or source.path!='/amazon-deals/december112026/' or code!='8U5RFRHR'): continue
         if source.netloc=='www.basketprice.com' and {'B0CF88RN17':'/p/jack-rose-travel-steamer-for-clothes-100-240v-portable-iron','B0D24LTPS7':'/p/national-geographic-kids-magic-kit-with-45-tricks-for-kids'}.get(d['asin'])!=source.path: continue
         if source.netloc in ('www.getfindsy.com','www.outletpicks.com') and (not source.path.startswith('/deals/') or not source.path.lower().rstrip('/').endswith('-'+d['asin'].lower()) or code): continue
-        if source.netloc=='www.nabstash.com' and (d['asin']!='B0H7T1L789' or source.path!='/p.php' or source.query!='id=94246'): continue
+        if source.netloc=='www.nabstash.com' and (source.path!='/p.php' or {'B0H7T1L789':'id=94246','B0C14M5HR9':'id=146777'}.get(d['asin'])!=source.query): continue
         if code and code!=(d.get('promo') or {}).get('code'): continue
         price_end=checked+timedelta(hours=24)
         if code and parse_date(d['promo'].get('hideAfter')): price_end=min(price_end,parse_date(d['promo']['hideAfter']))
         d['historicalPrice']={'amountCents':value,'currency':'USD','checkedAt':iso(checked),'hideAfter':iso(price_end),'source':'https://'+source.netloc+source.path+('?' + source.query if source.netloc in ('www.birdxdeal.com','www.nabstash.com') else ''),'code':code}
+        if p.get('dateOnly'):
+            d['historicalPrice']['observationDayUTC']=p['checkedAt']
         if d['asin'] in prior_prices:
             d['previousObservation']=prior_prices[d['asin']]
         reference=p.get('referenceCents')
@@ -470,7 +479,7 @@ const historicalPrice=d=>{
  const badge=ref&&d.historicalDiscount?'<b>−'+d.historicalDiscount+'%</b>':'';
  const separate=!ref&&d.historicalPromo?historicalPromo(d):'';
  const note=p.code?'Past price with code':'Past price';
- return '<div class="np-record"><strong>'+usd(p.amountCents)+'</strong>'+was+badge+'<small>'+note+' · <a href="'+E(p.source)+'" target="_blank" rel="noopener nofollow">'+historyDate(p.checkedAt)+'</a></small></div>'+separate;
+ return '<div class="np-record"><strong>'+usd(p.amountCents)+'</strong>'+was+badge+'<small>'+note+' · <a href="'+E(p.source)+'" target="_blank" rel="noopener nofollow">'+(p.observationDayUTC?p.observationDayUTC+' UTC':historyDate(p.checkedAt))+'</a></small></div>'+separate;
 };
 const historicalPromo=d=>{const p=d.historicalPromo;if(!p||!Number.isInteger(p.percent)||p.percent<=0||p.percent>=100)return '';return '<div class="np-record"><b>−'+p.percent+'%</b><small>Past offer · '+historyDate(p.observedAt)+'</small></div>'};
 const price=d=>""",1)

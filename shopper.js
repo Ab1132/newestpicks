@@ -15,11 +15,31 @@
       emit(next?'np_switch_br':'np_switch_us');
     }
   },true);
+  const volts=document.querySelector('.np-voltage');
+  if(volts){
+    const control=volts.querySelector('.np-volt-switch');
+    const panel=volts.querySelector('[data-group]');
+    const original=panel.firstElementChild;
+    control.hidden=false;
+    control.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-volt]');
+      if(!button||button.getAttribute('aria-pressed')==='true')return;
+      const selection=button.dataset.volt;
+      const next=selection==='original'?original:volts.querySelector('template[data-volt-list="'+selection+'"]').content.cloneNode(true);
+      panel.replaceChildren(next);
+      control.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      volts.querySelector('.np-volt-status').textContent=(selection==='original'?'Modelos do guia':panel.querySelectorAll('article').length+' modelos de '+selection+' V')+' · Confira a tensão da versão selecionada na loja.';
+      if(event.isTrusted)emit('np_voltage_filter');
+    });
+  }
   const check=document.querySelector('[data-check-price]');
   if(check){
     const input=check.querySelector('input'),out=check.querySelector('output');
     const fmt=new Intl.NumberFormat(br?'pt-BR':'en-US',{style:'currency',currency:br?'BRL':'USD'});
     input.addEventListener('input',()=>out.textContent='');
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Enter'){event.preventDefault();check.querySelector('button').click()}
+    });
     check.querySelector('button').addEventListener('click',event=>{
       const str=input.value.trim();
       const cents=Math.round(Number(str.replace(',','.'))*100);
@@ -58,6 +78,13 @@
     const path=location.pathname,hash=location.hash;
     const asin=(path.match(/^\/product\/(\w+)\//)||hash.match(/^#\/deal\/(\w+)/))?.[1]?.toUpperCase();
     if(asin==='B0DBR3DZWG')return ['/br/produto/b0dbr3dzwg/','Ver o mesmo SSD no Brasil'];
+    if(path==='/videos/'){
+      const topic=['#printing','#engine','#pullback','#sound','#kitchen'].includes(hash)?hash:'';
+      return ['/br/videos/'+topic,'Ver temas dos vídeos no Brasil'];
+    }
+    if(asin==='B0C14M5HR9')return ['/br/videos/#printing','Ver impressora 3D no Brasil'];
+    if(asin==='B07QCQNKG7')return ['/br/videos/#engine','Ver carro para montar no Brasil'];
+    if(asin==='B08JQ9K7HS')return ['/br/videos/#pullback','Ver carrinho de fricção no Brasil'];
     const routes=[
       [/coffee-cost|espresso|coffee-maker|b0dvd67f76|b0hjr4d8pm|b0cxtjpcmd/i,'/br/custo-do-cafe/','Comparar o custo do café no Brasil'],
       [/air-fryer|b0cny1yvdd/i,'/br/escolhas/air-fryer-4-ou-6-litros/','Comparar air fryers no Brasil'],

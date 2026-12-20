@@ -476,7 +476,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const events={};
 const values={
- 'calc-currency':'USD','calc-list':'80','calc-price':'60','calc-coupon':'5',
+ 'calc-mode':'flat','calc-model':'','calc-currency':'USD','calc-list':'80','calc-price':'60','calc-coupon':'5',
  'calc-shipping':'0','calc-a-price':'12','calc-a-size':'24','calc-b-price':'16',
  'calc-b-size':'40','calc-unit':'item'
 };
@@ -499,6 +499,14 @@ nodes['calc-coupon'].value='100';
 events['discount:submit']({preventDefault(){}});
 assert.match(nodes['discount-result'].textContent,/coupon amount cannot be larger/);
 assert.equal(window.dataLayer.length,2);
+nodes['calc-mode'].value='percent';
+nodes['calc-coupon'].value='15';nodes['calc-price'].value='49.95';nodes['calc-shipping'].value='2.50';
+events['discount:submit']({preventDefault(){}});
+assert.ok(nodes['discount-result'].textContent.includes('$44.96'));
+nodes['calc-coupon'].value='101';
+events['discount:submit']({preventDefault(){}});
+assert.match(nodes['discount-result'].textContent,/between 0 and 100/);
+assert.equal(window.dataLayer.length,3);
 console.log('Calculator estimates, unit comparison, invalid coupon and privacy-safe analytics passed');
 """
 with tempfile.TemporaryDirectory() as tmp:
@@ -555,3 +563,21 @@ print("Verified exact models, decision guide links, dated prices on both markets
 
 assert 'SSD' in next(r['t'] for r in lite if r['asin']=='B0DHLFWBQ1')
 assert all(r.get('keywords') for r in lite if r.get('choice'))
+
+for lang,count in [('',8),('br/',7)]:
+    page=(root/lang/'videos'/'index.html').read_text()
+    assert page.count('class="np-topic-buy"')==count
+    assert page.count('class="np-record"')>=count-1
+    assert 'href="/'+lang+'videos/"' in (root/lang/'index.html').read_text()
+    assert 'https://www.newestpicks.com/'+lang+'videos/' in seen
+    assert 'src="/shopper.js"' in page
+for path in ('air-fryer-4-ou-6-litros','duas-air-fryers-220v','air-fryer-dois-cestos-ou-visor'):
+    page=(root/'br/escolhas'/path/'index.html').read_text()
+    for volts,count in [('110',2),('220',3)]:
+        group=page.split('<template data-volt-list="'+volts+'">')[1].split('</template>')[0]
+        assert group.count('data-product-id=')==count and group.count('tag=newestpicks-20')==count
+        assert ('220 V' if volts=='110' else '110 V') not in group
+assert 'B0CPT8W3RV' not in (root/'product/b07qcqnkg7/index.html').read_text()
+assert 'data-cents=' in calc_html and 'calc-mode' in calc_html
+subprocess.run([node,'--check',str(root/'shopper.js')],check=True)
+print("Video shopping topics, matched products, voltage options and calculator inputs verified")

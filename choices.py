@@ -11,6 +11,7 @@ from guide_links import LINKS, power_panel
 ROOT=Path(__file__).parent
 BASE="https://www.newestpicks.com"
 DATE="2026-12-18"
+FRYERS={'air-fryer-4-ou-6-litros','air-fryer-dois-cestos-ou-visor','duas-air-fryers-220v'}
 NS="{http://www.sitemaps.org/schemas/sitemap/0.9}"
 
 def build(dest):
@@ -60,6 +61,8 @@ def build(dest):
             assert url not in urls and len(title)<=60,(url,title)
             urls.add(url)
             schema={'@context':'https://schema.org','@type':'Article' if article else 'CollectionPage','name':title,'url':url,'description':desc,'inLanguage':lang,'image':img,'dateModified':DATE}
+            if route.strip('/').split('/')[-1] in FRYERS:
+                schema['dateModified']='2026-12-19'
             if article:
                 schema.update(headline=title,datePublished=DATE,author={'@type':'Organization','name':'NewestPicks','url':BASE+'/about/'},mainEntityOfPage=url)
             content=f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
@@ -73,10 +76,10 @@ def build(dest):
             target.write_text(content,encoding='utf-8')
             item=ET.SubElement(tree.getroot(),NS+'url')
             ET.SubElement(item,NS+'loc').text=url
-            ET.SubElement(item,NS+'lastmod').text=DATE
+            ET.SubElement(item,NS+'lastmod').text=schema['dateModified']
         from price_history import historical_block
         def image(key,lazy=True):
-            return f'<img src="{e(data[key]["img"])}" alt="{e(names[key])}" loading="{"lazy" if lazy else "eager"}" width="200" height="160" referrerpolicy="no-referrer">'
+            return f'<img src="{e(data[key]["img"])}" alt="{e(names.get(key) or data[key]["t"])}" loading="{"lazy" if lazy else "eager"}" width="200" height="160" referrerpolicy="no-referrer">'
         def tile(a):
             return f'<a class="tile" href="{path(a)}">{image(a["ids"][0])}<div><small>{e(a["topic"])}</small><h3>{e(a["title"])} →</h3></div></a>'
         def product(key,tips):
@@ -88,13 +91,34 @@ def build(dest):
             if not ml:assert '/dp/'+key in link
             detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
             hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
-            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names[key])}</strong>{hint}</a>{historical_block(d,br)}
+            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names.get(key) or data[key]["t"])}</strong>{hint}</a>{historical_block(d,br)}
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
         def row(ids,tips=None):return '<div class="choice-products">'+''.join(product(k,tips) for k in ids)+'</div>'
         for a in guides:
             first=a['ids'][0]
             body=f'<p class="crumb"><a href="{index}">{heading}</a> / {e(a["topic"])}</p><h1>{e(a["title"])}</h1><p class="lead">{e(a["dek"])}</p>'
-            body+='<p class="note">'+notice+'</p>'+row(a['ids'],a['tips'])
+            body+='<p class="note">'+notice+'</p>'
+            if br and a['slug'] in FRYERS:
+                # Leave the original pair available without JavaScript.
+                body+='''<section class="np-voltage">
+<div hidden class="np-volt-switch" role="group" aria-label="Comparar por tensão">
+<strong>Qual voltagem você procura?</strong>
+<button type="button" aria-pressed="true" data-volt="original">Do guia</button>
+<button type="button" aria-pressed="false" data-volt="110">110 V</button>
+<button type="button" aria-pressed="false" data-volt="220">220 V</button></div>
+<p class="np-volt-status" aria-live="polite">Confira a tensão da versão selecionada antes da compra.</p>'''
+                body+='<div data-group="original">'+row(a['ids'],a['tips'])+'</div>'
+                for volts,ids in [('110',['B0D98VK8PP','B0DY2MB9WT']),('220',['B076PQYBN3','B0F99ZZV44','B0DY364D4K'])]:
+                    assert all(volts+'V' in data[k]['t'].replace(' ','') for k in ids)
+                    tips={'B0D98VK8PP':'6,2 L para uma receita por vez. Confira as medidas do fundo.',
+                          'B0DY2MB9WT':'Dois cestos para preparos separados. Compare o espaço de cada lado.',
+                          'B076PQYBN3':'4 L para porções menores. Consulte o preço atual na loja.',
+                          'B0F99ZZV44':'6,5 L com visor para acompanhar o preparo.',
+                          'B0DY364D4K':'7,2 L para porções maiores. Meça o espaço para abrir a gaveta.'}
+                    body+=f'<template data-volt-list="{volts}">'+row(ids,tips)+'</template>'
+                body+='</section>'
+            else:
+                body+=row(a['ids'],a['tips'])
             body+='<div class="reading">'+''.join('<h2>'+e(h)+'</h2><p>'+e(v)+'</p>' for h,v in a['sections'])
             if not br and a['slug']=='tilt-head-or-bowl-lift':
                 body+='''<section id="mixer-video" aria-labelledby="mixer-video-title">

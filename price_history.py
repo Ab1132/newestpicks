@@ -34,6 +34,8 @@ def historical_block(row, br=False):
         if not stamp:
             return ''
         date = datetime.fromisoformat(stamp.replace('Z','+00:00')).astimezone(ZoneInfo('America/New_York')).strftime('%b %d, %Y')
+        if p.get('observationDayUTC'):
+            date = datetime.fromisoformat(p['observationDayUTC']).strftime('%b %d, %Y UTC')
         label = ('Past price with code' if p.get('code') else 'Past price') if amount else 'Past offer'
         ref_label = {'amazon_uvp':'List','median_90d':'90-day median','median90d':'90-day median'}.get(p.get('referenceType'),'Reference')
     if not date or not (amount or pct):

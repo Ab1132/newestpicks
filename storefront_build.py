@@ -136,7 +136,7 @@ def optimize_us(dest, source):
 
 def main_nav(br):
     if br:
-        links = [("Todos os produtos", "#/catalogo"), ("Amazon Brasil", "/br/modelos/"), ("Mercado Livre", "#/catalogo?store=ml"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
+        links = [("Todos os produtos", "#/catalogo"), ("Dos vídeos", "/br/videos/"), ("Amazon Brasil", "/br/modelos/"), ("Mercado Livre", "#/catalogo?store=ml"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
                  ("Eletrônicos", "/br/ofertas/eletronicos/"), ("Informática", "/br/ofertas/informatica/"),
                  ("Beleza", "/br/ofertas/beleza/"), ("Ferramentas", "/br/ofertas/ferramentas/"),
                  ("Como escolher", "/br/escolhas/"), ("Comparar preços", "/br/comparar-precos/"),
@@ -144,7 +144,7 @@ def main_nav(br):
         actions = '<a href="/br/cupons/">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US" aria-label="United States, English">US</a>'
         label, placeholder = "Buscar produtos", "Buscar na Amazon e no Mercado Livre"
     else:
-        links = [("All products", "#/all"), ("Model guides", "/models/"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
+        links = [("All products", "#/all"), ("From videos", "/videos/"), ("Model guides", "/models/"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
                  ("Home", "/home-deals/"), ("Beauty", "/beauty-deals/"), ("Tools", "/tools-deals/"),
                  ("How to choose", "/choose/"), ("Under $25", "/deals-under-25/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
                  ("Reviews", "/reviews/"), ("All categories", "/shopping/")]

@@ -40,7 +40,7 @@ CSS += "body{background:#fafaf8;color:#222923}a{color:#245449}nav[aria-label=\"M
 CSS += """
 .coupon-list{display:grid;gap:12px;margin:16px 0 28px}.coupon-card{display:grid;grid-template-columns:132px minmax(0,1fr) 180px;gap:18px;align-items:center;background:#fff;border:1px solid #e3e5df;border-radius:8px;padding:13px}.coupon-photo{display:block;aspect-ratio:1/1;border:1px solid #edf0eb;border-radius:6px;overflow:hidden;background:#fff}.coupon-photo img{width:100%;height:100%;object-fit:contain;padding:8px}.coupon-kind{display:inline-block;background:#e8efe9;color:#245449;border-radius:4px;padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.6px}.coupon-discount{font-size:25px;font-weight:900;color:#a52d35;line-height:1.15;margin:7px 0}.coupon-card h3{font-size:16px;margin:0 0 7px}.coupon-card h3 a{text-decoration:none;color:#222923}.coupon-card h3 a:hover{text-decoration:underline}.coupon-price{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:7px 0}.coupon-price strong{font-size:20px;color:#245449}.coupon-price s,.coupon-price small,.coupon-meta,.coupon-terms,.coupon-source{font-size:11px;color:#626a63}.coupon-price small{font-weight:700;color:#245449}.coupon-meta,.coupon-terms{margin:5px 0;line-height:1.4}.coupon-actions{display:flex;flex-direction:column;gap:9px}.coupon-reveal{min-height:42px;background:#e8f4eb;color:#245449;border:1px dashed #7da48b;border-radius:5px;padding:9px;font-weight:800}.coupon-actions .button{display:grid;place-items:center;text-align:center;min-height:42px}.coupon-expired{display:block;background:#eff1ee;color:#626a63;padding:12px;text-align:center;border-radius:5px;font-weight:800}.coupon-code{display:block;padding:8px;border:1px dashed #dce7e1;background:#f7faf8;border-radius:5px;text-align:center;font-weight:800;letter-spacing:1px}.coupon-note{font-size:12px;color:#626a63;background:#f6f3eb;border-left:3px solid #b6a570;padding:10px 12px}.coupon-empty{padding:16px;border:1px dashed #dce7e1;border-radius:7px;color:#626a63;background:#fff}@media(max-width:680px){.coupon-card{grid-template-columns:96px minmax(0,1fr);gap:11px;padding:10px}.coupon-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.coupon-actions .button,.coupon-actions .coupon-reveal{min-height:44px}.coupon-card h3{font-size:14px}.coupon-discount{font-size:21px}}@media(max-width:420px){.coupon-card{grid-template-columns:82px minmax(0,1fr);gap:8px}.coupon-photo img{padding:4px}.coupon-actions{grid-template-columns:1fr}.coupon-card h3{font-size:13px}}
 """
-SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy, Analytics & Cookie Choices","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How Amazon Coupons Work & How to Use Them","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4: Which to Buy?","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala vs HydroJug: FreeSip 24 oz vs 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip Water Bottle Review (24 oz)","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","amazon-deal-calculator/":"Amazon Discount & Unit Price Calculator","featured-picks/":"10 Amazon Products Worth Comparing","more-picks/":"Amazon Product Picks"}
+SEO_TITLES={"deals/":"Amazon Deals, Coupons & Buying Guides","blog/":"Amazon Shopping Tips & Guides","comparisons/":"Amazon Product Comparisons","reviews/":"Amazon Product Research & Reviews","about/":"About & Editorial Standards","privacy/":"Privacy, Analytics & Cookie Choices","affiliate-disclosure/":"Affiliate Disclosure","blog/how-to-use-amazon-coupons/":"How Amazon Coupons Work & How to Use Them","blog/how-to-compare-amazon-deals/":"How to Compare Amazon Deals","blog/electronics-deals-buying-guide/":"Electronics Deals Buying Guide","blog/kitchen-deals-buying-guide/":"Kitchen Deals Buying Guide","blog/home-deals-buying-guide/":"Home & Garden Deals Buying Guide","blog/beauty-deals-buying-guide/":"Beauty & Personal Care Deals","comparisons/airpods-pro-3-vs-beats-solo-4/":"AirPods Pro 3 vs Beats Solo 4: Which to Buy?","comparisons/owala-freesip-vs-hydrojug-traveler/":"Owala vs HydroJug: FreeSip 24 oz vs 40 oz","reviews/keurig-k-express-review/":"Keurig K-Express: Research & Buying Guide","reviews/beats-solo-4-review/":"Beats Solo 4: Research & Buying Guide","reviews/owala-freesip-review/":"Owala FreeSip Water Bottle Review (24 oz)","blog/headphones-for-commuting-and-travel/":"Headphones for Commuting & Travel","blog/water-bottle-size-for-work-and-gym/":"24 oz vs 40 oz Water Bottles","blog/single-serve-coffee-maker-cost-guide/":"Single-Serve Coffee Maker Costs","blog/amazon-deals-budget-checklist/":"Amazon Deal Checklist Before Buying","blog/amazon-home-office-buying-checklist/":"Home Office Shopping Checklist","blog/vegetable-chopper-vs-knife/":"Vegetable Chopper vs Knife","blog/practical-kitchen-gifts/":"Practical Kitchen Gift Ideas","blog/headphone-gift-buying-guide/":"Headphone Gift Buying Guide","blog/usb-c-charger-watts-cable-guide/":"USB-C Charger Guide: Watts & Cables","blog/cordless-drill-12v-vs-18v-buying-guide/":"Cordless Drill: 12V vs 18V & Kits","blog/air-fryer-size-capacity-buying-guide/":"Air Fryer Size & Capacity Guide","blog/electric-toothbrush-head-compatibility-guide/":"Electric Toothbrush Head Compatibility","amazon-deal-calculator/":"Amazon Coupon & Unit Price Calculator","featured-picks/":"10 Amazon Products Worth Comparing","more-picks/":"Amazon Product Picks"}
 def seo_title(path,title):
     # Keep descriptive search titles short without changing visible headings or URLs.
     label=SEO_TITLES.get(path,' '.join(str(title).split()))
@@ -116,10 +116,10 @@ def generate(dest,items,now,active):
     def tile(a):return ed.tile(base,a)
     def article_grid(a):return '<div class="ed-tile-grid">'+''.join(tile(x) for x in a)+'</div>'
     section_tiles=grid(''.join(link(base,k+"/",v[0],v[1]) for k,v in SECTIONS.items()))
-    add("amazon-deal-calculator/","Amazon Discount & Unit Price Calculator",
-        "Free Amazon deal calculator: estimate a coupon-adjusted final price and compare pack prices per item, ounce or gram. No live-price claims or account required.",
+    add("amazon-deal-calculator/","Amazon Coupon & Unit Price Calculator",
+        "Calculate a final price with a percentage or flat coupon and shipping. Compare unit prices or check your total against a dated Amazon price.",
         calc.BODY,
-        schema={"@context":"https://schema.org","@type":"WebPage","name":"Amazon Discount & Unit Price Calculator","description":"Calculate estimated savings and unit prices without sending prices to a server.","url":base+"/amazon-deal-calculator/","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}})
+        schema={"@context":"https://schema.org","@type":"WebPage","name":"Amazon Coupon & Unit Price Calculator","description":"Calculate estimated savings and unit prices without sending prices to a server.","url":base+"/amazon-deal-calculator/","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}})
     approved=[d for d in items if d.get("enabled") is True and d.get("imageAuthorized") is True and re.fullmatch("[A-Z0-9]{10}",str(d.get("asin",""))) and d.get("t") and d.get("img")]
     approved.sort(key=lambda d:(active(d,now),str(d.get("observedAt") or d.get("observedOn") or "")),reverse=True)
     featured_data=json.loads((ROOT/"featured-picks.json").read_text(encoding="utf-8"))
@@ -540,10 +540,32 @@ def generate(dest,items,now,active):
     add("more-picks/","More Amazon product picks","Browse the NewestPicks product catalog with photos.",directory,index=False)
     # Prefer a shared model or product type to arbitrary picks from broad categories.
     from collections import defaultdict, Counter
+    # An image description or a color alone should never drive recommendations.
+    noise=set("show showing shown view visible front back side angled background dark light three logo display model white black gray grey silver pink blue red green clear brown gold orange yellow purple new sale pack piece pro plus size gift gifts women men kids large small mini extra portable compact with without compatible includes include design home office outdoor indoor multi adjustable electric accessories best christmas day use and for the from all made free high quality easy pcs count set two one type black digital replacement power kit case rechargeable wireless fast travel waterproof battery style steel square round water led usb smart inch heavy duty".split())
+    def keywords(d):
+        words=re.findall(r"[a-z]{3,}",d['t'].lower())
+        def singular(word):
+            if word.endswith("sses"):return word[:-2]
+            return word[:-1] if len(word)>4 and word.endswith("s") and not word.endswith("ss") else word
+        return {singular(w) for w in words if w not in noise}
+    families=[
+        "B07QCQNKG7 B0C6KK8Q9V B0CX2LWHLL B0BHXPB9XG",
+        "B0C14M5HR9 B0C4TNQZYY B0931YN8L1 B0H6FVPRK7 B0FPCV3PP9",
+        "B0CXPXZKB7 B0H97PDDXH B0H97YBLZZ",
+        "B0DRDPZNPK B0F4YXNRPF B0764HS4SL",
+        "B0DLHGL25T B089F7N4XF",
+        "B0CPT8W3RV B014E2D6BY B09NXS395V B0H2941NG1",
+        "B0CCT4LY39 B0B5TTDV6J",
+        "B0CF88RN17 B07HF3X6Y4 B0FYF2X322",
+        "B0HBQLMX88 B0H4TKY7WG B0FKMHPCCB",
+        "B0DBR3DZWG B0DHLFWBQ1",
+        "B085DVNHHK B0CQVWW5QK",
+        "B0DVD67F76 B0CXTJPCMD B0HJR4D8PM"]
+    family={key:[x for x in group.split() if x!=key and x in featured_map] for group in families for key in group.split()}
     by_term=defaultdict(set)
     terms={}
     for d in approved:
-        terms[d["asin"]]=set(re.findall(r"[a-z0-9]{3,}",d["t"].lower()))-{"the","for","with","and","from","new","pack","set","black","white","more","your"}
+        terms[d["asin"]]=keywords(d)
         for word in terms[d["asin"]]:
             by_term[(d["cat"],word)].add(d["asin"])
     curated={c["asin"]:c for c in featured_data["items"]}
@@ -555,7 +577,9 @@ def generate(dest,items,now,active):
             matches=by_term[(group,term)]
             for other in sorted(matches-{a}):
                 scores[other]+=1/len(matches)
-        others=[featured_map[k] for k,_ in scores.most_common(3)]
+        candidates=[k for k,_ in scores.most_common() if len(terms[k]&terms[a])>=2 or
+                     (terms[k]&terms[a]&{"sunglass","sneaker","monitor","airfryer","projector","vacuum","headphone","earbud","dehumidifier","toothpaste","sandal","microphone","griddle","microwave","blender","mixer","steamer","humidifier","pajama","mattress","sweater","hoodie"})]
+        others=[featured_map[k] for k in family.get(a,candidates)[:3]]
         tips=curated.get(a)
         guide=('<p>'+e(tips["check"])+'</p><a href="/'+e(tips["guide"].strip("/"))+'/">Buying guide →</a>' if tips
                else '<p>Before ordering, confirm the model, package size, seller and delivery total on Amazon.</p>')
@@ -565,7 +589,8 @@ def generate(dest,items,now,active):
               '<div><h1>'+e(title)+'</h1>'+price_display(d)+'<div class="np-product-action">'+buy(a)+'</div>'
               '<small>ASIN '+e(a)+'</small>'+guide+'</div></section>')
         if others:
-            body+=shop_product_cards(others,heading="Similar products to compare")
+            heading="More hands-on building kits" if a=='B07QCQNKG7' else "More options to explore"
+            body+=shop_product_cards(others,heading=heading)
         body+=section_tiles
         add("product/"+a.lower()+"/",title,desc,body,index=False,image_url=d["img"])
     # Specific shopping intents, backed by authorized catalog entries rather than

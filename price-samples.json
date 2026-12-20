@@ -86,5 +86,22 @@
     "source": "https://checkeddealsusa.com/deals/kitchenaid-ninja/",
     "checkedAt": "2026-12-19T10:19:00-05:00",
     "code": ""
+  },
+  "B0CXPXZKB7": {
+    "amountCents": 5998,
+    "referenceCents": 7999,
+    "referenceType": "source_reference",
+    "source": "https://checkeddealsusa.com/deal/gogonova-metal-detector-for-adults-kids-pd70-b0cxpxzkb7/",
+    "checkedAt": "2026-12-19T03:35:00-05:00",
+    "code": ""
+  },
+  "B0C14M5HR9": {
+    "amountCents": 2338,
+    "referenceCents": 2598,
+    "referenceType": "source_reference",
+    "source": "https://www.nabstash.com/p.php?id=146777",
+    "checkedAt": "2026-12-19",
+    "code": "",
+    "dateOnly": true
   }
 }

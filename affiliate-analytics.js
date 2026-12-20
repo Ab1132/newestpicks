@@ -182,6 +182,8 @@
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
     const placement=button?'br_coupon':
+      inside('.np-topic')?'video_topic':
+      inside('.calc-model')?'calculator':
       inside('.np-offer')?'br_product_detail':
       inside('.choice-products')?'decision_guide':
       inside('#np-mobile-buy')?'mobile_sticky':
@@ -226,6 +228,52 @@
       page_path:location.pathname,
       transport_type:'beacon'
     });
+  }
+  // One signal per document after a shop button is at least half in view
+  // for one second while visible. This does not prove intent or a purchase.
+  if(window.IntersectionObserver&&document.querySelectorAll){
+    const visible=new Set();
+    const watched=new WeakSet();
+    let timer=0,done=false;
+    const scheduleView=()=>{
+      if(done)return;
+      if(document.visibilityState!=='visible'||!visible.size){
+        clearTimeout(timer);timer=0;return;
+      }
+      if(timer)return;
+      timer=setTimeout(()=>{
+        timer=0;
+        if(document.visibilityState!=='visible'||done)return;
+        for(const a of visible){
+          if(!a.isConnected||!destination(a))continue;
+          const box=a.getBoundingClientRect();
+          if(!box.height||box.top>=window.innerHeight||box.bottom<=0)continue;
+          done=true;observer.disconnect();visible.clear();
+          window.gtag('event','np_offer_visible',{send_to:measurementId,transport_type:'beacon'});
+          break;
+        }
+      },1000);
+    };
+    const observer=new window.IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.5)visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      scheduleView();
+    },{threshold:[0.5]});
+    const watch=()=>{
+      if(done)return;
+      for(const a of document.querySelectorAll('a[rel~="sponsored"][href]')){
+        if(watched.has(a)||!destination(a))continue;
+        watched.add(a);observer.observe(a);
+      }
+    };
+    watch();
+    document.addEventListener('np:results',watch);
+    document.addEventListener('visibilitychange',scheduleView);
+    document.addEventListener('change',watch);
+    document.addEventListener('click',e=>{if(e.target?.closest?.('[data-volt]'))watch()});
+    window.addEventListener('hashchange',()=>requestAnimationFrame(watch));
   }
   // One visible, engaged visit per document. No referrer, query or user ID.
   // Distinguish this from a page load, and from a completed affiliate exit.

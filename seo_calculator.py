@@ -2,12 +2,12 @@
 from html import escape
 
 STYLE = """
-.calculator-intro{max-width:80ch}.calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0 28px}
+.calc-model{margin-top:14px}.calc-model select{width:100%;max-width:100%;padding:10px 8px;border-radius:8px;background:white;color:#143b30;border:1px solid #9bb7a9;font:inherit}.calc-model label{display:block;font-weight:700}.calc-model a{display:inline-block;font-weight:700;color:#095943}.calc-model a[hidden]{display:none}.calc-model .button{margin-top:12px;padding:10px 16px;color:#15291c;background:#ffce62;border-radius:12px}.calculator-fields select{min-width:0}.calculator-intro{max-width:80ch}.calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0 28px}
 .calculator-panel{border:1px solid #dce7e1;background:#fff;border-radius:12px;padding:22px;min-width:0}
 .calculator-panel h2{margin:0 0 8px}.calculator-panel p{font-size:14px;color:#506159;line-height:1.6}
 .calculator-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .calculator-fields label,.calculator-currency label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:750;color:#273a30}
-.calculator-fields input,.calculator-currency select{display:block;width:100%;min-height:44px;border:1px solid #b8c9be;border-radius:7px;background:#fff;padding:9px 11px;color:#152923;font:inherit}
+.calculator-fields select,.calculator-fields input,.calculator-currency select{display:block;width:100%;min-height:44px;border:1px solid #b8c9be;border-radius:7px;background:#fff;padding:9px 11px;color:#152923;font:inherit}
 .calculator-fields input:focus-visible,.calculator-currency select:focus-visible{outline:3px solid #26865e;outline-offset:2px}
 .calculator-panel button{min-height:44px;background:#245449;color:#fff;border:0;border-radius:7px;padding:10px 15px;font:inherit;font-weight:800;cursor:pointer}
 .calculator-panel button:hover{background:#173e32}.calculator-result{display:block;margin-top:15px;border-radius:8px;padding:13px 15px;background:#e8f4eb;color:#173e32;line-height:1.55;font-size:15px;min-height:66px}
@@ -20,6 +20,35 @@ STYLE = """
 SCRIPT = r"""(function(){
 'use strict';
 const currency=document.getElementById('calc-currency');
+const byId=id=>document.getElementById(id);
+const model=byId('calc-model'),mode=byId('calc-mode');
+const resetResult=()=>{byId('discount-result').textContent='Enter the current offer and calculate the difference.';};
+function selectModel(){
+  const row=model.selectedOptions[0],id=row.value;
+  const enabled=currency.value==='USD'&&/^[A-Z0-9]{10}$/.test(id)&&Number(row.dataset.cents)>0;
+  const guide=byId('calc-guide'),store=byId('calc-store');
+  guide.hidden=store.hidden=byId('calc-paid').hidden=!enabled;
+  byId('calc-list').readOnly=enabled;
+  byId('calc-list').value=enabled?(Number(row.dataset.cents)/100).toFixed(2):'';
+  byId('calc-price').value='';
+  byId('calc-coupon').value=byId('calc-shipping').value='0';
+  if(enabled){
+    guide.href='/product/'+id.toLowerCase()+'/';
+    store.href='https://www.amazon.com/dp/'+id+'?tag=newestpicks20-20';
+  }else{
+    guide.removeAttribute('href');store.removeAttribute('href');
+  }
+  resetResult();
+}
+model.addEventListener('change',selectModel);
+byId('discount-form').addEventListener('input',resetResult);
+byId('unit-form').addEventListener('input',()=>byId('unit-result').textContent='Recalculate after changing the pack details.');
+if(location.search){
+  const requested=new URLSearchParams(location.search).get('model');
+  if(requested&&Array.from(model.options).some(o=>o.value===requested)){
+    currency.value='USD';model.value=requested;selectModel();
+  }
+}
 const money=function(value){
   return new Intl.NumberFormat(currency.value==='BRL'?'pt-BR':'en-US',
     {style:'currency',currency:currency.value,maximumFractionDigits:2}).format(value);
@@ -42,13 +71,25 @@ document.getElementById('discount-form').addEventListener('submit',function(even
     result.textContent='Enter a reference price above zero, the current price and non-negative coupon and shipping values.';
     return;
   }
-  if(coupon>price){
+  const percentMode=mode.value==='percent';
+  if(percentMode&&coupon>100){
+    result.textContent='A percentage coupon must be between 0 and 100.';
+    return;
+  }
+  if(!percentMode&&coupon>price){
     result.textContent='The coupon amount cannot be larger than the item price.';
     return;
   }
-  const total=price-coupon+shipping;
-  const difference=old-total, percent=(difference/old)*100;
+  if([price,coupon,old,shipping].some(v=>v>100000000)){
+    result.textContent='Check the amounts and try again.';
+    return;
+  }
+  const priceCents=Math.round(price*100);
+  const discountCents=percentMode?Math.round(priceCents*Math.round(coupon*100)/10000):Math.round(coupon*100);
+  const total=(priceCents-discountCents+Math.round(shipping*100))/100;
+  const difference=Math.round((old-total)*100)/100, percent=(difference/old)*100;
   let message='Estimated total before tax: '+money(total)+'. ';
+  if(discountCents>0)message+='Coupon savings: '+money(discountCents/100)+'. ';
   if(difference>0)message+='Difference from the entered reference: '+money(difference)+' ('+percent.toFixed(1)+'% lower).';
   else if(difference===0)message+='This matches the entered reference price.';
   else message+='This is '+money(-difference)+' ('+Math.abs(percent).toFixed(1)+'%) higher than the entered reference.';
@@ -74,6 +115,7 @@ document.getElementById('unit-form').addEventListener('submit',function(event){
   measure('unit_price');
 });
 currency.addEventListener('change',function(){
+  model.value='';model.disabled=currency.value!=='USD';selectModel();
   document.getElementById('discount-result').textContent='Currency changed. Recalculate with the values you entered.';
   document.getElementById('unit-result').textContent='Currency changed. Recalculate with the values you entered.';
 });
@@ -81,24 +123,29 @@ currency.addEventListener('change',function(){
 
 BODY = """
 <header class="hero"><div class="kicker">NewestPicks · Free shopping tool</div>
-<h1>Amazon Discount &amp; Unit Price Calculator</h1>
-<p class="lead calculator-intro">Compare an advertised price with a reference, estimate a coupon-adjusted total and find which pack costs less per unit. The calculator works entirely in your browser. It does not pull prices from Amazon or verify a promotion.</p></header>
+<h1>Amazon Coupon &amp; Unit Price Calculator</h1>
+<p class="lead calculator-intro">Apply a percentage or flat coupon, add shipping and compare the result with a past price or another pack. The calculator works entirely in your browser. It does not pull prices from Amazon or verify a promotion.</p></header>
 <div class="calculator-currency"><label for="calc-currency">Currency for the values you enter
 <select id="calc-currency"><option value="USD">US dollars (USD)</option><option value="BRL">Brazilian reais (BRL)</option></select></label></div>
 <div class="calculator-grid">
 <section class="calculator-panel" aria-labelledby="discount-title">
 <h2 id="discount-title">Discount and final-price estimator</h2>
-<p>Enter a reference price and the price actually displayed for the same exact item. Add a coupon amount only if the merchant confirms it applies. Optional shipping is included; tax is not.</p>
+<p>Start with your own numbers or choose a dated US price. Only apply a coupon if the store accepts it.</p>
+<div class="calc-model"><label for="calc-model">Past US price (optional)</label>
+<select id="calc-model"><option value="">Enter my own reference</option><!-- model-options --></select>
+<a id="calc-guide" hidden>Read the buying guide →</a></div>
 <form id="discount-form">
 <div class="calculator-fields">
-<label for="calc-list">Reference price<input id="calc-list" type="number" min="0.01" step="0.01" inputmode="decimal" value="80" required></label>
-<label for="calc-price">Current item price<input id="calc-price" type="number" min="0" step="0.01" inputmode="decimal" value="60" required></label>
-<label for="calc-coupon">Eligible coupon amount<input id="calc-coupon" type="number" min="0" step="0.01" inputmode="decimal" value="5" required></label>
+<label for="calc-list">Reference price<input id="calc-list" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 80" required></label>
+<label for="calc-price">Current item price<input id="calc-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 60" required></label>
+<label for="calc-mode">Coupon type<select id="calc-mode"><option value="flat">Flat amount</option><option value="percent">Percentage (%)</option></select></label>
+<label for="calc-coupon">Coupon value<input id="calc-coupon" type="number" min="0" step="0.01" inputmode="decimal" value="0" required></label>
 <label for="calc-shipping">Shipping before tax<input id="calc-shipping" type="number" min="0" step="0.01" inputmode="decimal" value="0" required></label>
 </div>
 <button type="submit">Calculate estimated savings</button>
 <output class="calculator-result" id="discount-result" role="status" aria-live="polite">Enter your actual listing values, then calculate the estimated difference.</output>
-</form></section>
+</form><div class="calc-model"><a id="calc-store" class="button" hidden target="_blank" rel="sponsored nofollow noopener">Check price on Amazon ↗</a>
+<small id="calc-paid" hidden> Paid link. Check the exact variant and total at checkout.</small></div></section>
 <section class="calculator-panel" aria-labelledby="unit-title">
 <h2 id="unit-title">Compare price per unit</h2>
 <p>Use the same unit for both products (for example, ounces, grams, items or sheets). Enter the pack's total price and its genuine usable quantity; this is a price comparison, not a judgment of product quality.</p>
@@ -125,7 +172,7 @@ BODY = """
 <li><strong>Check whether you need the product.</strong> A lower unit price on a bigger pack can be poor value when items might expire, do not fit or require costly accessories.</li>
 </ol>
 <p>Example: a pack of 24 items at $12 costs $0.50 each, while a pack of 40 items at $16 costs $0.40 each. The larger pack has a lower unit price, but only if the items really are equivalent and you expect to use the extra quantity.</p>
-<p>Prices, discounts and codes are supplied by you and stay in this browser tab. NewestPicks does not validate merchant offers through this calculator or process purchases. Any Amazon affiliate links elsewhere on our site are labeled and may earn us a commission on qualifying purchases.</p>
+<p>The amounts you enter stay in your browser. Optional reference prices are dated records. NewestPicks does not validate merchant offers through this calculator or process purchases. Any Amazon affiliate links elsewhere on our site are labeled and may earn us a commission on qualifying purchases.</p>
 </section>
 <section class="panel"><h2>Continue researching before checkout</h2>
 <p>For more detail on coupon eligibility, read <a href="/blog/how-to-use-amazon-coupons/">how to use Amazon coupon codes</a>. Our <a href="/blog/how-to-compare-amazon-deals/">Amazon price comparison checklist</a> explains why exact variants and the final checkout total matter. Browse <a href="/amazon-deals/">Amazon shopping picks</a> or <a href="/amazon-coupons/">reported Amazon coupons</a>, which may no longer be valid.</p>
