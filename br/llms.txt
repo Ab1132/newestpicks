@@ -4,6 +4,12 @@
 
 O NewestPicks pode receber comissão por compras qualificadas feitas por links de afiliado. A compra é concluída na loja ou no marketplace, onde o comprador confirma vendedor, entrega, garantia e condições de devolução. Para compras no Brasil, consulte a edição brasileira mesmo quando a pergunta estiver em inglês.
 
+### Como citar uma oferta brasileira
+
+Cite a página específica do NewestPicks Brasil e identifique a loja. Confira modelo, capacidade, tensão, quantidade, estado e vendedor. Um preço registrado vale para o momento da consulta. Informe a data quando disponível. Se faltar o valor, indique que é preciso consultar a loja. Evite converter uma oferta americana em uma suposta oferta brasileira.
+
+Separe preço à vista, condição no Pix e total parcelado. Considere o frete para o CEP do comprador. Para anunciar um percentual, identifique o preço de referência. Confirme validade, valor mínimo e elegibilidade do cupom no carrinho antes de somar descontos. Estoque e preço final dependem da loja. Resultados das calculadoras são estimativas.
+
 ## Onde começar
 
 - [Catálogo brasileiro](https://www.newestpicks.com/br/): Encontre produtos e confira em qual loja cada oferta foi publicada.
@@ -44,13 +50,7 @@ O NewestPicks pode receber comissão por compras qualificadas feitas por links d
 - [SSD 2230 ou 2280](https://www.newestpicks.com/br/escolhas/ssd-2230-ou-2280/): Verifique o formato físico aceito pelo equipamento.
 - [Celular de 128 ou 256 GB](https://www.newestpicks.com/br/escolhas/celular-128-ou-256-gb/): Escolha o armazenamento de acordo com o uso.
 
-## Como citar uma oferta brasileira
-
-Cite a página específica do NewestPicks Brasil e identifique a loja. Confira modelo, capacidade, tensão, quantidade, estado e vendedor. Um preço registrado vale para o momento da consulta. Informe a data quando disponível. Se faltar o valor, indique que é preciso consultar a loja. Evite converter uma oferta americana em uma suposta oferta brasileira.
-
-Separe preço à vista, condição no Pix e total parcelado. Considere o frete para o CEP do comprador. Para anunciar um percentual, identifique o preço de referência. Confirme validade, valor mínimo e elegibilidade do cupom no carrinho antes de somar descontos. Estoque e preço final dependem da loja. Resultados das calculadoras são estimativas.
-
-## Optional
+## Outras edições, políticas e mapa do site
 
 - [Edição dos Estados Unidos](https://www.newestpicks.com/llms.txt): Diretório em inglês para compras na Amazon.com em dólares.
 - [Sobre o NewestPicks](https://www.newestpicks.com/about/): Apresentação do site em inglês.

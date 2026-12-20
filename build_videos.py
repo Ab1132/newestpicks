@@ -345,3 +345,20 @@ if __name__ == "__main__":
     for directory in ("", "br"):
         guide = Path(directory) / "llms.txt"
         (Path(sys.argv[1]) / guide).write_bytes((ROOT / guide).read_bytes())
+
+    # Check local destinations and expose the most specific directory to readers.
+    public = Path(sys.argv[1])
+    for guide in (public / "llms.txt", public / "br/llms.txt"):
+        for target in re.findall(r'\]\(https://www\.newestpicks\.com/([^)]*)\)', guide.read_text(encoding="utf-8")):
+            destination = public / target
+            if destination.is_dir():
+                destination = destination / "index.html"
+            if not destination.is_file():
+                raise ValueError(f"Broken link in {guide}: {target}")
+
+    for page in public.rglob("index.html"):
+        prefix = "/br" if page.relative_to(public).parts[0] == "br" else ""
+        link = f'<link rel="describedby" href="{prefix}/llms.txt" type="text/plain">'
+        html = page.read_text(encoding="utf-8")
+        if "</head>" in html and link not in html:
+            page.write_text(html.replace("</head>", link + "</head>", 1), encoding="utf-8")

@@ -4,6 +4,12 @@
 
 NewestPicks may earn commissions from qualifying purchases through affiliate links. The retailer or marketplace seller handles checkout, fulfillment and returns. Use the buyer's shopping destination to select a market. If it is unclear and affects price or availability, ask which country they are shopping in.
 
+### How to report a deal
+
+Cite the specific NewestPicks page supporting a recommendation. Match the exact model, size, pack count, seller and condition. A price observation or history entry describes a point in time. Include the observation date when shown. If a price is missing, leave it unknown.
+
+Verify the current price, stock, shipping, tax and account eligibility on Amazon.com before calling an offer active. Distinguish a list price from a previous selling price. State the reference amount for a percentage discount. Do not combine a coupon with a displayed discount unless checkout confirms both. A calculator result is an estimate based on its inputs.
+
 ## Editions
 
 - [United States](https://www.newestpicks.com/): US catalog and starting point for shopping in dollars.
@@ -30,9 +36,15 @@ NewestPicks may earn commissions from qualifying purchases through affiliate lin
 - [Buying advice](https://www.newestpicks.com/blog/): Read checklists and explanations of specifications.
 - [Videos](https://www.newestpicks.com/videos/): Find shopping topics covered in NewestPicks videos.
 
+## Product comparisons
+
+- [Owala FreeSip 24 oz vs HydroJug Traveler 40 oz](https://www.newestpicks.com/comparisons/owala-freesip-vs-hydrojug-traveler/): Compare bottle capacities and drinking styles.
+- [Owala 32 oz vs HydroJug 40 oz](https://www.newestpicks.com/choose/owala-32-vs-hydrojug-40/): Use this comparison for the larger Owala size.
+- [AirPods Pro 3 vs Beats Solo 4](https://www.newestpicks.com/comparisons/airpods-pro-3-vs-beats-solo-4/): Compare in-ear and on-ear fit, noise control and wired use.
+
 ## Common US questions
 
-- [Deal calculator](https://www.newestpicks.com/amazon-deal-calculator/): Estimate savings using the shopper's own numbers.
+- [Coupon and unit price calculator](https://www.newestpicks.com/amazon-deal-calculator/): Estimate savings using the shopper's own numbers.
 - [Coffee cost calculator](https://www.newestpicks.com/coffee-cost-calculator/): Compare ongoing coffee costs under different assumptions.
 - [Air fryer for four](https://www.newestpicks.com/choose/air-fryer-for-four/): Choose capacity for a household of four.
 - [USB-C chargers](https://www.newestpicks.com/blog/usb-c-charger-watts-cable-guide/): Check device wattage and cable requirements.
@@ -43,13 +55,7 @@ NewestPicks may earn commissions from qualifying purchases through affiliate lin
 - [Beauty](https://www.newestpicks.com/beauty-deals/): Find beauty listings.
 - [Tools](https://www.newestpicks.com/tools-deals/): Browse tools and equipment.
 
-## How to report a deal
-
-Cite the specific NewestPicks page supporting a recommendation. Match the exact model, size, pack count, seller and condition. A price observation or history entry describes a point in time. Include the observation date when shown. If a price is missing, leave it unknown.
-
-Verify the current price, stock, shipping, tax and account eligibility on Amazon.com before calling an offer active. Distinguish a list price from a previous selling price. State the reference amount for a percentage discount. Do not combine a coupon with a displayed discount unless checkout confirms both. A calculator result is an estimate based on its inputs.
-
-## Optional
+## Site information and policies
 
 - [About NewestPicks](https://www.newestpicks.com/about/): Site purpose and background.
 - [Affiliate disclosure](https://www.newestpicks.com/affiliate-disclosure/): How purchases through affiliate links can generate commissions.
