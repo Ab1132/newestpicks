@@ -369,10 +369,27 @@ if __name__ == "__main__":
     calc = "amazon-deal-calculator/"
     guide = "blog/how-to-use-amazon-coupons/"
     meta = {
-        bottles: ("Owala vs HydroJug: FreeSip 24 oz or Traveler 40 oz?", "Compare the 24 oz Owala FreeSip and 40 oz HydroJug Traveler for daily carry, drinking style and capacity. Check both models and prices."),
-        audio: ("AirPods Pro 3 vs Beats Solo 4: Which Fits Your Routine?", "Compare in-ear and on-ear comfort, noise control and wired listening. See which pair fits your commute and check current Amazon listings."),
-        calc: ("Amazon Coupon Calculator: Final Price and Cost per Unit", "Calculate the price after a coupon and compare cost per unit across pack sizes. Check which deal costs less before ordering on Amazon."),
-        guide: ("How to Use Amazon Coupons and Check Your Discount", "Find and apply an Amazon coupon, check eligibility and confirm the discount at checkout. Learn what to check when savings do not appear."),
+        bottles: ("Owala vs HydroJug: 24 oz FreeSip or 40 oz Traveler?", "For 64 oz between breakfast and dinner, the FreeSip needs two refills and the Traveler needs one. Compare lid design and how much water you carry."),
+        audio: ("AirPods Pro 3 vs Beats Solo 4: ANC, Fit and Wired Audio", "AirPods Pro 3 offer active noise cancellation. Beats Solo 4 connect by USB-C or 3.5 mm cable. Compare them for flights, commuting and desk work."),
+        calc: ("Amazon Coupon Calculator for Shipping and Unit Prices", "Enter a percentage or dollar discount and shipping to estimate your total before tax. Compare pack sizes and see when shipping cancels the savings."),
+        guide: ("How to Use Amazon Coupons and Fix Missing Discounts", "Learn when to clip a coupon or enter a promo code, then check the seller, size and qualifying subtotal if the discount is missing at checkout."),
+    }
+    examples = {
+        bottles: """<h2>How many refills for 64 oz?</h2>
+<p>Start with a full bottle and count only the times you refill it. For a 64 fl oz day, the 24 oz FreeSip takes two refills (24 + 24 + 16). The 40 oz Traveler takes one (40 + 24). This example assumes no ice.</p>
+<p><strong>One stop at lunch?</strong> Two full FreeSips give you 48 oz, so you would need another 16 oz later. If your desk has a nearby fountain, the smaller bottle saves space and lets you sip through a straw or tilt to drink.</p>
+<p>Check the lids on the <a href="https://owalalife.com/products/freesip">Owala FreeSip</a> and <a href="https://www.thehydrojug.com/products/courtyard-40oz-traveler">HydroJug Traveler</a> before choosing a size.</p>""",
+        audio: """<h2>Which works better on a flight?</h2>
+<p><strong>Seatback screen with a standard 3.5 mm jack?</strong> Beats Solo 4 plug straight in with the audio cable. AirPods Pro 3 need a Bluetooth source, such as a compatible transmitter, for that same jack.</p>
+<p><strong>Listening on your phone?</strong> If engine noise is your main concern and you like an in-ear seal, choose AirPods Pro 3 for active noise cancellation. For a desk setup with wired USB-C audio and an on-ear fit, choose Solo 4.</p>
+<p>Check the <a href="https://support.apple.com/en-us/125135">AirPods Pro 3 specifications</a> and <a href="https://www.beatsbydre.com/headphones/solo4-wireless/">Beats Solo 4 connection options</a>.</p>""",
+        calc: """<h2>When does shipping cancel a 20% coupon?</h2>
+<p>Try this example with two packs of the same item. A $30 pack of 12 drops to $24 after a 20% coupon. Add $6 shipping and the total returns to $30, or $2.50 each before tax.</p>
+<p>A $19 pack of eight with free shipping costs about $2.38 each. The larger pack needs to cost less than $28.50 delivered to win on unit price. That means shipping must be below $4.50 after the coupon.</p>""",
+        guide: """<h2>Why did the coupon disappear at checkout?</h2>
+<p><strong>After changing the size or color?</strong> Reopen the exact variant in your cart and check the seller and coupon terms. A different listing may have a different offer.</p>
+<p><strong>After adding more items?</strong> Count only eligible items toward the minimum. For example, a $5 offer on $25 of qualifying items will not trigger with $22 eligible and $8 unrelated, even though the cart totals $30.</p>
+<p><strong>Before placing the order</strong>, check the final discount line. In this example, adding a qualifying $3 item would bring the eligible subtotal to $25 and reduce it to $20 if the offer applies. Check any shipping change too.</p>"""
     }
     routes = {
         "": [("Shop coupons","amazon-coupons/"),("Under $25","deals-under-25/"),("Shop by video","videos/")],
@@ -396,6 +413,13 @@ if __name__ == "__main__":
         html = file.read_text(encoding="utf-8")
         if route in meta:
             title, desc = meta[route]
+            section = '<section class="panel np-example">'+examples[route]+'</section>'
+            if route == calc:
+                pos = html.index('<section class="panel calculator-checklist">')
+            else:
+                pos = html.index('</section>',html.index('class="panel search-answer"'))+len('</section>')
+                html = re.sub(r'("dateModified":\s*")[0-9-]+',r'\g<1>2026-12-20',html)
+            html = html[:pos]+section+html[pos:]
             for field, value in (("title",title),("description",desc)):
                 if field=="title":
                     html=re.sub(r'<title>.*?</title>', '<title>'+escape(value)+'</title>',html,count=1)
@@ -406,3 +430,14 @@ if __name__ == "__main__":
         style = '<style>.np-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;flex-basis:100%}.np-shortcuts a{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;background:#e8f5f2;color:#104d47;border:1px solid #acd6ce;border-radius:12px;font:600 13px system-ui;text-decoration:none}.np-shortcuts a:is(:hover,:focus-visible){background:#104d47;color:white}</style>'
         html=html.replace('</head>',style+'</head>',1).replace('</h1>','</h1>'+nav,1)
         file.write_text(html,encoding="utf-8")
+
+    # Only these four pages received new editorial examples.
+    sitemap_file = public / 'sitemap.xml'
+    xml = sitemap_file.read_text(encoding='utf-8')
+    for route in meta:
+        loc = '<loc>https://www.newestpicks.com/'+route+'</loc>'
+        start = xml.index(loc)+len(loc)
+        end = xml.index('</url>',start)
+        tail = re.sub(r'<lastmod>.*?</lastmod>', '', xml[start:end])
+        xml = xml[:start]+'<lastmod>2026-12-20</lastmod>'+tail+xml[end:]
+    sitemap_file.write_text(xml,encoding='utf-8')
