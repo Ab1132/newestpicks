@@ -711,24 +711,26 @@ BR_COUPON_CSS = """
 """
 BR_COUPON_JS = r"""(function(){
 document.addEventListener('click',function(event){
- const link=event.target.closest('.br-coupon-open');
- const button=link?link.parentElement.querySelector('[data-br-reveal]'):event.target.closest('button[data-br-reveal]');
+ const button=event.target.closest('button[data-br-reveal]');
  if(!button)return;
  const code=button.dataset.brReveal||'',url=button.dataset.brOpen||'';
  const slot=button.parentElement.querySelector('.br-code');
+ const first=slot&&slot.hidden;
  if(slot){slot.hidden=false;slot.textContent=code;}
  button.setAttribute('aria-expanded','true');
- button.textContent='Código revelado · abrir Amazon ↗';
- try{
-  const destination=new URL(url,location.href);
-  if(!link&&destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br')
-   window.open(destination.href,'_blank','noopener,noreferrer');
- }catch(_){}
+ button.textContent='Copiar código';
+
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(code).then(()=>{button.textContent='Código copiado ✓';},
+    ()=>{button.textContent='Copiar código';});
+ }
+ if(!first)return;
+ button.setAttribute('aria-label','Copiar código');
  window.dataLayer=window.dataLayer||[];
  window.dataLayer.push({event:'coupon_reveal',market:'BR',merchant:'amazon'});
- if(navigator.clipboard&&navigator.clipboard.writeText){
-  navigator.clipboard.writeText(code).then(()=>{button.textContent='Código copiado · abrir Amazon ↗';},
-    ()=>{button.textContent='Código revelado · abrir Amazon ↗';});
+ const destination=new URL(url,location.href);
+ if(destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br'){
+  try{const tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.location.replace(destination.href);tab.blur();window.focus();}}catch(_){}
  }
 });
 })();"""
