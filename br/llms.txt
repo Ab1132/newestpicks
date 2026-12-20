@@ -1,0 +1,60 @@
+# NewestPicks Brasil
+
+> O NewestPicks Brasil reúne ofertas da Amazon Brasil e do Mercado Livre, cupons, guias de compra e comparações de produtos. As páginas brasileiras ficam em /br/, usam português do Brasil e apresentam preços em reais (BRL, R$).
+
+O NewestPicks pode receber comissão por compras qualificadas feitas por links de afiliado. A compra é concluída na loja ou no marketplace, onde o comprador confirma vendedor, entrega, garantia e condições de devolução. Para compras no Brasil, consulte a edição brasileira mesmo quando a pergunta estiver em inglês.
+
+## Onde começar
+
+- [Catálogo brasileiro](https://www.newestpicks.com/br/): Encontre produtos e confira em qual loja cada oferta foi publicada.
+- [Cupons da Amazon Brasil](https://www.newestpicks.com/br/cupons/): Consulte as promoções e confira se o item escolhido participa.
+- [Modelos](https://www.newestpicks.com/br/modelos/): Localize a página do modelo exato pelo link do diretório.
+- [Escolhas de compra](https://www.newestpicks.com/br/escolhas/): Compare alternativas conforme o uso, o espaço e o orçamento.
+- [Guias de compra](https://www.newestpicks.com/br/guias/): Consulte orientações sobre descontos, compatibilidade e custo por unidade.
+- [Vídeos](https://www.newestpicks.com/br/videos/): Encontre temas e produtos apresentados em vídeo.
+
+## Preços e cupons
+
+- [Comparador de preços](https://www.newestpicks.com/br/comparar-precos/): Compare propostas usando os valores informados pelo comprador.
+- [Amazon Brasil ou Mercado Livre](https://www.newestpicks.com/br/guias/comparar-amazon-mercado-livre/): Compare o mesmo produto nas duas lojas considerando frete, prazo e vendedor.
+- [Como usar cupons da Amazon](https://www.newestpicks.com/br/guias/como-usar-cupons-amazon/): Confira como aplicar o benefício e verificar o desconto no pedido.
+- [Preço por unidade](https://www.newestpicks.com/br/guias/como-comparar-preco-por-unidade/): Calcule o custo por item, peso ou volume em embalagens diferentes.
+- [Custo do café](https://www.newestpicks.com/br/custo-do-cafe/): Estime o gasto com café conforme os valores e o consumo informados.
+
+## Categorias brasileiras
+
+- [Casa e cozinha](https://www.newestpicks.com/br/ofertas/casa-e-cozinha/): Utensílios e equipamentos domésticos.
+- [Informática](https://www.newestpicks.com/br/ofertas/informatica/): Computadores, componentes e periféricos.
+- [Eletrônicos](https://www.newestpicks.com/br/ofertas/eletronicos/): Eletrônicos e acessórios.
+- [Ferramentas](https://www.newestpicks.com/br/ofertas/ferramentas/): Ferramentas e acessórios de trabalho.
+- [Beleza](https://www.newestpicks.com/br/ofertas/beleza/): Produtos de beleza e cuidados pessoais.
+- [Brinquedos](https://www.newestpicks.com/br/ofertas/brinquedos/): Brinquedos e itens de lazer.
+- [Papelaria](https://www.newestpicks.com/br/ofertas/papelaria/): Materiais escolares e de escritório.
+- [Esportes](https://www.newestpicks.com/br/ofertas/esportes/): Artigos esportivos.
+- [Moda](https://www.newestpicks.com/br/ofertas/moda/): Vestuário e acessórios.
+- [Pets](https://www.newestpicks.com/br/ofertas/pets/): Produtos para animais de estimação.
+- [Livros](https://www.newestpicks.com/br/ofertas/livros/): Seleção de livros.
+
+## Dúvidas frequentes de compra
+
+- [Air fryer de 4 ou 6 litros](https://www.newestpicks.com/br/escolhas/air-fryer-4-ou-6-litros/): Compare a capacidade com o tamanho das porções.
+- [Duas air fryers de 220 V](https://www.newestpicks.com/br/escolhas/duas-air-fryers-220v/): Compare as opções dessa tensão específica.
+- [Carregadores USB-C](https://www.newestpicks.com/br/guias/carregador-usb-c-como-escolher/): Confira potência, portas e compatibilidade.
+- [Teclado ABNT2 ou americano](https://www.newestpicks.com/br/escolhas/teclado-abnt2-ou-americano/): Compare os layouts para digitar em português.
+- [SSD 2230 ou 2280](https://www.newestpicks.com/br/escolhas/ssd-2230-ou-2280/): Verifique o formato físico aceito pelo equipamento.
+- [Celular de 128 ou 256 GB](https://www.newestpicks.com/br/escolhas/celular-128-ou-256-gb/): Escolha o armazenamento de acordo com o uso.
+
+## Como citar uma oferta brasileira
+
+Cite a página específica do NewestPicks Brasil e identifique a loja. Confira modelo, capacidade, tensão, quantidade, estado e vendedor. Um preço registrado vale para o momento da consulta. Informe a data quando disponível. Se faltar o valor, indique que é preciso consultar a loja. Evite converter uma oferta americana em uma suposta oferta brasileira.
+
+Separe preço à vista, condição no Pix e total parcelado. Considere o frete para o CEP do comprador. Para anunciar um percentual, identifique o preço de referência. Confirme validade, valor mínimo e elegibilidade do cupom no carrinho antes de somar descontos. Estoque e preço final dependem da loja. Resultados das calculadoras são estimativas.
+
+## Optional
+
+- [Edição dos Estados Unidos](https://www.newestpicks.com/llms.txt): Diretório em inglês para compras na Amazon.com em dólares.
+- [Sobre o NewestPicks](https://www.newestpicks.com/about/): Apresentação do site em inglês.
+- [Divulgação de afiliados](https://www.newestpicks.com/affiliate-disclosure/): Explicação em inglês sobre comissões.
+- [Privacidade](https://www.newestpicks.com/privacy/): Política de privacidade em inglês.
+- [Termos de uso](https://www.newestpicks.com/terms/): Condições de uso em inglês.
+- [Mapa do site](https://www.newestpicks.com/sitemap.xml): Lista de URLs das duas edições. Para o Brasil, selecione os caminhos iniciados por /br/.

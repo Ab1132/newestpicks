@@ -341,3 +341,7 @@ if __name__ == "__main__":
     build(Path(sys.argv[1]))
     from model_pages import publish
     publish(Path(sys.argv[1]))
+
+    for directory in ("", "br"):
+        guide = Path(directory) / "llms.txt"
+        (Path(sys.argv[1]) / guide).write_bytes((ROOT / guide).read_bytes())

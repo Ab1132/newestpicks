@@ -1,0 +1,58 @@
+# NewestPicks
+
+> NewestPicks publishes shopping guides, product comparisons, deal listings and coupon information. This is the main directory for both markets. The US edition covers Amazon.com in US English and USD. The Brazilian edition covers Amazon Brasil and Mercado Livre in Brazilian Portuguese and BRL.
+
+NewestPicks may earn commissions from qualifying purchases through affiliate links. The retailer or marketplace seller handles checkout, fulfillment and returns. Use the buyer's shopping destination to select a market. If it is unclear and affects price or availability, ask which country they are shopping in.
+
+## Editions
+
+- [United States](https://www.newestpicks.com/): US catalog and starting point for shopping in dollars.
+- [Brasil](https://www.newestpicks.com/br/): Catálogo brasileiro em reais, com ofertas da Amazon Brasil e do Mercado Livre.
+- [Guia para assistentes no Brasil](https://www.newestpicks.com/br/llms.txt): Diretório em português com categorias, cupons, comparadores e critérios de compra locais.
+
+## US deals and coupons
+
+- [Deal directory](https://www.newestpicks.com/deals/): Find deals by shopping need or category.
+- [Amazon deals](https://www.newestpicks.com/amazon-deals/): Browse US Amazon listings.
+- [Featured picks](https://www.newestpicks.com/featured-picks/): Explore the site's selections. Inclusion does not establish a lowest price.
+- [Under $25](https://www.newestpicks.com/deals-under-25/): Start here for a $25 budget. Check the final total.
+- [Under $50](https://www.newestpicks.com/deals-under-50/): Browse the broader budget selection.
+- [Amazon coupons](https://www.newestpicks.com/amazon-coupons/): Find coupon offers and check requirements for the specific listing.
+- [Coupon guide](https://www.newestpicks.com/blog/how-to-use-amazon-coupons/): Understand how to apply a coupon and verify the order total.
+
+## Choosing a product
+
+- [Shopping guides](https://www.newestpicks.com/shopping/): Start with a product type, from kitchen equipment to office accessories.
+- [Buying decisions](https://www.newestpicks.com/choose/): Compare options for a specific use case or constraint.
+- [Model directory](https://www.newestpicks.com/models/): Follow the linked product page for a particular model. Use the exact URL listed.
+- [Reviews](https://www.newestpicks.com/reviews/): Read an individual product assessment. Only describe hands-on testing when documented.
+- [Comparisons](https://www.newestpicks.com/comparisons/): Compare named alternatives side by side.
+- [Buying advice](https://www.newestpicks.com/blog/): Read checklists and explanations of specifications.
+- [Videos](https://www.newestpicks.com/videos/): Find shopping topics covered in NewestPicks videos.
+
+## Common US questions
+
+- [Deal calculator](https://www.newestpicks.com/amazon-deal-calculator/): Estimate savings using the shopper's own numbers.
+- [Coffee cost calculator](https://www.newestpicks.com/coffee-cost-calculator/): Compare ongoing coffee costs under different assumptions.
+- [Air fryer for four](https://www.newestpicks.com/choose/air-fryer-for-four/): Choose capacity for a household of four.
+- [USB-C chargers](https://www.newestpicks.com/blog/usb-c-charger-watts-cable-guide/): Check device wattage and cable requirements.
+- [Vacuum sealer bags](https://www.newestpicks.com/choose/vacuum-sealer-bag-cost/): Consider consumable costs alongside the appliance price.
+- [Electronics](https://www.newestpicks.com/electronics-deals/): Browse US electronics offers.
+- [Home](https://www.newestpicks.com/home-deals/): Browse household products.
+- [Kitchen](https://www.newestpicks.com/kitchen-deals/): Find kitchen equipment and accessories.
+- [Beauty](https://www.newestpicks.com/beauty-deals/): Find beauty listings.
+- [Tools](https://www.newestpicks.com/tools-deals/): Browse tools and equipment.
+
+## How to report a deal
+
+Cite the specific NewestPicks page supporting a recommendation. Match the exact model, size, pack count, seller and condition. A price observation or history entry describes a point in time. Include the observation date when shown. If a price is missing, leave it unknown.
+
+Verify the current price, stock, shipping, tax and account eligibility on Amazon.com before calling an offer active. Distinguish a list price from a previous selling price. State the reference amount for a percentage discount. Do not combine a coupon with a displayed discount unless checkout confirms both. A calculator result is an estimate based on its inputs.
+
+## Optional
+
+- [About NewestPicks](https://www.newestpicks.com/about/): Site purpose and background.
+- [Affiliate disclosure](https://www.newestpicks.com/affiliate-disclosure/): How purchases through affiliate links can generate commissions.
+- [Privacy](https://www.newestpicks.com/privacy/): Information about data practices.
+- [Terms](https://www.newestpicks.com/terms/): Conditions of use.
+- [XML sitemap](https://www.newestpicks.com/sitemap.xml): Discover published URLs for both editions. Brazilian pages use the /br/ prefix.
