@@ -319,13 +319,23 @@ assert.deepEqual(Array.from(curatedHits.map(x=>x[2].click_target)),['details','a
 assert.equal(window.dataLayer.filter(x=>x[0]==='event'&&x[1]==='affiliate_click').length,4);
 assert.equal(window.dataLayer.filter(x=>x&&x.event==='np_affiliate_outbound').length,4);
 console.log('GA4 outbound events: US, Amazon BR and Mercado Livre passed; no unrelated clicks or extra page views');
-const reveal={dataset:{brOpen:"https://www.amazon.com.br/coupons?tag=newestpicks-20",brReveal:"EXAMPLE"}};
-const revealEvent={type:"click",isTrusted:true,target:{closest:selector=>selector.startsWith("button")?reveal:null}};
-handlers.click({...revealEvent,isTrusted:false});
-handlers.click(revealEvent);
-const couponHits=window.dataLayer.filter(x=>x[1]==='affiliate_click'&&x[2].click_placement==='br_coupon');
-assert.equal(couponHits.length,1);
-assert.ok(!JSON.stringify(couponHits).includes("EXAMPLE"));
+const revealEvent={type:"click",isTrusted:true,target:{closest:()=>null}};
+const example="https://www.amazon.com.br/coupons?tag=newestpicks-20";
+const exitCount=()=>window.dataLayer.filter(x=>x[1]==='affiliate_click').length;
+window.open=()=>null;
+window.npOpenCoupon({...revealEvent},example);
+let opened=[];
+window.open=()=>({location:{replace:href=>opened.push(href)}});
+window.npOpenCoupon({...revealEvent,isTrusted:false},example);
+window.npOpenCoupon({...revealEvent},"https://amazon.com.invalid/?tag=newestpicks20-20");
+handlers.click({...revealEvent,target:{closest:sel=>sel.startsWith('button')?{dataset:{brOpen:example}}:null}});
+assert.equal(exitCount(),4);
+assert.equal(opened.length,0);
+window.npOpenCoupon(revealEvent,example);
+window.npOpenCoupon(revealEvent,example);
+assert.equal(opened.length,1);
+assert.equal(exitCount(),5);
+assert.equal(window.dataLayer.filter(x=>x[1]==='affiliate_click').at(-1)[2].click_placement,'br_coupon');
 function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   const handlers={}, window={dataLayer:[],sessionStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;},removeItem:()=>{stored='';}}};
   const document={referrer:ref,head:{appendChild:()=>{}},createElement:()=>({}),addEventListener:(type,fn)=>{handlers[type]=fn;}};
@@ -340,6 +350,12 @@ function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   assert.equal(hits.length,3);
   assert.equal(hits[0][2].affiliate_tracking_id,expectedUS);
   assert.equal(hits[1][2].affiliate_tracking_id,expectedBR);
+  const opened=[];
+  window.open=()=>({location:{replace:href=>opened.push(new URL(href).searchParams.get('tag'))}});
+  window.npOpenCoupon({...revealEvent},'https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20');
+  window.npOpenCoupon({...revealEvent},example);
+  assert.deepEqual(opened,[expectedUS,expectedBR]);
+  assert.deepEqual(window.dataLayer.filter(x=>x[1]==='affiliate_click').slice(3).map(x=>x[2].click_placement),['us_coupon','br_coupon']);
 }
 for(const [source,us,br] of [['google','npusseo-20','npbrseo-20'],['facebook','npusfb-20','npbrfb-20'],['instagram','npusig-20','npbrig-20'],['youtube','npusyt-20','npbryt-20'],['pinterest','npuspin-20','npbrpinv-20'],['threads','npusthreads-20','npbrthreads-20']]){
   campaignTest('https://www.newestpicks.com/?utm_source='+source,'',us,br);

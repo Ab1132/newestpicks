@@ -730,7 +730,7 @@ document.addEventListener('click',function(event){
  window.dataLayer.push({event:'coupon_reveal',market:'BR',merchant:'amazon'});
  const destination=new URL(url,location.href);
  if(destination.protocol==='https:'&&destination.hostname==='www.amazon.com.br'){
-  try{const tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.location.replace(destination.href);tab.blur();window.focus();}}catch(_){}
+  if(window.npOpenCoupon){window.npOpenCoupon(event,destination.href);}else{try{const tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.location.replace(destination.href);tab.blur();window.focus();}}catch(_){}}
  }
 });
 })();"""
@@ -764,7 +764,7 @@ def br_coupons(full_page=False):
  heading="h1" if full_page else "h2"
  more=('<a href="/br/cupons/">Abrir página de cupons →</a>' if not full_page else '<a href="/br/#/catalogo">Ver produtos do Brasil →</a>')
  empty='<p class="br-coupon-empty">Nenhum cupom informado no momento.</p>'
- intro=('<section class="br-coupon-guide" aria-label="Como usar cupons"><h2>Como conferir um cupom da Amazon Brasil</h2><p>Verifique se o código se aplica à sua conta, aos produtos participantes, à variante selecionada e ao pedido mínimo. Revele o código e confira na Amazon se o valor total realmente diminuiu antes de concluir a compra. Estas são campanhas relatadas por fontes públicas; os códigos podem não estar mais disponíveis.</p></section>' if full_page else '<p class="note">Uma amostra de códigos relatados. <a href="/br/cupons/">Ver a lista completa de cupons da Amazon Brasil</a>.</p>')
+ intro=('<details class="br-coupon-guide"><summary>Como conferir o cupom na Amazon Brasil</summary><p>Verifique se o código se aplica à sua conta, aos produtos participantes, à variante selecionada e ao pedido mínimo. Revele o código e confira na Amazon se o valor total realmente diminuiu antes de concluir a compra. Estas são campanhas relatadas por fontes públicas; os códigos podem não estar mais disponíveis.</p></details>' if full_page else '<p class="note">Uma amostra de códigos relatados. <a href="/br/cupons/">Ver a lista completa de cupons da Amazon Brasil</a>.</p>')
  return f'<style>{BR_COUPON_CSS}</style><section class="panel br-coupon-collection" id="cupons"><div class="br-coupon-heading"><div><{heading}>Cupons da Amazon Brasil</{heading}><p>Revele, copie e acesse a oferta com um clique.</p></div><span class="br-coupon-total">{len(rows)} cupons informados</span></div>{intro}<div class="br-coupon-cards">{"".join(cards) if cards else empty}</div><p class="br-coupon-disclosure"><strong>Cupons informados por fontes públicas.</strong> Alguns códigos podem não funcionar. Os descontos dependem de produtos, conta, vendedor e condições da Amazon no checkout. Os códigos não foram verificados individualmente.</p><div class="br-coupon-footer">{more}<a class="merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag={TAG}" rel="sponsored nofollow noopener" target="_blank">Mais cupons na Amazon ↗</a></div></section>'
 
 def generate(dest):

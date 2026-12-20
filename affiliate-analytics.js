@@ -121,16 +121,7 @@
     if(event.isTrusted===false)return;
     if(event.type==='auxclick'&&event.button!==1)return;
     recordInteraction(event);
-    let a=event.target&&event.target.closest&&event.target.closest('a[href]');
-    // The BR reveal button opens the store directly, without a link click.
-    const button=!a&&event.type==='click'&&event.target?.closest?.('button[data-br-reveal][data-br-open]');
-    if(button&&button.dataset?.brOpen){
-      const candidate={href:button.dataset.brOpen};
-      if(destination(candidate)?.market!=='BR')return;
-      tagLink(candidate);
-      button.dataset.brOpen=candidate.href;
-      a=candidate;
-    }
+    const a=event.target&&event.target.closest&&event.target.closest('a[href]');
     if(a&&a.dataset&&/^[A-Z0-9]{10}$/.test(a.dataset.curatedAsin||'')&&
        (a.dataset.curatedAction==='details'||a.dataset.curatedAction==='amazon')){
       window.gtag('event','curated_product_click',{
@@ -173,6 +164,37 @@
       }catch(_){}
     }
     tagLink(a);
+    recordExit(a);
+  }
+  // Only the first reveal calls this, synchronously in the original gesture.
+  // A copy, a rejected URL or a blocked popup is not an outbound click.
+  const handledCoupons=new WeakSet();
+  window.npOpenCoupon=function(event,href){
+    if(event?.type!=='click'||event.isTrusted!==true||handledCoupons.has(event))return;
+    const link={href};
+    tagLink(link);
+    const info=destination(link);
+    if(info?.network!=='amazon')return;
+    handledCoupons.add(event);
+    let tab;
+    try{
+      tab=window.open('about:blank','_blank');
+      if(tab){
+        tab.opener=null;
+        tab.location.replace(link.href);
+      }
+    }catch(_){
+      try{tab?.close();}catch(_){}
+      tab=null;
+    }
+    if(!tab){
+      window.gtag('event','np_coupon_blocked',{send_to:measurementId,market:info.market});
+      return;
+    }
+    try{tab.blur();window.focus();}catch(_){}
+    recordExit(link,true);
+  };
+  function recordExit(a,coupon=false){
     const info=destination(a);
     if(!info)return;
     // Capture placement and public product identifiers only; never a search
@@ -184,7 +206,7 @@
     const productId=info.asin||selectedId||(info.market==='BR'
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
-    const placement=button?'br_coupon':
+    const placement=coupon?(info.market==='BR'?'br_coupon':'us_coupon'):
       inside('.np-topic')?'video_topic':
       inside('.calc-model')?'calculator':
       inside('.np-offer')?'br_product_detail':
@@ -235,34 +257,34 @@
   // One signal per document after a shop button is at least half in view
   // for one second while visible. This does not prove intent or a purchase.
   if(window.IntersectionObserver&&document.querySelectorAll){
-    const visible=new Set();
-    const watched=new WeakSet();
-    let timer=0,done=false;
-    const scheduleView=()=>{
-      if(done)return;
-      if(document.visibilityState!=='visible'||!visible.size){
-        clearTimeout(timer);timer=0;return;
-      }
-      if(timer)return;
-      timer=setTimeout(()=>{
-        timer=0;
-        if(document.visibilityState!=='visible'||done)return;
-        for(const a of visible){
-          if(!a.isConnected||!destination(a))continue;
-          const box=a.getBoundingClientRect();
-          if(!box.height||box.top>=window.innerHeight||box.bottom<=0)continue;
-          done=true;observer.disconnect();visible.clear();
-          window.gtag('event','np_offer_visible',{send_to:measurementId,transport_type:'beacon'});
-          break;
-        }
-      },1000);
-    };
+    const visible=new Map();
+    let changes;
+    let watched=new WeakSet();
+    let done=false;
+    // Each element must remain in view for a full second of foreground time.
+    function cancelView(a){
+      clearTimeout(visible.get(a));
+      visible.delete(a);
+    }
+    function scheduleView(a){
+      if(done||visible.has(a)||document.visibilityState!=='visible')return;
+      visible.set(a,setTimeout(()=>{
+        visible.delete(a);
+        if(done||document.visibilityState!=='visible'||!a.isConnected||!destination(a))return;
+        const box=a.getBoundingClientRect();
+        if(!box.height||Math.min(box.bottom,window.innerHeight)-Math.max(box.top,0)<box.height/2)return;
+        done=true;
+        observer.disconnect();
+        changes?.disconnect();
+        for(const link of visible.keys())cancelView(link);
+        window.gtag('event','np_offer_visible',{send_to:measurementId,transport_type:'beacon'});
+      },1000));
+    }
     const observer=new window.IntersectionObserver(entries=>{
       for(const entry of entries){
-        if(entry.isIntersecting&&entry.intersectionRatio>=0.5)visible.add(entry.target);
-        else visible.delete(entry.target);
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.5)scheduleView(entry.target);
+        else cancelView(entry.target);
       }
-      scheduleView();
     },{threshold:[0.5]});
     const watch=()=>{
       if(done)return;
@@ -271,9 +293,25 @@
         watched.add(a);observer.observe(a);
       }
     };
+    // Cards, code reveals and the sticky buy bar can arrive after the initial scan.
+    if(window.MutationObserver&&document.body){
+      let pending=false;
+      changes=new window.MutationObserver(records=>{
+        if(done||pending||!records.some(r=>r.addedNodes.length))return;
+        pending=true;
+        window.requestAnimationFrame(()=>{pending=false;watch();});
+      });
+      changes.observe(document.body,{childList:true,subtree:true});
+    }
     watch();
     document.addEventListener('np:results',watch);
-    document.addEventListener('visibilitychange',scheduleView);
+    document.addEventListener('visibilitychange',()=>{
+      if(done)return;
+      for(const a of visible.keys())cancelView(a);
+      observer.disconnect();
+      watched=new WeakSet();
+      if(document.visibilityState==='visible')watch();
+    });
     document.addEventListener('change',watch);
     document.addEventListener('click',e=>{if(e.target?.closest?.('[data-volt]'))watch()});
     window.addEventListener('hashchange',()=>requestAnimationFrame(watch));

@@ -16,3 +16,59 @@
 .np-topic-grid .np-topic{scroll-margin-top:15px;display:grid;grid-template-columns:32% minmax(0,1fr);gap:14px;align-items:center;background:white;border-radius:18px;border:1px solid #d6e5db;padding:20px;color:#173328;grid-template-rows:auto 1fr auto}
 .np-topic:target{outline:3px solid #309875}.np-topic h2{font-size:clamp(19px,2vw,23px);margin:5px 0 12px;line-height:1.25;overflow-wrap:anywhere}.np-topic-image img{width:100%;height:145px;object-fit:contain}.np-topic p,.np-topic-actions{grid-column:1/-1;margin:0;font-size:15px}.np-topic p{align-self:start}.np-topic-actions .np-topic-buy{color:#182b20;background:#ffcf57;border-radius:25px;padding:12px 18px;text-decoration:none}.np-topic-actions .np-topic-buy:hover{background:#ffc32c}.np-topic-caption small{letter-spacing:0;font-size:12px}
 @media(max-width:850px){.np-topic-grid{grid-template-columns:minmax(0,1fr)}.np-topic-grid .np-topic{padding:15px;gap:10px}.np-topic-image img{height:116px}}@media(max-width:490px){.np-topic-actions a{text-align:center;width:100%}.np-jump a{font-size:14px;padding:8px 11px}}
+
+/* Keep coupon conditions and the first redeem action together on phones. */
+#cupons details.br-coupon-guide summary{cursor:pointer;color:#075641;font-weight:700;padding:10px 0;line-height:1.4}
+#cupons a.br-coupon-open{min-height:44px}
+@media(max-width:640px){
+  main:has(>#np-coupons)>.hero{padding:12px;margin:0}
+  main:has(>#np-coupons)>.hero .kicker,main:has(>#np-coupons)>.crumb,main:has(>#cupons)>.crumb{display:none}
+  main:has(>#np-coupons)>.hero h1{font-size:23px;line-height:1.12;margin:0}
+  main:has(>#np-coupons)>.hero .lead{font-size:14px;line-height:1.35;margin:6px 0 0}
+  main:has(>#np-coupons)>.hero .np-shortcuts{background:none;padding:0;margin:6px 0;min-height:0}
+  main:has(>#np-coupons)>.hero .np-shortcuts a{min-height:44px;font-size:13px}
+  #np-coupons{margin:10px auto}
+  #np-coupons h2{font-size:19px;line-height:1.2;margin:0}
+  #np-coupons p.note{font-size:14px;line-height:1.35;margin:4px 0}
+  #cupons details.br-coupon-guide{font-size:14px;margin:0}
+  #cupons .br-coupon-heading h1{font-size:23px;line-height:1.15}
+  #cupons .br-coupon-heading{gap:4px;margin:0}
+  #cupons .br-coupon-heading p:not(.np-calc-link){margin:0}
+  #cupons .np-find,#np-coupons .np-find{margin:6px 0 10px;padding:0}
+  #cupons .np-find input,#np-coupons .np-find input{font-size:16px}
+}
+
+/* Buying guides reached from shared links. Preserve full model names and price dates. */
+@media(max-width:640px){
+  .editorial-layout:has(>header+.review-storefront)>.crumb,
+  .editorial-layout:has(>header+.review-storefront)>header .ed-kicker,
+  .editorial-layout>header+.review-storefront .shop-products-heading .kicker{display:none}
+  .editorial-layout:has(>header+.review-storefront)>header{padding:0 0 4px!important}
+  .editorial-layout:has(>header+.review-storefront)>header>p{font-size:15px;line-height:1.38}
+  .editorial-layout>header+.review-storefront .shop-products-heading{gap:3px;margin-bottom:9px}
+  .editorial-layout>header+.review-storefront .shop-products-heading h2{font-size:20px;line-height:1.2;margin:0}
+  .editorial-layout>header+.review-storefront .shop-products-heading .note{font-size:13px;margin:0;line-height:1.35}
+  .editorial-layout .review-storefront .shop-product-action .button{min-height:44px;display:flex;justify-content:center;align-items:center}
+  .editorial-layout .review-storefront .shop-product-copy h3{overflow-wrap:anywhere}
+  main:has(>.np-topic-title)>.np-jump{margin:10px 0;gap:6px}
+  main:has(>.np-topic-title)>.np-jump a{font-size:13px;padding:7px 9px}
+  .np-topic-title nav.np-shortcuts{background:none;padding:0;margin:0}
+  .np-topic-grid .np-topic>p{order:1}
+  .np-topic-title h1{font-size:24px;line-height:1.15;margin:0}
+  main:has(>.np-topic-title)>p{margin:9px 0;font-size:14px;line-height:1.4}
+}
+@media(max-width:420px){
+  main:has(>#np-coupons)>.hero nav.np-shortcuts,#cupons .br-coupon-heading nav.np-shortcuts{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px
+  }
+  main:has(>#np-coupons)>.hero nav.np-shortcuts a,#cupons .br-coupon-heading nav.np-shortcuts a{
+    padding:5px 4px;min-width:0;min-height:44px;white-space:normal;text-align:center;
+    font-size:13px;line-height:1.2;justify-content:center;align-items:center;display:flex
+  }
+  #cupons .br-coupon-heading .np-calc-link a{font-size:14px;padding:6px}
+  body:has(#np-coupons)>nav>.wrap{padding-block:3px;min-height:48px}
+  main:has(>#np-coupons){padding-top:8px}
+  main:has(>#np-coupons)>.hero .lead{display:none}
+  body:has(main>#cupons)>.status{display:none}
+}
+@media(max-width:420px){body:has(#np-coupons)>nav{padding-block:2px;min-height:52px}main:has(>#np-coupons)>.hero{padding:9px}}
