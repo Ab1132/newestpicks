@@ -35,7 +35,7 @@ ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 sitemap_dates={u.findtext("s:loc",namespaces=ns):u.findtext("s:lastmod",namespaces=ns) for u in sitemap_root.findall("s:url",ns)}
 search_hub=(root/"deals"/"index.html").read_text(encoding="utf-8")
 for changed_article in search_articles:
-    changed="2026-12-21" if "owala-freesip-vs-hydrojug" in changed_article else "2026-12-18" if changed_article.startswith("reviews/") else "2026-12-20"
+    changed="2026-12-21" if changed_article.startswith("comparisons/") else "2026-12-18" if changed_article.startswith("reviews/") else "2026-12-20"
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
     assert re.search(r'"dateModified":\s*"'+changed+'"',article), f"Missing updated article date for {changed_article}"
     assert 'class="panel search-answer"' in article, f"Missing visible answer for {changed_article}"
@@ -601,7 +601,7 @@ print("Video shopping topics, matched products, voltage options and calculator i
 for route, phrase in [('amazon-deal-calculator/', 'below $4.50'), ('blog/how-to-use-amazon-coupons/', '$22 eligible'), ('comparisons/airpods-pro-3-vs-beats-solo-4/', 'Seatback screen'), ('comparisons/owala-freesip-vs-hydrojug-traveler/', '24 + 24 + 16')]:
     for ext in ('html','md'):
         assert phrase in (root/route/('index.'+ext)).read_text(encoding='utf-8'), (route,ext)
-    assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-21' if 'owala-freesip-vs-hydrojug' in route else '2026-12-20')
+    assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-21' if route.startswith("comparisons/") else '2026-12-20')
 
 coffee_route='blog/single-serve-coffee-maker-cost-guide/'
 assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-21'

@@ -527,7 +527,7 @@ if __name__ == "__main__":
     for route, links in routes.items():
         file = public / route / "index.html"
         html = file.read_text(encoding="utf-8")
-        changed="2026-12-21" if route in (coffee,bottles) else "2026-12-20"
+        changed="2026-12-21" if route in (coffee,bottles,audio) else "2026-12-20"
         if route in meta:
             title, desc = meta[route]
             section = '<section class="panel np-example">'+examples[route]+'</section>'
@@ -561,5 +561,5 @@ if __name__ == "__main__":
         start = xml.index(loc)+len(loc)
         end = xml.index('</url>',start)
         tail = re.sub(r'<lastmod>.*?</lastmod>', '', xml[start:end])
-        xml = xml[:start]+'<lastmod>'+('2026-12-21' if route in (coffee,bottles) else '2026-12-20')+'</lastmod>'+tail+xml[end:]
+        xml = xml[:start]+'<lastmod>'+('2026-12-21' if route in (coffee,bottles,audio) else '2026-12-20')+'</lastmod>'+tail+xml[end:]
     sitemap_file.write_text(xml,encoding='utf-8')

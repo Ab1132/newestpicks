@@ -1,6 +1,7 @@
 """Build linked, dated shortlists using only records available to price watches."""
 from html import escape
-from market_tools import stock_alerts
+from market_tools import stock_alerts, daily
+from datetime import date
 import json
 from picks import BR, US
 from build_seo import GTM_HEAD, GTM_BODY
@@ -64,16 +65,40 @@ def publish(root):
             {record}<div class="links">{alert}{related}</div>
             <a class="buy" data-store="{'ml' if ml else 'amazon'}" data-affiliate="true" data-product-id="{key}" href="{escape(link)}" target="_blank" rel="sponsored nofollow noopener">{t('Ver na loja ·','View on')} {store} ↗</a></article>""")
         assert cards
+        references=''
+        if not br:
+            observed=daily()['US']
+            groups={}
+            for key in ('B0FQFB8FMG','B0CZPLV566','B09715G57M'):
+                p=observed.get(key,{})
+                if p.get('source')!='https://trackpin.co/p/'+key or p.get('code') or key in warnings:continue
+                day=date.fromisoformat(p['checkedAt'][:10])
+                if day>date.today() or type(p.get('amountCents')) is not int or p['amountCents']<=0:continue
+                route,label=compare[key]
+                entry=f'<strong>{escape(names[key])}</strong> · $' + format(p['amountCents']/100,',.2f') + f' · {day.strftime("%b %d, %Y")} · <a href="{p["source"]}" rel="noopener" target="_blank">TrackPin</a>'
+                groups.setdefault(route,[]).append('<li>'+entry+'</li>')
+                references+=f'<li>{entry} · <a data-np-shortcut="guide" href="/{route}">{label}</a></li>'
+            for route,lines in groups.items():
+                article=root/route/'index.html'
+                doc=article.read_text()
+                marker=doc.index('id="product-picks"')
+                end=doc.index('</h2>',marker)+5
+                block='<div class="np-price-dates"><p>Recorded US prices. Check the current price and version on Amazon.</p><ul>'+''.join(lines)+'</ul></div>'
+                article.write_text(doc[:end]+block+doc[end:])
+            if references:
+                references='<aside><h2>Prices from our buying guides</h2><ul>'+references+'</ul></aside>'
+        else:
+            references='<aside><h2>Qual loja sai mais barata?</h2><p>Compare a mesma versão e voltagem. Um produto de R$ 189 com frete de R$ 24 sai por R$ 213. Outra loja que cobra R$ 205 com entrega grátis economiza R$ 8. Só desconte o cupom se ele aparecer no fechamento do pedido.</p><a href="/br/comparar-precos/">Calcular com meus valores →</a></aside>'
         page=root/path/'index.html'
         page.parent.mkdir(exist_ok=True)
         page.write_text(f"""<!doctype html><html lang="{t('pt-BR','en-US')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>{title} | NewestPicks</title><meta name="robots" content="index,follow"><meta name="description" content="{desc}"><link rel="canonical" href="{url}">
         <meta property="og:title" content="{title}"><meta property="og:url" content="{url}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{BASE}brand-logo.png">
         {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><style>
-        *{{box-sizing:border-box}}body{{margin:0;color:#16392e;background:#f4f8f5;font:16px/1.45 system-ui}}main{{max-width:1100px;margin:auto;padding:20px}}nav,.links,.np-record{{display:flex;gap:12px;flex-wrap:wrap;align-items:center}}nav{{justify-content:space-between}}a{{color:#08614c;text-underline-offset:3px;font-weight:650}}h1{{font-size:clamp(26px,4vw,39px);line-height:1.14;margin-bottom:8px}}p{{max-width:78ch}}section{{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}}article{{display:flex;flex-direction:column;gap:12px;background:white;border:1px solid #d6e5dd;border-radius:16px;padding:16px}}img{{object-fit:contain;display:block;margin:auto}}h2{{font-size:18px;margin:10px 0 0}}.np-record{{gap:7px}}strong{{font-size:22px}}small{{width:100%;color:#47594f}}b{{color:#a23c17}}.links{{margin-top:auto;font-size:14px}}.buy{{text-align:center;text-decoration:none;color:white;background:#075b47;border-radius:10px;padding:12px}}@media(max-width:540px){{img{{float:left;width:90px;height:80px;margin-right:12px}}}}
+        *{{box-sizing:border-box}}body{{margin:0;color:#16392e;background:#f4f8f5;font:16px/1.45 system-ui}}main{{max-width:1100px;margin:auto;padding:20px}}aside{{padding:18px;background:white;border-radius:16px;margin-top:18px}}aside li{{margin:12px 0}}nav,.links,.np-record{{display:flex;gap:12px;flex-wrap:wrap;align-items:center}}nav{{justify-content:space-between}}a{{color:#08614c;text-underline-offset:3px;font-weight:650}}h1{{font-size:clamp(26px,4vw,39px);line-height:1.14;margin-bottom:8px}}p{{max-width:78ch}}section{{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}}article{{display:flex;flex-direction:column;gap:12px;background:white;border:1px solid #d6e5dd;border-radius:16px;padding:16px}}img{{object-fit:contain;display:block;margin:auto}}h2{{font-size:18px;margin:10px 0 0}}.np-record{{gap:7px}}strong{{font-size:22px}}small{{width:100%;color:#47594f}}b{{color:#a23c17}}.links{{margin-top:auto;font-size:14px}}.buy{{text-align:center;text-decoration:none;color:white;background:#075b47;border-radius:10px;padding:12px}}@media(max-width:540px){{img{{float:left;width:90px;height:80px;margin-right:12px}}}}
         </style></head><body>{GTM_BODY}<main><nav><a href="/{home}">← NewestPicks</a><a href="/{t('br/comparar-precos/','amazon-deal-calculator/')}">{t('Calcular preço final','Calculate total cost')}</a></nav>
         <h1>{title}</h1><p>{desc}</p><p>{t('Ordenamos os registros do mais recente ao mais antigo. Confira preço, frete e estoque na loja. Podemos receber comissão pelos links.','Newest records appear first. Check price, shipping and stock at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
-        <section>{''.join(cards)}</section></main></body></html>""")
+        <section>{''.join(cards)}</section>{references}</main></body></html>""")
         assert '<loc>'+url+'</loc>' not in xml
         xml=xml.replace('</urlset>',f'<url><loc>{url}</loc></url></urlset>')
     sitemap.write_text(xml)
