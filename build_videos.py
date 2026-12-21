@@ -520,8 +520,8 @@ if __name__ == "__main__":
                 html=re.sub(r'(<meta (?:name|property)="(?:og:|twitter:)?'+field+r'" content=")[^"]*"',lambda m:m[1]+escape(value)+'"',html)
         items = "".join(f'<a data-np-shortcut="{dest}" href="/{dest}">{label}</a>' for label,dest in links if (public/dest/"index.html").exists())
         label = "Atalhos de compra" if route.startswith("br/") else "Shopping shortcuts"
-        nav = f'<nav class="np-shortcuts" aria-label="{label}">{items}</nav>'
-        style = '<style>.np-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;flex-basis:100%}.np-shortcuts a{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;background:#e8f5f2;color:#104d47;border:1px solid #acd6ce;border-radius:12px;font:600 13px system-ui;text-decoration:none}.np-shortcuts a:is(:hover,:focus-visible){background:#104d47;color:white}</style>'
+        nav = f'<div role="navigation" class="np-shortcuts" aria-label="{label}">{items}</div>'
+        style = '<style>.np-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;flex-basis:100%;padding:0;background:transparent}.np-shortcuts a[data-np-shortcut]{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:38px;max-width:100%;padding:7px 13px;background:#fff;color:#155542;border:1px solid #bfd4c9;border-radius:20px;font:600 13px/1.35 system-ui;text-decoration:none;text-align:center;white-space:normal}.np-shortcuts a[data-np-shortcut]:is(:hover,:focus-visible){background:#e2f2e9;border-color:#54826e}.np-shortcuts a:focus-visible{outline:2px solid #155542;outline-offset:2px}body .hero:has(.np-shortcuts){padding:clamp(16px,2.4vw,26px)}.hero .np-shortcuts+p:last-child{margin:12px 0 0}@media(max-width:540px){.np-shortcuts a[data-np-shortcut]{min-height:44px;flex:1 1 135px}}</style>'
         html=html.replace('</head>',style+'</head>',1).replace('</h1>','</h1>'+nav,1)
         file.write_text(html,encoding="utf-8")
 
