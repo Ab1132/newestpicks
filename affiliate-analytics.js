@@ -198,6 +198,16 @@
     try{
       tab=window.open('about:blank','_blank');
       if(tab){
+        // Ask from the same-origin blank tab while it still has an opener.
+        // Browser preferences ultimately determine which tab is selected.
+        try{
+          const request=tab.document.createElement('script');
+          request.textContent='if(window.opener) window.opener.focus()';
+          tab.document.head.appendChild(request);
+          request.remove();
+        }catch(_){}
+        try{tab.blur();}catch(_){}
+        try{window.focus();}catch(_){}
         tab.opener=null;
         tab.location.replace(link.href);
       }
@@ -209,7 +219,7 @@
       window.gtag('event','np_coupon_blocked',{send_to:measurementId,market:info.market});
       return;
     }
-    try{tab.blur();window.focus();}catch(_){}
+    try{window.focus();}catch(_){}
     recordExit(link,true);
   };
   const pickIds=/*PICK_IDS*/null;
