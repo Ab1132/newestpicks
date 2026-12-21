@@ -326,6 +326,81 @@ def add_mobile_purchase_path(dest):
         target.write_text(updated, encoding="utf-8")
     print("Mobile purchase path added:", len(targets), "pages; existing HTML preserved")
 
+
+def ssd_guides(root):
+    """Compare checkout totals without treating past observations as live prices."""
+    from build_seo import GTM_HEAD, GTM_BODY
+    from price_history import historical_block
+    from picks import US, BR
+    base='https://www.newestpicks.com/'
+    sitemap=root/'sitemap.xml'
+    xml=sitemap.read_text(encoding='utf8')
+    for br in (False,True):
+        def tr(pt,en):return pt if br else en
+        route=tr('br/kingston-nv2-vs-nv3-1tb/','samsung-990-evo-plus-vs-kingston-nv3-1tb/')
+        url=base+route
+        home=tr('br/','')
+        title=tr('Kingston NV2 ou NV3 de 1 TB? Compare o preço final','Samsung 990 EVO Plus vs Kingston NV3 1TB | Total Cost')
+        desc=tr('Compare dois SSDs Kingston de 1 TB com frete e cupom. Veja preços registrados e confira o formato do NV3 antes de escolher.','Compare the Samsung 990 EVO Plus and Kingston NV3 at 1 TB. Check dated prices, then calculate the difference after shipping, tax and discounts.')
+        intro=tr('Para trocar o SSD de um notebook, confirme no manual o comprimento aceito pelo suporte e a interface. O catálogo inclui versões 2230 e 2280 do NV3. O nome NV3 e a capacidade de 1 TB sozinhos não identificam a peça.','For a laptop upgrade, check the supported drive length and interface in the service manual first. The NV3 here is the 2280 model. If your device calls for a shorter 2230 drive, do not pick this one based on capacity alone.')
+        example=tr('Um SSD de R$ 399 com R$ 32 de frete custa R$ 431. Outro de R$ 420 com entrega grátis e cupom de R$ 10 sai por R$ 410. O segundo economiza R$ 21.','A $95 drive with $12 shipping costs $107. A $105 drive with free shipping and a $5 coupon costs $100. With equal tax, the second option saves $7.')
+        data=json.loads((root/home/'catalogo.json').read_text())
+        rows={d['id' if br else 'asin']:d for d in (data if br else data['items'])}
+        cards=[]
+        for key in (tr('B0BBWH1R8H','B0DHLFWBQ1'),'B0DBR3DZWG'):
+            d=rows[key]
+            name=escape((BR if br else US)[key])
+            if br and (d.get('store')!='amazon' or not d.get('affiliate')):raise ValueError(key)
+            link='https://www.amazon.'+tr('com.br','com')+'/dp/'+key+'?tag='+tr('newestpicks-20','newestpicks20-20')
+            detail=tr('/br/#/produto/'+key,'/product/'+key.lower()+'/')
+            record=historical_block(d,br) if not (br and not d.get('date')) else ''
+            fields=''.join(f'<label>{label}<input inputmode="decimal" autocomplete="off" placeholder="{hint}" maxlength="12"></label>' for label,hint in [(tr('Preço na loja','Item price'),tr('Ex. 399,90','e.g. 95.00')),(tr('Frete e taxas','Shipping and tax'),'0'),(tr('Cupom em reais','Discount in dollars'),'0')])
+            cards.append(f"""<article><img src="{escape(d['img'])}" alt="{name}" width="120" height="92" referrerpolicy="no-referrer"><h2>{name}</h2>
+            {record}<a class="buy" data-store="amazon" data-affiliate="true" data-product-id="{key}" href="{link}" target="_blank" rel="sponsored nofollow noopener">{tr('Ver na Amazon','View on Amazon')} ↗</a>
+            <a href="{detail}">{tr('Detalhes do modelo','Model details')}</a>
+            <fieldset><legend>{tr('Calcule em reais','Calculate in USD')}</legend>{fields}<output></output></fieldset></article>""")
+        lang=tr('pt-BR','en-US')
+        html=f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
+        <title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{escape(rows['B0DBR3DZWG']['img'])}">
+        {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/ssd-cost.css"><script src="/ssd-cost.js" defer></script></head>
+        <body>{GTM_BODY}<main><a href="/{home}">NewestPicks</a> / SSD · 1 TB<h1>{title}</h1><p>{intro}</p>
+        <p>{tr('Preços históricos. Confira o valor atual na loja. Podemos receber comissão pelos links de afiliado.','Historical prices. Check current prices at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
+        <div class="pair">{''.join(cards)}</div><p id="result" role="status">{tr('Digite os dois preços para comparar.','Enter both prices to compare.')}</p>
+        <h2>{tr('Quando o frete muda a escolha?','When does shipping change the winner?')}</h2><p>{example}</p>
+        <p>{tr('Use o mesmo meio de pagamento nos dois anúncios. Se o preço já inclui o cupom, deixe o desconto em branco. Em caso de empate, compare prazo de entrega, garantia e vendedor.','Use the same payment method for both listings. If the price already includes a coupon, leave the discount blank. For a tie, compare delivery dates, warranty terms and seller.')}</p>
+        <a href="/{tr('br/escolhas/ssd-interno-ou-externo/','electronics-deals/')}">{tr('SSD interno ou externo?','Explore electronics')}</a> · <a href="/privacy/">{tr('Privacidade','Privacy')}</a></main></body></html>"""
+        (root/route).mkdir(exist_ok=True)
+        (root/route/'index.html').write_text(html,encoding='utf8')
+        assert '<loc>'+url+'</loc>' not in xml
+        xml=xml.replace('</urlset>',f'<url><loc>{url}</loc></url></urlset>')
+    sitemap.write_text(xml,encoding='utf8')
+    (root/'ssd-cost.css').write_text("""
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#143a31;font:16px/1.5 system-ui}main{max-width:940px;margin:auto;padding:22px}h1,h2{line-height:1.16}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:21px}a{color:#075f50;font-weight:650}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:white;border:1px solid #cbded6;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}img{object-fit:contain;align-self:center}article h2{margin:0}.buy,#result{padding:12px;border-radius:10px;background:#075f50;color:white;text-align:center;text-decoration:none;font-weight:700}fieldset{margin:auto 0 0;padding:10px 0 0;border:0;min-width:0}legend{font-weight:700;padding-top:14px}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px}input{width:46%;padding:10px;font:inherit;border:1px solid #91aaa0;border-radius:8px}output{font-weight:bold}.np-record>*{margin-right:8px}small{display:block}@media(max-width:680px){.pair{grid-template-columns:1fr}main{padding:14px}}
+""",encoding='utf8')
+    (root/'ssd-cost.js').write_text(r"""
+(()=>{
+ const br=document.documentElement.lang==='pt-BR', tr=(p,e)=>br?p:e;
+ const money=new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency:tr('BRL','USD')});
+ const fmt=n=>money.format(n/100), cards=[...document.querySelectorAll('article')], result=document.querySelector('#result'), prompt=result.textContent;
+ function cents(raw){
+   if(!/^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(raw))return NaN;
+   const [whole,part='']=raw.split(/[.,]/);
+   return Number(whole)*100+Number(part.padEnd(2,'0'));
+ }
+ function total(card){
+   const values=[...card.querySelectorAll('input')].map(i=>i.value.trim());
+   const [price,fees,discount]=values.map((v,i)=>i&&!v?0:cents(v));
+   const sum=price+fees-discount, valid=Number.isFinite(sum)&&price>0&&discount<=price;
+   card.querySelector('output').textContent=valid?'Total · '+fmt(sum):values.some(Boolean)?tr('Confira os valores. Use 399,90 sem separador de milhar.','Check amounts. Use 399.90 without thousands separators.'):'';
+   return valid?sum:NaN;
+ }
+ document.addEventListener('input',()=>{
+   const [a,b]=cards.map(total);
+   result.textContent=!Number.isFinite(a+b)?prompt:a===b?tr('Mesmo custo final','Same total')+' · '+fmt(a):cards[a<b?0:1].querySelector('h2').textContent+tr(' custa ',' costs ')+fmt(Math.abs(a-b))+tr(' a menos.',' less.');
+ });
+})();
+""",encoding='utf8')
+
 if __name__ == "__main__":
     entries = json.loads((ROOT / "youtube-videos.json").read_text(encoding="utf-8"))
     print("YouTube video sections:", apply(Path(sys.argv[1]), entries))
@@ -363,6 +438,7 @@ if __name__ == "__main__":
         if "</head>" in html and link not in html:
             page.write_text(html.replace("</head>", link + "</head>", 1), encoding="utf-8")
 
+    ssd_guides(public)
     # Short, market-specific paths to existing shopping decisions.
     bottles = "comparisons/owala-freesip-vs-hydrojug-traveler/"
     audio = "comparisons/airpods-pro-3-vs-beats-solo-4/"
@@ -392,6 +468,7 @@ if __name__ == "__main__":
 <p><strong>Before placing the order</strong>, check the final discount line. In this example, adding a qualifying $3 item would bring the eligible subtotal to $25 and reduce it to $20 if the offer applies. Check any shipping change too.</p>"""
     }
     routes = {
+        "electronics-deals/":[("Samsung vs Kingston SSD","samsung-990-evo-plus-vs-kingston-nv3-1tb/")],
         "": [("Shop coupons","amazon-coupons/"),("Under $25","deals-under-25/"),("Shop by video","videos/")],
         "br/": [("Ver cupons","br/cupons/"),("Comparar preços","br/comparar-precos/"),("Vi no vídeo","br/videos/")],
         calc: [("Find Amazon coupons","amazon-coupons/"),("Check coupon rules",guide)],
@@ -401,12 +478,12 @@ if __name__ == "__main__":
         "br/comparar-precos/":[("Ver cupons","br/cupons/"),("Comparar lojas","br/guias/comparar-amazon-mercado-livre/")],
         bottles:[("Compare the 32 oz Owala instead","choose/owala-32-vs-hydrojug-40/"),("FreeSip review","reviews/owala-freesip-review/")],
         audio:[("Compare more headphones","shopping/headphones-earbuds/"),("Commute guide","blog/headphones-for-commuting-and-travel/")],
-        "videos/":[("Find a model","models/"),("Compare options","choose/")],
-        "br/videos/":[("Buscar por modelo","br/modelos/"),("Comparar opções","br/escolhas/")],
+        "videos/":[("Compare 1 TB SSDs","samsung-990-evo-plus-vs-kingston-nv3-1tb/"),("Find a model","models/"),("Compare options","choose/")],
+        "br/videos/":[("Comparar SSDs","br/kingston-nv2-vs-nv3-1tb/"),("Buscar por modelo","br/modelos/"),("Comparar opções","br/escolhas/")],
         "shopping/water-bottles/":[("FreeSip vs Traveler",bottles)],
         "shopping/headphones-earbuds/":[("AirPods Pro 3 vs Beats Solo 4",audio)],
         "br/ofertas/casa-e-cozinha/":[("Air fryer de 4 ou 6 L?","br/escolhas/air-fryer-4-ou-6-litros/"),("Custo do café","br/custo-do-cafe/")],
-        "br/ofertas/informatica/":[("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
+        "br/ofertas/informatica/":[("NV2 ou NV3?","br/kingston-nv2-vs-nv3-1tb/"),("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
     }
     for route, links in routes.items():
         file = public / route / "index.html"
