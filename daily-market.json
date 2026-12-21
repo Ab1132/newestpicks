@@ -1,10 +1,10 @@
 {
   "US": {
     "B0CNY1YVDD": {
-      "source": "https://trackpin.co/p/B0CNY1YVDD",
       "amountCents": 5999,
-      "checkedAt": "2026-12-17T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0CNY1YVDD"
     },
     "B0DHLFWBQ1": {
       "source": "https://trackpin.co/p/B0DHLFWBQ1",
@@ -13,46 +13,70 @@
       "dateOnly": true
     },
     "B00DI342B4": {
-      "source": "https://trackpin.co/p/B00DI342B4",
       "amountCents": 17999,
-      "checkedAt": "2026-12-20T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B00DI342B4"
     },
     "B0DP5JNLQR": {
-      "source": "https://trackpin.co/p/B0DP5JNLQR",
       "amountCents": 19999,
-      "checkedAt": "2026-12-15T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0DP5JNLQR"
     },
     "B0DVD67F76": {
-      "source": "https://trackpin.co/p/B0DVD67F76",
       "amountCents": 8995,
-      "checkedAt": "2026-12-16T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0DVD67F76"
     },
     "B0DBR3DZWG": {
-      "source": "https://trackpin.co/p/B0DBR3DZWG",
       "amountCents": 15749,
-      "checkedAt": "2026-12-20T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0DBR3DZWG"
     },
     "B0G8HN99MK": {
-      "source": "https://trackpin.co/p/B0G8HN99MK",
       "amountCents": 29999,
-      "checkedAt": "2026-12-19T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0G8HN99MK"
     },
     "B0H4TKY7WG": {
-      "source": "https://trackpin.co/p/B0H4TKY7WG",
       "amountCents": 8999,
-      "checkedAt": "2026-12-18T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0H4TKY7WG"
     },
     "B08VM9JN7H": {
-      "source": "https://trackpin.co/p/B08VM9JN7H",
       "amountCents": 14997,
-      "checkedAt": "2026-12-18T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B08VM9JN7H"
+    },
+    "B0CXJ97TV1": {
+      "amountCents": 7366,
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0CXJ97TV1"
+    },
+    "B089F7N4XF": {
+      "amountCents": 3093,
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B089F7N4XF"
+    },
+    "B01K2FQ4DE": {
+      "amountCents": 19399,
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B01K2FQ4DE"
+    },
+    "B0HJR4D8PM": {
+      "amountCents": 16999,
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0HJR4D8PM"
     }
   },
   "BR": {},
