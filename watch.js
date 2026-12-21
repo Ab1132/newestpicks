@@ -16,6 +16,7 @@
   return (Number(a)*100+Number(b.padEnd(2,'0')))||NaN;
  }
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ const requested=new URLSearchParams(location.search).get('track');
  const host=document.createElement('div');
  strip.before(host);
  const root=host.attachShadow({mode:'open'});
@@ -104,6 +105,10 @@
   try{
    const data=await (await fetch(prefix+'watch.json',{cache:'no-cache'})).json();
    items=data.items;filter();render();submit.disabled=false;
+   if(requested&&Object.hasOwn(items,requested)){
+    q.value=requested;filter();list.value=requested;list.onchange();
+    requestAnimationFrame(()=>{host.scrollIntoView({block:'center'});goal.focus({preventScroll:true})});
+   }
    if(data.top.length&&Date.now()-Date.parse(data.end)<10*86400000){
     const ol=document.createElement('ol'),head=document.createElement('h3');
     head.textContent=t('Mais clicados entre os destaques · 7 dias até ','Most clicked among our picks · 7 days through ')+displayDate(data.end);
@@ -114,6 +119,7 @@
   }catch{ready=false;status.textContent=t('Feche e abra para tentar novamente.','Close and reopen to retry.')}
  }
  el('details').ontoggle=()=>{if(el('details').open)load()};
+ if(requested&&/^[A-Za-z0-9_-]{1,80}$/.test(requested))el("details").open=true;
  if(Object.keys(saved).length||document.querySelector('script[data-top]'))load();
  const sync=()=>{host.style.display=strip.hidden?'none':'block'};
  new MutationObserver(sync).observe(strip,{attributes:true,attributeFilter:['hidden']});sync();

@@ -38,6 +38,8 @@
   const n=ev.detail.total;
   window.gtag?.('event','np_search_results',{market:br?'BR':'US',result_range:!n?'zero':n<6?'1-5':n<21?'6-20':'21+'});
  });
+ const currency=new Intl.NumberFormat(t('pt-BR','en-US'),{style:'currency',currency:t('BRL','USD')});
+ const dateFormat=new Intl.DateTimeFormat(t('pt-BR','en-US'),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
  const allForms=[form,document.querySelector('.np-float-form')].filter(Boolean);
  allForms.forEach((f,i)=>{
   const field=f.querySelector('input'),box=document.createElement('div');
@@ -66,6 +68,22 @@
     const a=document.createElement('a'),img=document.createElement('img'),name=document.createElement('span');
     img.alt='';img.width=44;img.height=44;img.src=p.img;img.referrerPolicy='no-referrer';
     name.textContent=p.t;
+    const history=p.historicalPrice;
+    if(!br&&history?.amountCents>0&&!history.code&&Number.isFinite(Date.parse(history.checkedAt))){
+     const line=document.createElement('small');
+     line.style.display='block';
+     line.textContent='Past price '+currency.format(history.amountCents/100)+' · '+dateFormat.format(new Date(history.checkedAt));
+     name.append(line);
+    }else if(br&&p.price>0&&p.priceBasis!=='amazon_api'&&p.priceHtml){
+     const day=p.priceHtml.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+     if(day){
+      const line=document.createElement('small');
+      line.style.display='block';
+      line.textContent='Registro de '+day[0]+' · '+currency.format(p.price/100);
+      name.append(line);
+     }
+    }
+    img.onerror=()=>{img.hidden=true};
     a.href=br?'#/produto/'+p.id:'#/deal/'+p.asin;
     a.append(img,name);box.append(a);
    }

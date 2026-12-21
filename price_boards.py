@@ -1,0 +1,72 @@
+"""Build linked, dated shortlists using only records available to price watches."""
+from html import escape
+from datetime import date
+import json
+from picks import BR, US
+from build_seo import GTM_HEAD, GTM_BODY
+from price_history import historical_block
+
+BASE='https://www.newestpicks.com/'
+PAIRS={
+ 'samsung-990-evo-plus-vs-kingston-nv3-1tb/':('B0DHLFWBQ1 B0DBR3DZWG','Samsung vs Kingston'),
+ 'kitchenaid-artisan-vs-bowl-lift/':('B0000635XA B0G8HN99MK','Compare mixers'),
+ 'owala-32-vs-hydrojug-40-refills/':('B085DVNHHK B0CQVWW5QK','Compare bottles'),
+ 'br/kingston-nv2-vs-nv3-1tb/':('B0BBWH1R8H B0DBR3DZWG','NV2 ou NV3?'),
+ 'br/logitech-m170-vs-mx-master-3s/':('B0BPP8DRKL B0FNV6GP6K','Comparar mouses'),
+ 'br/air-fryer-walita-62-vs-duplo-cesto/':('B0D98VK8PP B0DY2MB9WT','Comparar air fryers'),
+}
+
+def publish(root):
+    sitemap=root/'sitemap.xml'
+    xml=sitemap.read_text()
+    for br,names in [(False,US),(True,BR)]:
+        def t(pt,en):return pt if br else en
+        home=t('br/','')
+        path=t('br/precos-registrados/','price-checks/')
+        url=BASE+path
+        title=t('Preços registrados na Amazon Brasil e no Mercado Livre','Amazon US price checks by product and date')
+        desc=t('Compare preços anteriores por modelo e data. Escolha o valor que gostaria de pagar e acompanhe novas leituras neste navegador.','Compare recorded prices by model and date. Pick a target price and check for lower observations when you return.')
+        raw=json.loads((root/home/'catalogo.json').read_text())
+        rows={d['id' if br else 'asin']:d for d in (raw if br else raw['items'])}
+        prices=json.loads((root/home/'watch.json').read_text())['items']
+        compare={k:(route,label) for route,(keys,label) in PAIRS.items() if route.startswith('br/')==br for k in keys.split()}
+        cards=[]
+        for key in sorted((k for k in names if k in prices),key=lambda k:prices[k][2],reverse=True):
+            row=rows[key]
+            if not row.get('img') or row.get('imgExpiry') or row.get('linkOnly'):continue
+            if br and not row.get('affiliate'):continue
+            ml=br and row['store']=='ml'
+            store='Mercado Livre' if ml else 'Amazon'
+            link=row['url'] if br else 'https://www.amazon.com/dp/'+key+'?tag=newestpicks20-20'
+            detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
+            target=f'/{home}?market={t("br","us")}&amp;track={key}'
+            alert=f'<a data-np-shortcut="watch" href="{target}">{t("Definir preço-alvo","Set a price alert")}</a>'
+            related=''
+            if key in compare:
+                route,label=compare[key]
+                related=f'<a data-np-shortcut="compare" href="/{route}">{label} →</a>'
+            product=root/(home+('produto/' if br else 'product/')+key.lower())/'index.html'
+            if product.is_file():
+                doc=product.read_text()
+                if '</h1>' in doc:
+                    product.write_text(doc.replace('</h1>','</h1><p class="np-price-path">'+alert+(' · '+related if related else '')+'</p>',1))
+            name=escape(names[key])
+            record=historical_block(row,br)
+            if not record:continue
+            cards.append(f"""<article><a href="{detail}"><img alt="" width="160" height="120" loading="{'eager' if len(cards)<3 else 'lazy'}" referrerpolicy="no-referrer" src="{escape(row['img'])}"><h2>{name}</h2></a>
+            {record}<div class="links">{alert}{related}</div>
+            <a class="buy" data-store="{'ml' if ml else 'amazon'}" data-affiliate="true" data-product-id="{key}" href="{escape(link)}" target="_blank" rel="sponsored nofollow noopener">{t('Ver na loja','View on')} · {store} ↗</a></article>""")
+        assert cards
+        page=root/path/'index.html'
+        page.parent.mkdir(exist_ok=True)
+        page.write_text(f"""<!doctype html><html lang="{t('pt-BR','en-US')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{title} | NewestPicks</title><meta name="robots" content="index,follow"><meta name="description" content="{desc}"><link rel="canonical" href="{url}">
+        <meta property="og:title" content="{title}"><meta property="og:url" content="{url}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{BASE}brand-logo.png">
+        {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><style>
+        *{{box-sizing:border-box}}body{{margin:0;color:#16392e;background:#f4f8f5;font:16px/1.45 system-ui}}main{{max-width:1100px;margin:auto;padding:20px}}nav,.links,.np-record{{display:flex;gap:12px;flex-wrap:wrap;align-items:center}}nav{{justify-content:space-between}}a{{color:#08614c;text-underline-offset:3px;font-weight:650}}h1{{font-size:clamp(26px,4vw,39px);line-height:1.14;margin-bottom:8px}}p{{max-width:78ch}}section{{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}}article{{display:flex;flex-direction:column;gap:12px;background:white;border:1px solid #d6e5dd;border-radius:16px;padding:16px}}img{{object-fit:contain;display:block;margin:auto}}h2{{font-size:18px;margin:10px 0 0}}.np-record{{gap:7px}}strong{{font-size:22px}}small{{width:100%;color:#47594f}}b{{color:#a23c17}}.links{{margin-top:auto;font-size:14px}}.buy{{text-align:center;text-decoration:none;color:white;background:#075b47;border-radius:10px;padding:12px}}@media(max-width:540px){{img{{float:left;width:90px;height:80px;margin-right:12px}}}}
+        </style></head><body>{GTM_BODY}<main><nav><a href="/{home}">← NewestPicks</a><a href="/{t('br/comparar-precos/','amazon-deal-calculator/')}">{t('Calcular preço final','Calculate total cost')}</a></nav>
+        <h1>{title}</h1><p>{desc}</p><p>{t('Ordenamos os registros do mais recente ao mais antigo. Confira preço, frete e estoque na loja. Podemos receber comissão pelos links.','Newest records appear first. Check price, shipping and stock at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
+        <section>{''.join(cards)}</section></main></body></html>""")
+        assert '<loc>'+url+'</loc>' not in xml
+        xml=xml.replace('</urlset>',f'<url><loc>{url}</loc></url></urlset>')
+    sitemap.write_text(xml)

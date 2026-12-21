@@ -455,6 +455,8 @@ if __name__ == "__main__":
     ssd_guides(public)
     from market_tools import publish as publish_market_tools
     publish_market_tools(public)
+    from price_boards import publish as publish_boards
+    publish_boards(public)
     # Short, market-specific paths to existing shopping decisions.
     bottles = "comparisons/owala-freesip-vs-hydrojug-traveler/"
     audio = "comparisons/airpods-pro-3-vs-beats-solo-4/"
@@ -502,6 +504,10 @@ if __name__ == "__main__":
         "br/ofertas/casa-e-cozinha/":[("Walita 6,2 ou 7,1 L?","br/air-fryer-walita-62-vs-duplo-cesto/"),("Air fryer de 4 ou 6 L?","br/escolhas/air-fryer-4-ou-6-litros/"),("Custo do café","br/custo-do-cafe/")],
         "br/ofertas/informatica/":[("M170 ou MX Master 3S?","br/logitech-m170-vs-mx-master-3s/"),("NV2 ou NV3?","br/kingston-nv2-vs-nv3-1tb/"),("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
     }
+    for route in ("",calc,"amazon-coupons/","electronics-deals/","kitchen-deals/"):
+        routes[route].insert(0,("Price checks","price-checks/"))
+    for route in ("br/","br/comparar-precos/","br/cupons/"):
+        routes[route].insert(0,("Preços registrados","br/precos-registrados/"))
     for route, links in routes.items():
         file = public / route / "index.html"
         html = file.read_text(encoding="utf-8")
