@@ -593,6 +593,8 @@ def restore_observed_prices():
  if not path.is_file():return
  observations=json.loads(path.read_text(encoding="utf-8"))
  review=json.loads(path.with_name("br-price-review.json").read_text(encoding="utf-8"))
+ from market_tools import brazil
+ brazil(observations)
  held=0
  for d in PRODUCTS:
   if d.get("priceBasis")=="amazon_api":continue

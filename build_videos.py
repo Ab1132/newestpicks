@@ -346,33 +346,47 @@ def ssd_guides(root):
         example=tr('Um SSD de R$ 399 com R$ 32 de frete custa R$ 431. Outro de R$ 420 com entrega grátis e cupom de R$ 10 sai por R$ 410. O segundo economiza R$ 21.','A $95 drive with $12 shipping costs $107. A $105 drive with free shipping and a $5 coupon costs $100. With equal tax, the second option saves $7.')
         data=json.loads((root/home/'catalogo.json').read_text())
         rows={d['id' if br else 'asin']:d for d in (data if br else data['items'])}
-        cards=[]
-        for key in (tr('B0BBWH1R8H','B0DHLFWBQ1'),'B0DBR3DZWG'):
-            d=rows[key]
-            name=escape((BR if br else US)[key])
-            if br and (d.get('store')!='amazon' or not d.get('affiliate')):raise ValueError(key)
-            link='https://www.amazon.'+tr('com.br','com')+'/dp/'+key+'?tag='+tr('newestpicks-20','newestpicks20-20')
-            detail=tr('/br/#/produto/'+key,'/product/'+key.lower()+'/')
-            record=historical_block(d,br) if not (br and not d.get('date')) else ''
-            fields=''.join(f'<label>{label}<input inputmode="decimal" autocomplete="off" placeholder="{hint}" maxlength="12"></label>' for label,hint in [(tr('Preço na loja','Item price'),tr('Ex. 399,90','e.g. 95.00')),(tr('Frete e taxas','Shipping and tax'),'0'),(tr('Cupom em reais','Discount in dollars'),'0')])
-            cards.append(f"""<article><img src="{escape(d['img'])}" alt="{name}" width="120" height="92" referrerpolicy="no-referrer"><h2>{name}</h2>
-            {record}<a class="buy" data-store="amazon" data-affiliate="true" data-product-id="{key}" href="{link}" target="_blank" rel="sponsored nofollow noopener">{tr('Ver na Amazon','View on Amazon')} ↗</a>
-            <a href="{detail}">{tr('Detalhes do modelo','Model details')}</a>
-            <fieldset><legend>{tr('Calcule em reais','Calculate in USD')}</legend>{fields}<output></output></fieldset></article>""")
-        lang=tr('pt-BR','en-US')
-        html=f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
-        <title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{escape(rows['B0DBR3DZWG']['img'])}">
-        {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/ssd-cost.css"><script src="/ssd-cost.js" defer></script></head>
-        <body>{GTM_BODY}<main><a href="/{home}">NewestPicks</a> / SSD · 1 TB<h1>{title}</h1><p>{intro}</p>
-        <p>{tr('Preços históricos. Confira o valor atual na loja. Podemos receber comissão pelos links de afiliado.','Historical prices. Check current prices at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
-        <div class="pair">{''.join(cards)}</div><p id="result" role="status">{tr('Digite os dois preços para comparar.','Enter both prices to compare.')}</p>
-        <h2>{tr('Quando o frete muda a escolha?','When does shipping change the winner?')}</h2><p>{example}</p>
-        <p>{tr('Use o mesmo meio de pagamento nos dois anúncios. Se o preço já inclui o cupom, deixe o desconto em branco. Em caso de empate, compare prazo de entrega, garantia e vendedor.','Use the same payment method for both listings. If the price already includes a coupon, leave the discount blank. For a tie, compare delivery dates, warranty terms and seller.')}</p>
-        <a href="/{tr('br/escolhas/ssd-interno-ou-externo/','electronics-deals/')}">{tr('SSD interno ou externo?','Explore electronics')}</a> · <a href="/privacy/">{tr('Privacidade','Privacy')}</a></main></body></html>"""
-        (root/route).mkdir(exist_ok=True)
-        (root/route/'index.html').write_text(html,encoding='utf8')
-        assert '<loc>'+url+'</loc>' not in xml
-        xml=xml.replace('</urlset>',f'<url><loc>{url}</loc></url></urlset>')
+        def render(route,title,desc,intro,example,pair,related):
+            nonlocal xml
+            url=base+route
+            cards=[]
+            for key in pair:
+                d=rows[key]
+                name=escape((BR if br else US)[key])
+                if br and (d.get('store')!='amazon' or not d.get('affiliate')):raise ValueError(key)
+                link='https://www.amazon.'+tr('com.br','com')+'/dp/'+key+'?tag='+tr('newestpicks-20','newestpicks20-20')
+                detail=tr('/br/#/produto/'+key,'/product/'+key.lower()+'/')
+                record=historical_block(d,br) if not (br and not d.get('date')) else ''
+                fields=''.join(f'<label>{label}<input inputmode="decimal" autocomplete="off" placeholder="{hint}" maxlength="12"></label>' for label,hint in [(tr('Preço na loja','Item price'),tr('Ex. 399,90','e.g. 95.00')),(tr('Frete e taxas','Shipping and tax'),'0'),(tr('Cupom em reais','Discount in dollars'),'0')])
+                cards.append(f"""<article><img src="{escape(d['img'])}" alt="{name}" width="120" height="92" referrerpolicy="no-referrer"><h2>{name}</h2>
+                {record}<a class="buy" data-store="amazon" data-affiliate="true" data-product-id="{key}" href="{link}" target="_blank" rel="sponsored nofollow noopener">{tr('Ver na Amazon','View on Amazon')} ↗</a>
+                <a href="{detail}">{tr('Detalhes do modelo','Model details')}</a>
+                <fieldset><legend>{tr('Calcule em reais','Calculate in USD')}</legend>{fields}<output></output></fieldset></article>""")
+            lang=tr('pt-BR','en-US')
+            html=f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
+            <title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{escape(rows[pair[1]]['img'])}">
+            {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/ssd-cost.css"><script src="/ssd-cost.js" defer></script></head>
+            <body>{GTM_BODY}<main><a href="/{home}">NewestPicks</a> / {tr('Comparar modelos','Compare models')}<h1>{title}</h1><p>{intro}</p>
+            <p>{tr('Preços históricos. Confira o valor atual na loja. Podemos receber comissão pelos links de afiliado.','Historical prices. Check current prices at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
+            <div class="pair">{''.join(cards)}</div><p id="result" role="status">{tr('Digite os dois preços para comparar.','Enter both prices to compare.')}</p>
+            <h2>{tr('Faça as contas antes de comprar','Before you buy')}</h2><p>{example}</p>
+            <p>{tr('Use o mesmo meio de pagamento nos dois anúncios. Se o preço já inclui o cupom, deixe o desconto em branco. Em caso de empate, compare prazo de entrega, garantia e vendedor.','Use the same payment method for both listings. If the price already includes a coupon, leave the discount blank. For a tie, compare delivery dates, warranty terms and seller.')}</p>
+            <a href="/{related}">{tr('Mais opções','Explore more options')}</a> · <a href="/privacy/">{tr('Privacidade','Privacy')}</a></main></body></html>"""
+            (root/route).mkdir(exist_ok=True)
+            (root/route/'index.html').write_text(html,encoding='utf8')
+            assert '<loc>'+url+'</loc>' not in xml
+            xml=xml.replace('</urlset>',f'<url><loc>{url}</loc></url></urlset>')
+        render(route,title,desc,intro,example,(tr('B0BBWH1R8H','B0DHLFWBQ1'),'B0DBR3DZWG'),tr('br/escolhas/ssd-interno-ou-externo/','electronics-deals/'))
+        # Reuse the same checkout calculator with a separate buying decision per pair.
+        category=tr('br/ofertas/informatica/','electronics-deals/')
+        additional=[
+         (True,'br/air-fryer-walita-62-vs-duplo-cesto/','Walita 6,2 L ou duplo cesto de 7,1 L?', 'Compare air fryers Walita de 110 V pelo espaço dos cestos, rotina de preparo e custo com frete.', 'B0D98VK8PP','B0DY2MB9WT','Para preparar uma porção grande, meça o espaço útil da base. Para peixe e batata em porções separadas, compare os dois cestos e confirme os controles disponíveis. Os 7,1 litros são a capacidade total. Confira a tensão de 110 V nas duas ofertas.', 'Se você cozinha duas receitas juntas só uma vez por mês, uma diferença de R$ 120 representa R$ 10 por uso do segundo cesto no primeiro ano.','br/ofertas/casa-e-cozinha/'),
+         (True,'br/logitech-m170-vs-mx-master-3s/','Logitech M170 ou MX Master 3S?', 'Escolha um mouse para trabalhar em casa ou levar na mochila. Confira conexão, espaço e preço final dos dois Logitech.', 'B0BPP8DRKL','B0FNV6GP6K','Para trabalhar em dois lugares, confira as portas livres no notebook e qual receptor acompanha cada anúncio. Para planilhas largas, veja se a rolagem horizontal do MX Master 3S faz diferença no aplicativo que você usa. Teste o alcance do polegar antes de escolher pelo número de botões.', 'Some o adaptador se o notebook só tem USB-C e o receptor exige USB-A. Um mouse de R$ 65 com adaptador de R$ 35 custa R$ 100 antes do frete.',category),
+         (False,'kitchenaid-artisan-vs-bowl-lift/','KitchenAid Artisan 5 qt vs 5.5 qt bowl-lift','Compare two KitchenAid stand mixers by cabinet clearance, batch size, accessories and delivered cost.','B0000635XA','B0G8HN99MK','Measure the clearance under your cabinets with room to remove the bowl. The Artisan needs space to tilt the head. With the bowl-lift model, check the height and the space needed to lower and remove the bowl. For bread, compare the dough limits in each manual before choosing by volume.', 'An extra half quart adds 10% to the nominal capacity of a 5 qt bowl. That does not establish a 10% increase in dough weight. Count the cost of replacing any incompatible spare bowls.','kitchen-deals/'),
+         (False,'owala-32-vs-hydrojug-40-refills/','Owala 32 oz vs HydroJug 40 oz for a full shift','Count refills for an 80 oz shift and compare the delivered cost of the Owala FreeSip and HydroJug Traveler.','B085DVNHHK','B0CQVWW5QK','For an 80 oz day with one refill at lunch, two full 40 oz bottles cover the shift. Two 32 oz fills leave 16 oz to find elsewhere. If you pass a fountain throughout the day, try the smaller bottle in your bag and check lid clearance before paying for more capacity.', 'A $32 bottle that needs an $8 holder costs as much as a $40 bottle that fits your existing holder. Measure the base and the narrowest point of your holder.','shopping/water-bottles/')]
+        for region,slug,heading,summary,first,second,advice,math,related in additional:
+            if region==br:
+                render(slug,heading,summary,advice,math,(first,second),related)
     sitemap.write_text(xml,encoding='utf8')
     (root/'ssd-cost.css').write_text("""
 *{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#143a31;font:16px/1.5 system-ui}main{max-width:940px;margin:auto;padding:22px}h1,h2{line-height:1.16}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:21px}a{color:#075f50;font-weight:650}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:white;border:1px solid #cbded6;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}img{object-fit:contain;align-self:center}article h2{margin:0}.buy,#result{padding:12px;border-radius:10px;background:#075f50;color:white;text-align:center;text-decoration:none;font-weight:700}fieldset{margin:auto 0 0;padding:10px 0 0;border:0;min-width:0}legend{font-weight:700;padding-top:14px}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px}input{width:46%;padding:10px;font:inherit;border:1px solid #91aaa0;border-radius:8px}output{font-weight:bold}.np-record>*{margin-right:8px}small{display:block}@media(max-width:680px){.pair{grid-template-columns:1fr}main{padding:14px}}
@@ -439,6 +453,8 @@ if __name__ == "__main__":
             page.write_text(html.replace("</head>", link + "</head>", 1), encoding="utf-8")
 
     ssd_guides(public)
+    from market_tools import publish as publish_market_tools
+    publish_market_tools(public)
     # Short, market-specific paths to existing shopping decisions.
     bottles = "comparisons/owala-freesip-vs-hydrojug-traveler/"
     audio = "comparisons/airpods-pro-3-vs-beats-solo-4/"
@@ -480,10 +496,11 @@ if __name__ == "__main__":
         audio:[("Compare more headphones","shopping/headphones-earbuds/"),("Commute guide","blog/headphones-for-commuting-and-travel/")],
         "videos/":[("Compare 1 TB SSDs","samsung-990-evo-plus-vs-kingston-nv3-1tb/"),("Find a model","models/"),("Compare options","choose/")],
         "br/videos/":[("Comparar SSDs","br/kingston-nv2-vs-nv3-1tb/"),("Buscar por modelo","br/modelos/"),("Comparar opções","br/escolhas/")],
-        "shopping/water-bottles/":[("FreeSip vs Traveler",bottles)],
+        "kitchen-deals/":[("Compare KitchenAid mixers","kitchenaid-artisan-vs-bowl-lift/")],
+        "shopping/water-bottles/":[("Plan refills for a shift","owala-32-vs-hydrojug-40-refills/"),("FreeSip vs Traveler",bottles)],
         "shopping/headphones-earbuds/":[("AirPods Pro 3 vs Beats Solo 4",audio)],
-        "br/ofertas/casa-e-cozinha/":[("Air fryer de 4 ou 6 L?","br/escolhas/air-fryer-4-ou-6-litros/"),("Custo do café","br/custo-do-cafe/")],
-        "br/ofertas/informatica/":[("NV2 ou NV3?","br/kingston-nv2-vs-nv3-1tb/"),("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
+        "br/ofertas/casa-e-cozinha/":[("Walita 6,2 ou 7,1 L?","br/air-fryer-walita-62-vs-duplo-cesto/"),("Air fryer de 4 ou 6 L?","br/escolhas/air-fryer-4-ou-6-litros/"),("Custo do café","br/custo-do-cafe/")],
+        "br/ofertas/informatica/":[("M170 ou MX Master 3S?","br/logitech-m170-vs-mx-master-3s/"),("NV2 ou NV3?","br/kingston-nv2-vs-nv3-1tb/"),("SSD interno ou externo?","br/escolhas/ssd-interno-ou-externo/"),("ABNT2 ou americano?","br/escolhas/teclado-abnt2-ou-americano/")],
     }
     for route, links in routes.items():
         file = public / route / "index.html"

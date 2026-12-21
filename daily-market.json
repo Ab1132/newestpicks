@@ -1,0 +1,64 @@
+{
+  "US": {
+    "B0CNY1YVDD": {
+      "source": "https://trackpin.co/p/B0CNY1YVDD",
+      "amountCents": 5999,
+      "checkedAt": "2026-12-17T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0DHLFWBQ1": {
+      "source": "https://trackpin.co/p/B0DHLFWBQ1",
+      "amountCents": 23999,
+      "checkedAt": "2026-12-20T00:00:00Z",
+      "dateOnly": true
+    },
+    "B00DI342B4": {
+      "source": "https://trackpin.co/p/B00DI342B4",
+      "amountCents": 17999,
+      "checkedAt": "2026-12-20T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0DP5JNLQR": {
+      "source": "https://trackpin.co/p/B0DP5JNLQR",
+      "amountCents": 19999,
+      "checkedAt": "2026-12-15T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0DVD67F76": {
+      "source": "https://trackpin.co/p/B0DVD67F76",
+      "amountCents": 8995,
+      "checkedAt": "2026-12-16T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0DBR3DZWG": {
+      "source": "https://trackpin.co/p/B0DBR3DZWG",
+      "amountCents": 15749,
+      "checkedAt": "2026-12-20T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0G8HN99MK": {
+      "source": "https://trackpin.co/p/B0G8HN99MK",
+      "amountCents": 29999,
+      "checkedAt": "2026-12-19T00:00:00Z",
+      "dateOnly": true
+    },
+    "B0H4TKY7WG": {
+      "source": "https://trackpin.co/p/B0H4TKY7WG",
+      "amountCents": 8999,
+      "checkedAt": "2026-12-18T00:00:00Z",
+      "dateOnly": true
+    },
+    "B08VM9JN7H": {
+      "source": "https://trackpin.co/p/B08VM9JN7H",
+      "amountCents": 14997,
+      "checkedAt": "2026-12-18T00:00:00Z",
+      "dateOnly": true
+    }
+  },
+  "BR": {},
+  "ranking": {
+    "end": null,
+    "US": {},
+    "BR": {}
+  }
+}

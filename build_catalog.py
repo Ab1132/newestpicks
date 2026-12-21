@@ -184,6 +184,18 @@ def main():
             checked=parse_date(p.get('checkedAt'))
             old=parse_date((price_rows.get(a) or {}).get('checkedAt'))
             if checked and (not old or checked>old): price_rows[a]=p
+    from market_tools import daily
+    daily_ids=set()
+    for a,p in daily()['US'].items():
+        old=price_rows.get(a) or {}
+        checked=parse_date(p.get('checkedAt'))
+        previous=parse_date(old.get('checkedAt'))
+        if (checked and checked<=now and (not previous or checked.date()>previous.date())
+            and p.get('source')=='https://trackpin.co/p/'+a and type(p.get('amountCents')) is int
+            and 0<p['amountCents']<=100000000 and not old.get('code')):
+            if old:prior_prices[a]=old
+            price_rows[a]=p
+            daily_ids.add(a)
     for d in all_items:
         p=price_rows.get(d['asin'])
         if not isinstance(p,dict): continue
@@ -212,7 +224,7 @@ def main():
             d['historicalPrice'].update(referenceCents=reference,referenceType=kind)
     for d in all_items:
         p=d.get('promo')
-        if p and not active(d,now): d['historicalPromo']={k:p[k] for k in ('percent','observedAt','hideAfter','source') if k in p}
+        if p and not active(d,now) and d['asin'] not in daily_ids: d['historicalPromo']={k:p[k] for k in ('percent','observedAt','hideAfter','source') if k in p}
     from price_history import us_discount, historical_block
     for d in all_items:
         if pct:=us_discount(d):

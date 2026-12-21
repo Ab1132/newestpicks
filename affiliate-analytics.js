@@ -212,6 +212,7 @@
     try{tab.blur();window.focus();}catch(_){}
     recordExit(link,true);
   };
+  const pickIds=/*PICK_IDS*/null;
   function recordExit(a,coupon=false){
     const info=destination(a);
     if(!info)return;
@@ -224,6 +225,9 @@
     const productId=info.asin||selectedId||(info.market==='BR'
       ? ((item&&item.dataset&&item.dataset.id)||((hash.match(/^#\/produto\/([^/?#]+)/)||[])[1])||'')
       : ((location.pathname.match(/^\/product\/([a-z0-9]{10})\/?$/i)||[])[1]||'').toUpperCase());
+    if(!coupon&&pickIds?.[info.market]?.includes(productId)){
+      window.gtag('event','np_pick_'+info.market+'_'+productId,{send_to:measurementId,transport_type:'beacon'});
+    }
     const placement=coupon?(info.market==='BR'?'br_coupon':'us_coupon'):
       inside('.np-topic')?'video_topic':
       inside('.calc-model')?'calculator':
