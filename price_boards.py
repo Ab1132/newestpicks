@@ -24,7 +24,7 @@ def publish(root):
         home=t('br/','')
         path=t('br/precos-registrados/','price-checks/')
         url=BASE+path
-        title=t('Preços registrados na Amazon Brasil e no Mercado Livre','Amazon US price checks by product and date')
+        title=t('Preços da Amazon Brasil e do Mercado Livre','Amazon US price checks by product and date')
         desc=t('Compare preços anteriores por modelo e data. Escolha o valor que gostaria de pagar e acompanhe novas leituras neste navegador.','Compare recorded prices by model and date. Pick a target price and check for lower observations when you return.')
         raw=json.loads((root/home/'catalogo.json').read_text())
         rows={d['id' if br else 'asin']:d for d in (raw if br else raw['items'])}
