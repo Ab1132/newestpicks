@@ -222,6 +222,151 @@
     try{window.focus();}catch(_){}
     recordExit(link,true);
   };
+  // Coupon handoff stays in the new tab only. Never put a code in a URL or analytics.
+  function installCouponDialog(){
+    if(!document.querySelector('button[data-br-reveal],button[data-coupon-code],button.codebutton[data-asin]') &&
+       !['/','/br/','/amazon-coupons/','/br/cupons/'].includes(location.pathname) &&
+       !sessionStorageSafePending())return;
+    function sessionStorageSafePending(){
+      try{return !!sessionStorage.getItem('np.pendingCoupon.v1')}catch(_){return false}
+    }
+    const selector='button[data-br-reveal],button[data-coupon-code],button.codebutton[data-asin]';
+    const br=location.pathname.startsWith('/br/');
+    const tr=(pt,en)=>br?pt:en;
+    const key='np.pendingCoupon.v1';
+    const label=tr('Revelar código','Show code');
+    const note=tr('Revelar e abrir Amazon ↗','Show code & open Amazon ↗');
+    function valid(item){
+      const info=destination(item);
+      return info?.network==='amazon' && info.market===(br?'BR':'US') &&
+        typeof item.code==='string' && item.code.length>0 && item.code.length<=100;
+    }
+    function offer(button){
+      const data=button.dataset;
+      const product=data.asin && typeof products!=='undefined' && Array.isArray(products)
+        ? products.find(p=>p.asin===data.asin) : null;
+      const anchor=button.parentElement.querySelector('a[href*="amazon.com"]');
+      const item={code:data.brReveal||data.couponCode||product?.promo?.code,
+                  href:product?.url||anchor?.href};
+      tagLink(item);
+      return valid(item)?item:null;
+    }
+    const styles=document.createElement('style');
+    styles.textContent=`
+      button.np-ticket{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 9px;width:100%;padding:10px 6px!important;background:#195445!important;color:white!important;border:0!important;border-radius:10px;line-height:1.25;cursor:pointer}
+      .np-ticket b{font:700 14px monospace;letter-spacing:1px;background:#fff4cd;color:#263732;padding:5px 7px;border-radius:5px;border-left:2px dashed #b99a54}
+      .np-ticket small{flex:0 0 100%;color:#fff;font:500 12px system-ui}
+      .np-ticket:hover{filter:brightness(1.12)}
+      .np-ticket:focus-visible,.np-redeem :focus-visible{outline:3px solid #de9227;outline-offset:3px}
+      dialog.np-redeem{box-sizing:border-box;width:min(420px,93vw);max-height:90dvh;overflow:auto;margin:auto;padding:26px;border:0;border-radius:20px;background:white;color:#193a32;text-align:center;font:15px/1.45 system-ui;box-shadow:0 18px 75px #001c2644}
+      .np-redeem::backdrop{background:#0c212aba}
+      .np-redeem h2{font:750 23px/1.2 system-ui;margin:0 0 12px;color:inherit}
+      .np-redeem strong{display:block;padding:16px 6px;margin:18px 0;background:#f2f8f4;border:2px dashed #8bb3a2;border-radius:12px;font:800 26px monospace;letter-spacing:2px;overflow-wrap:anywhere;user-select:all}
+      .np-redeem button,.np-redeem a{box-sizing:border-box;display:block;width:100%;margin:9px 0;padding:13px;border:0;border-radius:10px;background:#195445;color:white;font:700 15px system-ui;cursor:pointer;text-decoration:none}
+      .np-redeem a{background:#ffda76;color:#27230f}
+      .np-redeem small{display:block;color:#536562;margin-top:16px}
+      .np-redeem button:last-child{background:transparent;color:#195445;margin-bottom:0}
+    `;
+    document.head.append(styles);
+    function decorate(button){
+      if(button.classList.contains('np-ticket'))return;
+      const item=offer(button);
+      if(!item)return;
+      button.classList.add('np-ticket');
+      button.removeAttribute('aria-expanded');
+      button.setAttribute('aria-haspopup','dialog');
+      button.setAttribute('aria-label',note);
+      const hint=document.createElement('b'),detail=document.createElement('small');
+      hint.textContent='••'+item.code.slice(-Math.min(4,Math.floor(item.code.length/2)));
+      detail.textContent=note;
+      button.replaceChildren(label,hint,detail);
+    }
+    function scan(node){
+      if(node.nodeType!==1)return;
+      if(node.matches(selector))decorate(node);
+      node.querySelectorAll(selector).forEach(decorate);
+    }
+    scan(document.body);
+    new MutationObserver(changes=>{
+      for(const change of changes)change.addedNodes.forEach(scan);
+    }).observe(document.body,{subtree:true,childList:true});
+    function display(item,opened){
+      const dialog=document.createElement('dialog');
+      dialog.className='np-redeem';
+      dialog.setAttribute('aria-labelledby','np-code-title');
+      function add(tag,text){
+        const el=document.createElement(tag);
+        el.textContent=text;
+        dialog.append(el);
+        return el;
+      }
+      add('h2',tr('Seu código da Amazon','Your Amazon promo code')).id='np-code-title';
+      add('p',opened?tr('A Amazon abriu na aba original. Copie o código para usar no pagamento.','Amazon opened in the original tab. Copy the code to use at checkout.'):
+        tr('Copie o código e abra a Amazon pelo botão abaixo.','Copy the code and open Amazon below.'));
+      const code=add('strong',item.code);
+      const copy=add('button',tr('Copiar código','Copy code'));
+      copy.autofocus=true;
+      copy.setAttribute('aria-live','polite');
+      copy.onclick=async()=>{
+        try{
+          await navigator.clipboard.writeText(item.code);
+          copy.textContent=tr('Copiado!','Copied!');
+        }catch(_){
+          const range=document.createRange();
+          range.selectNodeContents(code);
+          const selection=window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          copy.textContent=tr('Código selecionado. Copie manualmente.','Code selected. Copy manually.');
+        }
+      };
+      const link=add('a',tr('Abrir Amazon ↗','Open Amazon ↗'));
+      link.href=item.href;
+      link.target='_blank';
+      link.rel='sponsored nofollow noopener';
+      add('small',tr('Confira as condições e o desconto no pagamento. Podemos receber comissão pela compra.','Check eligibility and the discount at checkout. As an Amazon Associate we earn from qualifying purchases.'));
+      add('button',tr('Continuar navegando','Keep browsing')).onclick=()=>dialog.close();
+      dialog.onclose=()=>dialog.remove();
+      dialog.onclick=e=>{if(e.target===dialog && !dialog.matches(':hover'))dialog.close()};
+      document.body.append(dialog);
+      dialog.showModal();
+      copy.focus();
+    }
+    try{
+      const pending=JSON.parse(sessionStorage.getItem(key));
+      if(pending){
+        sessionStorage.removeItem(key);
+        if(pending.path===location.pathname && Date.now()-pending.at<120000 && valid(pending))display(pending,true);
+      }
+    }catch(_){}
+    window.addEventListener('click',event=>{
+      const button=event.target.closest?.(selector);
+      if(!button)return;
+      const item=offer(button);
+      if(!item)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if(!event.isTrusted)return;
+      recordInteraction(event);
+      window.dataLayer.push({event:'coupon_reveal',market:br?'BR':'US',merchant:'amazon'});
+      let tab;
+      try{
+        tab=window.open('about:blank','_blank');
+        if(tab){
+          tab.sessionStorage.setItem(key,JSON.stringify({...item,path:location.pathname,at:Date.now()}));
+          tab.opener=null;
+          tab.location.replace(location.href);
+          tab.focus();
+        }
+      }catch(_){
+        try{tab?.close()}catch(_){}
+        tab=null;
+      }
+      if(!tab){display(item,false);return}
+      try{recordExit(item,true)}finally{location.assign(item.href)}
+    },true);
+  }
+  if(document.body && window.MutationObserver && window.HTMLDialogElement)installCouponDialog();
   const pickIds=/*PICK_IDS*/null;
   function recordExit(a,coupon=false){
     const info=destination(a);
