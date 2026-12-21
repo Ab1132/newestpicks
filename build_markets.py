@@ -829,7 +829,7 @@ def generate(dest):
  (dest/'market-region.json').write_text('{"market":"us"}',encoding='utf-8')
  (br/'market-region.json').write_text('{"market":"br"}',encoding='utf-8')
  (dest/'market-selector.js').write_text(US_JS,encoding='utf-8')
- # Prioritize the largest recorded discounts, with absolute savings as a tiebreaker.
+ # Prefer dated, recent observations within the editorial selection.
  def savings(d):return max(0,(d.get('reference') or 0)-(d.get('price') or 0)) if d.get('price') else 0
  def current_discount(d):
   expiry=d.get("discountExpiry")
@@ -845,7 +845,17 @@ def generate(dest):
  for d in PRODUCTS:
   if d["id"] in ranks:
    d["choice"]=ranks[d["id"]]
- PRODUCTS.sort(key=lambda d:(not bool(d.get("price")),not bool(current_discount(d) and d.get("choice")),d.get("choice",999),discount_rank(d)))
+ def observation_day(d):
+  value=str(d.get("date") or "")[:10]
+  for fmt in ("%Y-%m-%d","%d/%m/%Y"):
+   try:return datetime.strptime(value,fmt).date().toordinal()
+   except ValueError:pass
+  return 0
+ def storefront_order(d):
+  day=observation_day(d)
+  pick=bool(d.get("choice") and d.get("affiliate") and day)
+  return (not bool(d.get("price")),not pick,-day,discount_rank(d)[:2],d.get("choice",999),d["id"])
+ PRODUCTS.sort(key=storefront_order)
  featured=[d for d in PRODUCTS if d.get("price") and d.get("affiliate")][:15]
  assert len(featured)==15 and all(d.get("date") for d in featured)
  print('BR price coverage:',sum(bool(d.get('price')) for d in PRODUCTS),'discounts:',sum(bool(d.get('discount')) for d in PRODUCTS))

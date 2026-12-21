@@ -159,6 +159,9 @@ function route(){
  if(returning){
   const found=[...grid.children].find(c=>c.dataset.id===previous);
   if(found){found.scrollIntoView({block:'center'});return true;}
+ }else if(page==='#/catalogo'&&params){
+  requestAnimationFrame(()=>{if(location.hash===hash)$('catalogo').scrollIntoView({block:'start'});});
+  return true;
  }else if(page==='#cupons')$('cupons').scrollIntoView({block:'start'});
 }
 function capture(){

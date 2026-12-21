@@ -83,7 +83,10 @@ def optimize_us(dest, source):
     start=source.index("function featuredOffer(")
     end=source.index("let stripImageObserver;",start)
     source=source[:start]+"""function featuredProducts(items){
- return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>a.choice-b.choice).slice(0,15);
+ const stamp=d=>Date.parse(d.reportedPrice?.checkedAt||d.historicalPrice?.checkedAt)||0;
+ const tier=d=>active(d)&&d.reportedPrice?3:stamp(d)>=now-3*86400000?2:stamp(d)>=now-7*86400000?1:0;
+ const now=Date.now();
+ return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
 }
 """+source[end:]
     source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)?
@@ -133,7 +136,7 @@ def optimize_us(dest, source):
 
 def main_nav(br):
     if br:
-        links = [("Todos os produtos", "#/catalogo"), ("Dos vídeos", "/br/videos/"), ("Amazon Brasil", "/br/modelos/"), ("Mercado Livre", "#/catalogo?store=ml"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
+        links = [("Todos os produtos", "#/catalogo"), ("Dos vídeos", "/br/videos/"), ("Até R$ 50", "#/catalogo?budget=50"), ("Desconto registrado de 25%+", "#/catalogo?min=25"), ("Amazon Brasil", "/br/modelos/"), ("Mercado Livre", "#/catalogo?store=ml"), ("Casa e cozinha", "/br/ofertas/casa-e-cozinha/"),
                  ("Eletrônicos", "/br/ofertas/eletronicos/"), ("Informática", "/br/ofertas/informatica/"),
                  ("Beleza", "/br/ofertas/beleza/"), ("Ferramentas", "/br/ofertas/ferramentas/"),
                  ("Como escolher", "/br/escolhas/"), ("Comparar preços", "/br/comparar-precos/"),
@@ -141,9 +144,9 @@ def main_nav(br):
         actions = '<a href="/br/cupons/">Cupons</a><a href="#/salvos">Favoritos</a><a href="/?market=us" lang="en-US" aria-label="United States, English">US</a>'
         label, placeholder = "Buscar produtos", "Buscar na Amazon e no Mercado Livre"
     else:
-        links = [("All products", "#/all"), ("From videos", "/videos/"), ("Model guides", "/models/"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
+        links = [("All products", "#/all"), ("From videos", "/videos/"), ("Under $25", "/deals-under-25/"), ("Model guides", "/models/"), ("Kitchen", "/kitchen-deals/"), ("Electronics", "/electronics-deals/"),
                  ("Home", "/home-deals/"), ("Beauty", "/beauty-deals/"), ("Tools", "/tools-deals/"),
-                 ("How to choose", "/choose/"), ("Under $25", "/deals-under-25/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
+                 ("How to choose", "/choose/"), ("Buying guides", "/blog/"), ("Comparisons", "/comparisons/"),
                  ("Reviews", "/reviews/"), ("All categories", "/shopping/")]
         actions = '<a href="/amazon-coupons/">Coupons <span id="nav-coupon-count"></span></a><a href="#/saved">Saved</a><a href="/br/" hreflang="pt-BR" lang="pt-BR" aria-label="Brasil, português">BR</a>'
         label, placeholder = "Search products", "Search products, brands or models"

@@ -59,6 +59,24 @@
     return current;
   }
   const campaignChannel=channel();
+  // Attribute only known public topic anchors, never arbitrary URL fragments.
+  const topics=['printing','engine','pullback','sound','kitchen'];
+  const videoPage=/^\/(?:br\/)?videos\/?$/.test(location.pathname);
+  function topicFor(anchor){
+    if(!videoPage)return '';
+    const section=anchor?.closest?.('.np-topic');
+    const id=section?.id||section?.closest?.('[id]')?.id;
+    if(topics.includes(id))return id;
+    return !section&&topics.includes(location.hash.slice(1))?location.hash.slice(1):'';
+  }
+  if(videoPage){
+    const report=()=>{
+      const topic=topicFor();
+      if(topic)window.gtag('event','np_video_topic_view',{send_to:measurementId,video_topic:topic,market:location.pathname.startsWith('/br/')?'BR':'US'});
+    };
+    report();
+    window.addEventListener('hashchange',report);
+  }
   function amazonMarket(url){
     const host=url.hostname.toLowerCase();
     if(url.protocol!=='https:')return '';
@@ -250,6 +268,7 @@
       product_id:productId,
       campaign_channel:campaignChannel||'unknown',
       click_placement:placement,
+      ...(topicFor(a)?{video_topic:topicFor(a)}:{}),
       page_path:location.pathname,
       transport_type:'beacon'
     });
