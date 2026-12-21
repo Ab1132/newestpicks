@@ -1,6 +1,6 @@
 """Build linked, dated shortlists using only records available to price watches."""
 from html import escape
-from datetime import date
+from market_tools import stock_alerts
 import json
 from picks import BR, US
 from build_seo import GTM_HEAD, GTM_BODY
@@ -30,8 +30,14 @@ def publish(root):
         rows={d['id' if br else 'asin']:d for d in (raw if br else raw['items'])}
         prices=json.loads((root/home/'watch.json').read_text())['items']
         compare={k:(route,label) for route,(keys,label) in PAIRS.items() if route.startswith('br/')==br for k in keys.split()}
+        warnings=stock_alerts('BR' if br else 'US')
+        if not br:
+            names={**names,'B09715G57M':'Keurig K-Express','B0CZPLV566':'Beats Solo 4','B0FQFB8FMG':'Apple AirPods Pro 3'}
+            compare.update({key:('comparisons/airpods-pro-3-vs-beats-solo-4/','AirPods vs Beats') for key in ('B0CZPLV566','B0FQFB8FMG')})
+            compare['B09715G57M']=('blog/single-serve-coffee-maker-cost-guide/','Estimate yearly cost')
         cards=[]
         for key in sorted((k for k in names if k in prices),key=lambda k:prices[k][2],reverse=True):
+            if key in warnings:continue
             row=rows[key]
             if not row.get('img') or row.get('imgExpiry') or row.get('linkOnly'):continue
             if br and not row.get('affiliate'):continue
@@ -46,6 +52,7 @@ def publish(root):
                 route,label=compare[key]
                 related=f'<a data-np-shortcut="compare" href="/{route}">{label} →</a>'
             product=root/(home+('produto/' if br else 'product/')+key.lower())/'index.html'
+            if not br and not product.is_file():detail='/#/deal/'+key
             if product.is_file():
                 doc=product.read_text()
                 if '</h1>' in doc:
@@ -55,7 +62,7 @@ def publish(root):
             if not record:continue
             cards.append(f"""<article><a href="{detail}"><img alt="" width="160" height="120" loading="{'eager' if len(cards)<3 else 'lazy'}" referrerpolicy="no-referrer" src="{escape(row['img'])}"><h2>{name}</h2></a>
             {record}<div class="links">{alert}{related}</div>
-            <a class="buy" data-store="{'ml' if ml else 'amazon'}" data-affiliate="true" data-product-id="{key}" href="{escape(link)}" target="_blank" rel="sponsored nofollow noopener">{t('Ver na loja','View on')} · {store} ↗</a></article>""")
+            <a class="buy" data-store="{'ml' if ml else 'amazon'}" data-affiliate="true" data-product-id="{key}" href="{escape(link)}" target="_blank" rel="sponsored nofollow noopener">{t('Ver na loja ·','View on')} {store} ↗</a></article>""")
         assert cards
         page=root/path/'index.html'
         page.parent.mkdir(exist_ok=True)

@@ -31,12 +31,15 @@ def optimize_us(dest, source):
             d["promo"]=({k:promo[k] for k in ("code","observedAt","hideAfter","reportedStart","percent") if k in promo}
                         if row.get("historicalPromo") else promo)
         items.append(d)
+    from market_tools import stock_alerts
+    warnings=stock_alerts("US")
     from picks import US
     by_id={d["asin"]:d for d in items}
     seed=[]
     for rank,(asin,title) in enumerate(US.items(),1):
         d=by_id[asin]
         assert d["imageAuthorized"] and d["enabled"] and d["img"]
+        if asin in warnings:d["checkStock"]=True
         d.update(choice=rank,keywords=d["t"],t=title)
         seed.append(dict(d,url="https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
     # Use the same ordered, authorized models before and after hydration.
@@ -86,7 +89,7 @@ def optimize_us(dest, source):
  const stamp=d=>Date.parse(d.reportedPrice?.checkedAt||d.historicalPrice?.checkedAt)||0;
  const tier=d=>active(d)&&d.reportedPrice?3:stamp(d)>=now-3*86400000?2:stamp(d)>=now-7*86400000?1:0;
  const now=Date.now();
- return items.filter(d=>d.choice&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
+ return items.filter(d=>d.choice&&!d.checkStock&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
 }
 """+source[end:]
     source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)?

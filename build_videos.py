@@ -462,14 +462,28 @@ if __name__ == "__main__":
     audio = "comparisons/airpods-pro-3-vs-beats-solo-4/"
     calc = "amazon-deal-calculator/"
     guide = "blog/how-to-use-amazon-coupons/"
+    coffee="blog/single-serve-coffee-maker-cost-guide/"
     meta = {
+        coffee: ("How Much Should You Spend on a Coffee Maker?", "Work out your machine budget after pods, discounts and filters. Compare a $50 brewer with an $80 option and see how cup costs change the answer."),
         bottles: ("Owala vs HydroJug: 24 oz FreeSip or 40 oz Traveler?", "For 64 oz between breakfast and dinner, the FreeSip needs two refills and the Traveler needs one. Compare lid design and how much water you carry."),
         audio: ("AirPods Pro 3 vs Beats Solo 4: ANC, Fit and Wired Audio", "AirPods Pro 3 offer active noise cancellation. Beats Solo 4 connect by USB-C or 3.5 mm cable. Compare them for flights, commuting and desk work."),
         calc: ("Amazon Coupon Calculator for Shipping and Unit Prices", "Enter a percentage or dollar discount and shipping to estimate your total before tax. Compare pack sizes and see when shipping cancels the savings."),
         guide: ("How to Use Amazon Coupons and Fix Missing Discounts", "Learn when to clip a coupon or enter a promo code, then check the seller, size and qualifying subtotal if the discount is missing at checkout."),
     }
     examples = {
-        bottles: """<h2>How many refills for 64 oz?</h2>
+        coffee: """<h2>Start with a first-year budget</h2>
+<p>For a $250 first-year limit and one 50-cent pod per day, reserve $182.50 for pods. That leaves <strong>$67.50 for the machine</strong> before tax, filters and cleaning supplies. A $50 brewer fits with $17.50 left. An $80 brewer needs at least $12.50 off just to meet the limit.</p>
+<p>With a 20% coupon on the $80 brewer, you pay $64. Add $6 delivery and the first-year total becomes $252.50. Check whether the coupon applies to that exact color and seller.</p>
+<h2>When is a pricier brewer worth it?</h2>
+<p>If one brewer costs $30 more but accepts coffee that saves 15 cents per cup, it breaks even at 200 cups. At two cups per day that takes 100 days. If both machines use the same pods, that saving disappears.</p>
+<p><a href="/coffee-cost-calculator/">Calculate your cost per cup</a> · <a href="/amazon-deal-calculator/">Check the delivered price</a></p>""",
+        bottles: """<h2>HydroJug vs Owala by refill stops</h2>
+<p>Choose the 40 oz Traveler if a long stretch between fountains makes the extra capacity useful. For frequent stops, the 24 oz FreeSip reduces the amount you carry when full. If you are considering the 32 oz FreeSip, the difference depends on your goal.</p>
+<label for="np-water">Water to carry over the day (fl oz)</label>
+<input style="width:7em;padding:10px;font-size:16px" id="np-water" type="number" min="1" max="500" step="1" value="64">
+<output style="display:block;margin:12px 0;font-weight:700" id="np-stops" for="np-water">Refills for 64 oz · Owala 24 oz — 2 · Owala 32 oz — 1 · HydroJug 40 oz — 1</output>
+<script>(()=>{const q=document.getElementById('np-water'),out=document.getElementById('np-stops');q.addEventListener('input',()=>{const n=q.valueAsNumber;out.textContent=Number.isInteger(n)&&n>0&&n<=500?'Refills for '+n+' oz · '+[24,32,40].map(c=>(c===40?'HydroJug ':'Owala ')+c+' oz — '+(Math.ceil(n/c)-1)).join(' · '):'Enter a whole number from 1 to 500.'})})();</script>
+<h2>How many refills for 64 oz?</h2>
 <p>Start with a full bottle and count only the times you refill it. For a 64 fl oz day, the 24 oz FreeSip takes two refills (24 + 24 + 16). The 40 oz Traveler takes one (40 + 24). This example assumes no ice.</p>
 <p><strong>One stop at lunch?</strong> Two full FreeSips give you 48 oz, so you would need another 16 oz later. If your desk has a nearby fountain, the smaller bottle saves space and lets you sip through a straw or tilt to drink.</p>
 <p>Check the lids on the <a href="https://owalalife.com/products/freesip">Owala FreeSip</a> and <a href="https://www.thehydrojug.com/products/courtyard-40oz-traveler">HydroJug Traveler</a> before choosing a size.</p>""",
@@ -486,6 +500,8 @@ if __name__ == "__main__":
 <p><strong>Before placing the order</strong>, check the final discount line. In this example, adding a qualifying $3 item would bring the eligible subtotal to $25 and reduce it to $20 if the offer applies. Check any shipping change too.</p>"""
     }
     routes = {
+        coffee:[("Estimate cost per cup","coffee-cost-calculator/"),("Check brewer prices","price-checks/")],
+        "coffee-cost-calculator/":[("Set a brewer budget",coffee)],
         "electronics-deals/":[("Samsung vs Kingston SSD","samsung-990-evo-plus-vs-kingston-nv3-1tb/")],
         "": [("Shop coupons","amazon-coupons/"),("Under $25","deals-under-25/"),("Shop by video","videos/")],
         "br/": [("Ver cupons","br/cupons/"),("Comparar preços","br/comparar-precos/"),("Vi no vídeo","br/videos/")],
@@ -511,14 +527,20 @@ if __name__ == "__main__":
     for route, links in routes.items():
         file = public / route / "index.html"
         html = file.read_text(encoding="utf-8")
+        changed="2026-12-21" if route in (coffee,bottles) else "2026-12-20"
         if route in meta:
             title, desc = meta[route]
             section = '<section class="panel np-example">'+examples[route]+'</section>'
-            if route == calc:
+            if route == coffee:
+                pos=html.index('</h1>')+5
+                html=re.sub(r'("dateModified":\s*")[0-9-]+',lambda m:m[1]+changed,html)
+                html=re.sub(r'(<h1[^>]*>).*?</h1>',lambda m:m[1]+escape(title)+'</h1>',html,count=1,flags=re.S)
+                pos=html.index('</h1>')+5
+            elif route == calc:
                 pos = html.index('<section class="panel calculator-checklist">')
             else:
                 pos = html.index('</section>',html.index('class="panel search-answer"'))+len('</section>')
-                html = re.sub(r'("dateModified":\s*")[0-9-]+',r'\g<1>2026-12-20',html)
+                html = re.sub(r'("dateModified":\s*")[0-9-]+',lambda m:m[1]+changed,html)
             html = html[:pos]+section+html[pos:]
             for field, value in (("title",title),("description",desc)):
                 if field=="title":
@@ -531,7 +553,7 @@ if __name__ == "__main__":
         html=html.replace('</head>',style+'</head>',1).replace('</h1>','</h1>'+nav,1)
         file.write_text(html,encoding="utf-8")
 
-    # Only these four pages received new editorial examples.
+    # Keep lastmod aligned with the dated examples.
     sitemap_file = public / 'sitemap.xml'
     xml = sitemap_file.read_text(encoding='utf-8')
     for route in meta:
@@ -539,5 +561,5 @@ if __name__ == "__main__":
         start = xml.index(loc)+len(loc)
         end = xml.index('</url>',start)
         tail = re.sub(r'<lastmod>.*?</lastmod>', '', xml[start:end])
-        xml = xml[:start]+'<lastmod>2026-12-20</lastmod>'+tail+xml[end:]
+        xml = xml[:start]+'<lastmod>'+('2026-12-21' if route in (coffee,bottles) else '2026-12-20')+'</lastmod>'+tail+xml[end:]
     sitemap_file.write_text(xml,encoding='utf-8')
