@@ -12,7 +12,7 @@ US_PICKS = {
 }
 BR_PICKS = {
     'B0D98VK8PP': ('Walita 6,2 L · 110 V', 'Assar uma porção grande de uma vez.', 'Sua tomada é 220 V ou você quer dois cestos.'),
-    'B0BBWH1R8H': ('Kingston NV2 · 1 TB', 'Ampliar o espaço em um PC com slot NVMe 2280.', 'Seu computador aceita apenas SSD SATA.'),
+    'B0CLDRS18S': ('WAP Car 12V2', 'Tirar farelos dos bancos com a tomada de 12 V do carro.', 'Você quer um aspirador sem fio.'),
     'B0BPP8DRKL': ('Logitech M170', 'Trabalhar com um mouse compacto e sem fio.', 'Você precisa de Bluetooth. Ele usa receptor USB.'),
     'B08XQWLDKP': ('Bosch GSR 1000 Smart', 'Montar móveis e parafusar em madeira.', 'Você precisa de impacto para furar concreto.'),
 }
@@ -21,23 +21,36 @@ BR_PICKS = {
 def cover(items, br):
     picks = BR_PICKS if br else US_PICKS
     if br:
-        heading = 'O que vale a pena comprar para casa?'
-        sub = 'Compare modelos para a cozinha, o trabalho e o dia a dia antes de escolher.'
-        fit, avoid, cta = 'Boa escolha para', 'Evite se', 'Ver na Amazon'
+        heading = 'Do mouse à air fryer, quanto gastar?'
+        sub = 'Compare os preços registrados e confira o valor com frete na Amazon.'
+        fit, avoid, cta = 'Boa escolha para', 'Evite se', 'Ver preço na Amazon'
         guides = [('Air fryer de um ou dois cestos?', '/br/air-fryer-walita-62-vs-duplo-cesto/'),
                   ('Kingston NV2 ou NV3?', '/br/kingston-nv2-vs-nv3-1tb/'),
                   ('Comparar preço com frete', '/br/comparar-precos/')]
         notice = 'Como associado da Amazon, ganho com compras qualificadas. Confira o preço atual na loja.'
     else:
-        heading = 'Kitchen and tech picks for everyday use'
-        sub = 'Compare models before you buy. See who each one suits and when to skip it.'
-        fit, avoid, cta = 'Best for', 'Skip if', 'View on Amazon'
+        heading = 'Kitchen and tech picks by budget'
+        sub = 'Compare past prices and check today’s total on Amazon.'
+        fit, avoid, cta = 'Best for', 'Skip if', 'Check price on Amazon'
         guides = [('Chopper or knife?', '/blog/vegetable-chopper-vs-knife/'),
                   ('AirPods Pro 3 vs Beats Solo 4', '/comparisons/airpods-pro-3-vs-beats-solo-4/'),
                   ('Check a coupon’s final price', '/amazon-deal-calculator/')]
         notice = 'As an Amazon Associate I earn from qualifying purchases. Check the current price on Amazon.'
+    guides.append(('Consultar cupons da Amazon', '/br/cupons/') if br else ('Check Amazon coupon codes', '/amazon-coupons/'))
     cards = []
-    for i, (key, (title, yes, no)) in enumerate(picks.items()):
+    def amount(key):
+        row = items[key]
+        return (row.get('price') if br else (row.get('historicalPrice') or {}).get('amountCents')) or 0
+
+    def order(key):
+        price = amount(key)
+        coupon = (items[key].get('historicalPrice') or {}).get('code')
+        return (not price, price > (10000 if br else 3000), bool(coupon), price)
+
+    for i, key in enumerate(sorted(picks, key=order)):
+        title, yes, no = picks[key]
+        if not br and (items[key].get('historicalPrice') or {}).get('code'):
+            no = 'You need the past price. The code may have expired.'
         d = items[key]
         assert d['img'] and d['affiliate' if br else 'imageAuthorized'] and '/dp/'+key in d['url']
         path = ('/br/produto/' if br else '/product/') + key.lower() + '/'
