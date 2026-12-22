@@ -32,7 +32,7 @@ function refreshFacets(f){
   }
  }
 }
-function featuredDeals(items){return items.filter(d=>d.affiliate===true&&d.price>0&&d.img).slice(0,15);}
+function featuredDeals(items){return items.filter(d=>!/*BR_PICKS*/[].includes(d.id)&&d.affiliate===true&&d.price>0&&d.img).slice(0,15);}
 const merchant=d=>d.store==='amazon'?'Amazon Brasil':'Mercado Livre';
 function picture(d,large=false){
  const src=d.imgExpiry&&Date.parse(d.imgExpiry)<=Date.now()?'':d.img;
@@ -88,16 +88,17 @@ function filter(){
  if(!detail.hidden)return;
  const f={q:$('q').value.trim(),s:$('store').value,c:$('cat').value,p:Number($('budget').value),min:Number($('min').value),priced:$('priced').checked};
  const sort=$('sort').value;
- const ds=matchBR(rows,f);
+ let ds=matchBR(rows,f);
  refreshFacets(f);
  if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
  if(sort==='price-high')ds.sort((a,b)=>(b.price||0)-(a.price||0));
  if(sort==='off')ds.sort((a,b)=>discountOf(b)-discountOf(a));
  if(sort==='savings')ds.sort((a,b)=>((b.reference||b.price||0)-(b.price||0))-((a.reference||a.price||0)-(a.price||0)));
  if(sort==='az')ds.sort((a,b)=>a.t.localeCompare(b.t,'pt-BR'));
- if(fullBR&&(!location.hash||location.hash==='#/')){
-  const shown=new Set(featuredDeals(rows).map(d=>d.id).concat('B0D98VK8PP'));
-  ds.sort((a,b)=>Number(shown.has(a.id))-Number(shown.has(b.id)));
+ const home=(!location.hash||location.hash==='#/')&&!onlySaved&&!Object.values(f).some(Boolean)&&!sort;
+ if(home){
+  const shown=new Set(featuredDeals(rows).map(d=>d.id).concat(/*BR_PICKS*/[]));
+  ds=ds.filter(d=>!shown.has(d.id));
  }
  grid.innerHTML=ds.slice(0,limit).map(card).join('');
  $('count').textContent=fullBR?Math.min(limit,ds.length)+' de '+ds.length+' produtos':failedBR?'Catálogo indisponível. Tentando novamente…':'Carregando catálogo…';
@@ -105,8 +106,10 @@ function filter(){
  updateMore();
  $('empty').hidden=!!ds.length||!fullBR;
  if(fullBR&&!ds.length)$('empty').textContent=onlySaved&&!saved.size?'Toque no coração de um produto para guardá-lo aqui.':'Nenhum resultado. Tente outro nome ou limpe os filtros.';
- $('catalogo').querySelector('h1').textContent=onlySaved?'Seus favoritos':f.q?'Resultados para “'+f.q+'”':f.c||'Amazon Brasil e Mercado Livre';
- const home=(!location.hash||location.hash==='#/')&&!onlySaved&&!Object.values(f).some(Boolean)&&!sort;
+ const oldHeading=$('catalogo').querySelector('h1,h2');
+ const heading=document.createElement(home?'h2':'h1');
+ oldHeading.replaceWith(heading);
+ heading.textContent=onlySaved?'Seus favoritos':f.q?'Resultados para “'+f.q+'”':f.c||'Amazon Brasil e Mercado Livre';
  $('brand-hero').hidden=!home;
  $('featured-strip').hidden=!home||!featuredDeals(rows).length;
  $('cupons').hidden=!home&&location.hash!=='#cupons';

@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 from html import escape
-from price_history import historical_block
+from shop_front import US_PICKS, cover, metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -85,11 +85,11 @@ def optimize_us(dest, source):
     # Keep the bounded observer so scrolling stops at 300 products.
     start=source.index("function featuredOffer(")
     end=source.index("let stripImageObserver;",start)
-    source=source[:start]+"""function featuredProducts(items){
+    source=source[:start]+"const frontPicks=new Set("+json.dumps(list(US_PICKS))+");\n"+"""function featuredProducts(items){
  const stamp=d=>Date.parse(d.reportedPrice?.checkedAt||d.historicalPrice?.checkedAt)||0;
  const tier=d=>active(d)&&d.reportedPrice?3:stamp(d)>=now-3*86400000?2:stamp(d)>=now-7*86400000?1:0;
  const now=Date.now();
- return items.filter(d=>d.choice&&!d.checkStock&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
+ return items.filter(d=>!frontPicks.has(d.asin)&&d.choice&&!d.checkStock&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
 }
 """+source[end:]
     source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)?
@@ -108,8 +108,8 @@ def optimize_us(dest, source):
     # routes always retain all matching products in normal sort order.
     source=change(source,";document.dispatchEvent(new CustomEvent('np:results'", """
     ;if(path==='/'&&!p.size){
-      const shown=new Set(featuredProducts(products).map(d=>d.asin).concat('B0DVD67F76'));
-      ds.sort((a,b)=>Number(shown.has(a.asin))-Number(shown.has(b.asin)));
+      const shown=new Set(featuredProducts(products).map(d=>d.asin).concat([...frontPicks]));
+      ds=ds.filter(d=>!shown.has(d.asin));
     }
     document.dispatchEvent(new CustomEvent('np:results'""")
     # Restore the matching results, including the expanded list, on return.
@@ -134,6 +134,11 @@ def optimize_us(dest, source):
       if(item){item.scrollIntoView({block:'center'});item.querySelector('.name')?.focus({preventScroll:true});return;}
     }
     if(stay)""")
+    source=change(source,'const ds=filterCatalog(isSaved?', 'let ds=filterCatalog(isSaved?')
+    source=change(source,'function intro(title,text){return', "function intro(title,text){const tag=document.getElementById('brand-hero').hidden?'h1':'h2';return")
+    source=change(source,'<h1>${E(title)}</h1>', '<${tag}>${E(title)}</${tag}>')
+    source=change(source, """<a href="'+E(p.source)+'" target="_blank" rel="noopener nofollow">'+(p.observationDayUTC?p.observationDayUTC+' UTC':historyDate(p.checkedAt))+'</a>""",
+                  """'+(p.observationDayUTC?E(p.observationDayUTC.slice(0,10))+' UTC':historyDate(p.checkedAt))+'""")
     return source
 
 
@@ -153,41 +158,16 @@ def main_nav(br):
                  ("Reviews", "/reviews/"), ("All categories", "/shopping/")]
         actions = '<a href="/amazon-coupons/">Coupons <span id="nav-coupon-count"></span></a><a href="#/saved">Saved</a><a href="/br/" hreflang="pt-BR" lang="pt-BR" aria-label="Brasil, português">BR</a>'
         label, placeholder = "Search products", "Search products, brands or models"
-    categories = "".join(f'<a href="{escape(url)}">{escape(text)}</a>' for text, url in links)
-    return f'''<nav class="nav np-mast" aria-label="{"Navegação principal" if br else "Main navigation"}">
+    primary = ([('Produtos','#/catalogo'), ('Comparar','/br/escolhas/'), ('Guias','/br/guias/'), ('Vídeos','/br/videos/')] if br else
+               [('Products','#/all'), ('Compare','/comparisons/'), ('Guides','/blog/'), ('Videos','/videos/')])
+    links.append(('Preços registrados','/br/precos-registrados/') if br else ('Price checks','/price-checks/'))
+    extras = "".join(f'<a href="{escape(url)}">{escape(text)}</a>' for text,url in links if url not in dict(primary).values())
+    categories = "".join(f'<a href="{escape(url)}">{escape(text)}</a>' for text, url in primary)
+    return (f'''<nav class="nav np-mast" aria-label="{"Navegação principal" if br else "Main navigation"}">
     <div class="wrap"><a class="logo" href="#/">Newest<span>Picks</span></a>
     <form class="search" id="search" role="search"><input type="search" name="q" id="q" autocomplete="off" enterkeyhint="search" maxlength="150" placeholder="{placeholder}" aria-label="{label}"><button type="submit" aria-label="{label}"><span class="np-glass" aria-hidden="true"></span></button></form>
-    <div class="np-actions">{actions}</div></div><div class="np-row"><div class="wrap np-scroll">{categories}</div></div></nav>'''
-
-
-def hero(data, br):
-    if br:
-        ident, title = "B0D98VK8PP", "Air fryer Philips Walita"
-        eyebrow, note = "Cozinha", "Série 1000 XL · 6,2 L · 110 V"
-        detail, action, disclosure = "/br/produto/"+ident.lower()+"/", "Ver na Amazon", "Link de afiliado"
-        guide, learn = "/br/guias/como-escolher-air-fryer/", "Qual tamanho escolher?"
-        panels = [("MLB17949789","Café coado ou cápsula?","Calcule o custo por xícara","/br/custo-do-cafe/"),
-                  ("B0FNV6GP6K","Amazon ou Mercado Livre?","Compare preço, frete e cupom","/br/comparar-precos/")]
-    else:
-        ident, title = "B0DVD67F76", "Nespresso Vertuo Pop+"
-        eyebrow, note = "Coffee makers", "Single-serve coffee and espresso by De’Longhi"
-        detail, action, disclosure = "/product/"+ident.lower()+"/", "View on Amazon", "Paid link"
-        guide, learn = "/coffee-cost-calculator/", "Calculate cost per cup"
-        panels = [("B0764HS4SL","Chopper or knife?","Compare prep and cleanup","/blog/vegetable-chopper-vs-knife/"),
-                  ("B085DVNHHK","24 oz or 40 oz?","Choose a water bottle size","/blog/water-bottle-size-for-work-and-gym/")]
-    d = data.get(ident)
-    if not d or not d.get('img') or not d.get('affiliate' if br else 'imageAuthorized'):
-        return '<section class="wrap brand-hero" id="brand-hero"><a href="'+guide+'">'+learn+'</a></section>'
-    extra = ''.join(f'''<a class="np-sidepick" href="{url}"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="{escape(data[key]["img"])}" alt="" width="90" height="90"><span><strong>{heading}</strong><small>{sub} →</small></span></a>'''
-                    for key, heading, sub, url in panels if key in data)
-    return f'''<section class="wrap brand-hero np-hero" id="brand-hero">
-      <div class="np-feature"><div class="np-copy">
-      <span class="np-type">{eyebrow}</span>
-      <h2><a href="{detail}">{title}</a></h2><p>{note}</p>{historical_block(d,br)}
-      <div class="np-exit"><a class="np-cta" data-store="amazon" data-product-id="{ident}" data-affiliate="true" href="{escape(d["url"])}" target="_blank" rel="sponsored nofollow noopener">{action} ↗</a><small>{disclosure}</small></div>
-      <a class="np-advice" href="{guide}">{learn} →</a></div>
-      <a class="np-feature-photo" aria-label="{escape(d["t"])}" href="{detail}"><img alt="{escape(d["t"])}" width="375" height="300" fetchpriority="high" loading="eager" referrerpolicy="no-referrer" src="{escape(d["img"])}"></a></div>
-      <div class="np-read">{extra}</div></section>'''
+    <div class="np-actions">{actions}</div></div><div class="np-row"><div class="wrap np-scroll">{categories}</div></div></nav>''',
+            f'''<details class="wrap pick-extra"><summary>{"Categorias e filtros rápidos" if br else "Categories and quick filters"}</summary><div>{extras}</div></details>''')
 
 
 def refresh_home(dest, br, shared):
@@ -208,7 +188,16 @@ def refresh_home(dest, br, shared):
         content = change(content, '<section class="filterpanel">', '<section class="filterpanel" id="catalog-filters">')
     start = content.index('<nav class="nav">')
     end = content.index('<section class="wrap featured-strip"',start)
-    content = content[:start] + main_nav(br) + hero(items, br) + content[end:]
+    nav, extra = main_nav(br)
+    content = content[:start] + nav + cover(items, br) + content[end:]
+    content = change(content,'<footer', extra+'<footer')
+    if br:
+        content = change(content, '<h1>Ofertas da Amazon Brasil e do Mercado Livre</h1>', '<h2>Amazon Brasil e Mercado Livre</h2>')
+    else:
+        content = re.sub(r'<section class="wrap np-spotlight".*?</section>', '', content, count=1, flags=re.S)
+        content = re.sub(r'<header class="intro"><h1>.*?</header>', '<header class="intro"><h2>Explore the catalog</h2></header>', content, count=1, flags=re.S)
+        content = change(content, 'Compare past prices and discounts. Check today’s price on Amazon.', 'Research-based suggestions, not confirmed current deals.')
+    content = metadata(content, br)
     content = change(content, '<body>', '<body class="np-shop">')
     assets = ('<link rel="preconnect" href="https://m.media-amazon.com">'
               + ('<link rel="preconnect" href="https://http2.mlstatic.com">' if br else '')

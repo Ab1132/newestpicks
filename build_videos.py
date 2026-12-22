@@ -524,6 +524,9 @@ if __name__ == "__main__":
         routes[route].insert(0,("Price checks","price-checks/"))
     for route in ("br/","br/comparar-precos/","br/cupons/"):
         routes[route].insert(0,("Preços registrados","br/precos-registrados/"))
+    # Both homepages already have direct links in the masthead and recommendation shelf.
+    for key in ('', 'br/'):
+        routes.pop(key)
     for route, links in routes.items():
         file = public / route / "index.html"
         html = file.read_text(encoding="utf-8")

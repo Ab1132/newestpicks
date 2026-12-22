@@ -607,3 +607,16 @@ coffee_route='blog/single-serve-coffee-maker-cost-guide/'
 assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-21'
 assert '$67.50' in (root/coffee_route/'index.html').read_text()
 assert 'id="np-stops"' in (root/'comparisons/owala-freesip-vs-hydrojug-traveler/index.html').read_text()
+# Ensure home recommendations are available to crawlers before JS loads.
+from shop_front import US_PICKS, BR_PICKS
+for market, picks in [('', US_PICKS), ('br/', BR_PICKS)]:
+    html=(root/market/'index.html').read_text(encoding='utf-8')
+    assert html.index('<h1>') < html.index('class="np-spot-card"') < html.index('id="featured-strip"')
+    assert len(re.findall('<a ',html.split('class="wrap np-scroll">')[1].split('</div>')[0]))==4
+    ids=re.findall(r'data-save="([A-Za-z0-9_-]+)"',html)
+    assert ids and len(ids)==len(set(ids)) and not set(ids).intersection(picks)
+    for key in picks:
+        detail=('/br/produto/' if market else '/product/')+key.lower()+'/'
+        assert 'href="'+detail+'"' in html and 'https://www.newestpicks.com'+detail in seen
+        assert html.count('data-product-id="'+key+'" data-affiliate="true"')==1
+print('Both storefronts: leading heading, four navigation links, unique recommendations and exact model links verified')

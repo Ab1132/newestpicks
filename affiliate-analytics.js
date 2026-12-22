@@ -146,7 +146,7 @@
         send_to:measurementId,
         product_asin:a.dataset.curatedAsin,
         click_target:a.dataset.curatedAction,
-        market:'US',
+        market:location.pathname.startsWith('/br/')?'BR':'US',
         page_path:location.pathname,
         transport_type:'beacon'
       });
@@ -502,7 +502,9 @@
   }
   function qualify(event){
     if(qualified||!started||!event.isTrusted||Date.now()-started<2500)return;
-    if(event.type==='scroll'&&!(window.scrollY>160))return;
+    // Scrolling during page restore, hash navigation and automated previews can
+    // emit trusted scroll events. Require an input gesture for engagement.
+    if(event.type==='keydown'&&event.repeat)return;
     qualified=true;
     window.gtag('event','np_engaged_visit',{
       send_to:measurementId,market:location.pathname.startsWith('/br/')?'BR':'US',
@@ -513,7 +515,7 @@
   if(document.visibilityState&&window.addEventListener){
     visibility();
     document.addEventListener('visibilitychange',visibility);
-    window.addEventListener('scroll',qualify,{passive:true});
+    window.addEventListener('wheel',qualify,{passive:true});
     window.addEventListener('pointerdown',qualify,{capture:true,passive:true});
     window.addEventListener('keydown',qualify,true);
   }

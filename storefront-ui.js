@@ -147,9 +147,8 @@
   document.addEventListener('np:catalog',relatedGuides);
   window.addEventListener('hashchange',()=>queueMicrotask(relatedGuides));
  }
- const photo=document.querySelector('.np-feature-photo img');
- if(photo){
-  const fail=()=>{photo.closest('.np-feature-photo').hidden=true;photo.closest('.np-feature').classList.add('np-text-only');};
-  if(photo.complete&&!photo.naturalWidth)fail();else photo.addEventListener('error',fail);
+ for(const photo of document.querySelectorAll('.pick-model img')){
+  const fail=()=>photo.remove();
+  if(photo.complete&&!photo.naturalWidth)fail();else photo.addEventListener('error',fail,{once:true});
  }
 })();

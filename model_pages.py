@@ -17,13 +17,19 @@ NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 DATE = '2026-12-19'
 
 
+UPDATED = {'B0CLDRS18S','B0F8BR2H6Z','B0DJMP6T3N','B0DLHGL25T'}
+UPDATED_PATHS = {'/', '/br/', '/models/', '/br/modelos/'} | {
+    ('/br/produto/' if key in {'B0CLDRS18S','B0F8BR2H6Z'} else '/product/')+key.lower()+'/' for key in UPDATED
+}
+
+
 def notes(br):
     rows = {}
     for line in (ROOT / ('modelos-br.txt' if br else 'model-notes.txt')).read_text().splitlines():
         key, name, question, fit, check, other = line.split('|')
         assert re.fullmatch('[A-Z0-9]{10}', key) and key not in rows and len(fit+check)>190
         rows[key] = (name, question, fit, check, other)
-    assert len(rows)==(25 if br else 29) and len({r[1] for r in rows.values()})==len(rows)
+    assert len(rows)>=(25 if br else 29) and len({r[1] for r in rows.values()})==len(rows)
     return rows
 
 
@@ -59,7 +65,7 @@ def publish(dest):
             listed[url]=node
         stamp=listed[url].find(NS+'lastmod')
         if stamp is None: stamp=ET.SubElement(listed[url],NS+'lastmod')
-        stamp.text=stamp_date
+        stamp.text='2026-12-22' if path in UPDATED_PATHS else stamp_date
     def put(path,content):
         include(path)
         file=dest/path.strip('/')/'index.html'
@@ -87,7 +93,7 @@ def publish(dest):
             url=BASE+path
             schema={'@context':'https://schema.org','@type':'Article' if detail else 'CollectionPage',
                     'headline':title,'name':title,'url':url,'description':desc,'image':image,
-                    'inLanguage':lang,'dateModified':'2026-12-20' if not detail else DATE,'author':{'@type':'Organization','name':'NewestPicks'}}
+                    'inLanguage':lang,'dateModified':'2026-12-22' if path in UPDATED_PATHS else ('2026-12-20' if not detail else DATE),'author':{'@type':'Organization','name':'NewestPicks'}}
             extras='<link rel="stylesheet" href="/np-mobile-buy.css"><script defer src="/np-mobile-buy.js"></script>' if detail else ''
             return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="index,follow"><link rel="canonical" href="{url}">
@@ -123,6 +129,8 @@ def publish(dest):
                              'B0CF88RN17':('/choose/steamer-for-travel/','Check travel requirements'),
                              'B0D5N9L8XC':('/comparisons/airpods-pro-3-vs-beats-solo-4/','Compare in-ear and on-ear options')}[key]
                 topic=re.sub(r'<a href="/product/[^"]+">[^<]+</a>',f'<a href="{replacement[0]}">{replacement[1]}</a>',topic)
+            if key=='B0CLDRS18S':
+                topic=re.sub(r'<a href="/br/produto/[^"]+">[^<]+</a>', '<a href="/br/#/catalogo?q=aspirador">Comparar outros aspiradores</a>',topic)
             if key in {'B07QCQNKG7','B0C14M5HR9','B0CXPXZKB7','B0FWJFFRJH'}:
                 topic=re.sub(r'<a href="/product/[^"]+">[^<]+</a>', '<a href="/amazon-coupons/">Explore coupon codes</a>',topic)
             if not br and amount and not d.get('historicalPrice',{}).get('code'):
@@ -222,4 +230,4 @@ def publish(dest):
         html=file.read_text()
         if '<main' in html and '/affiliate-analytics.js' in html:
             file.write_text(html.replace('</head>','<link rel="stylesheet" href="/shopper.css"><script src="/shopper.js" defer></script></head>',1))
-    print('Published 54 model guides and 2 directories, sitemap URLs:',len(listed))
+    print('Published',len(notes(False))+len(notes(True)),'model guides and 2 directories, sitemap URLs:',len(listed))
