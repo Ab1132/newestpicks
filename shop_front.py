@@ -21,22 +21,40 @@ BR_PICKS = {
 def cover(items, br):
     picks = BR_PICKS if br else US_PICKS
     if br:
-        heading = 'Do mouse à air fryer, quanto gastar?'
-        sub = 'Compare os preços registrados e confira o valor com frete na Amazon.'
+        heading = 'Quanto você quer gastar?'
+        sub = 'Preços e descontos históricos. Confira o valor atual e o frete na loja.'
         fit, avoid, cta = 'Boa escolha para', 'Evite se', 'Ver preço na Amazon'
         guides = [('Air fryer de um ou dois cestos?', '/br/air-fryer-walita-62-vs-duplo-cesto/'),
                   ('Kingston NV2 ou NV3?', '/br/kingston-nv2-vs-nv3-1tb/'),
                   ('Comparar preço com frete', '/br/comparar-precos/')]
         notice = 'Como associado da Amazon, ganho com compras qualificadas. Confira o preço atual na loja.'
     else:
-        heading = 'Kitchen and tech picks by budget'
-        sub = 'Compare past prices and check today’s total on Amazon.'
+        heading = 'Shop Amazon by budget'
+        sub = 'Prices and discounts are historical. Check today’s total on Amazon.'
         fit, avoid, cta = 'Best for', 'Skip if', 'Check price on Amazon'
         guides = [('Chopper or knife?', '/blog/vegetable-chopper-vs-knife/'),
                   ('AirPods Pro 3 vs Beats Solo 4', '/comparisons/airpods-pro-3-vs-beats-solo-4/'),
                   ('Check a coupon’s final price', '/amazon-deal-calculator/')]
         notice = 'As an Amazon Associate I earn from qualifying purchases. Check the current price on Amazon.'
-    guides.append(('Consultar cupons da Amazon', '/br/cupons/') if br else ('Check Amazon coupon codes', '/amazon-coupons/'))
+    routes = [
+        ('Amazon até R$ 100', '#/catalogo?store=amazon&budget=100'),
+        ('Até R$ 50', '#/catalogo?budget=50'),
+        ('Até R$ 100', '#/catalogo?budget=100'),
+        ('Descontos de 25%+', '#/catalogo?min=25'),
+        ('Cupons Amazon', '/br/cupons/'),
+    ] if br else [
+        ('$25 or less', '#/all?budget=25'),
+        ('$10 or less', '#/all?budget=10'),
+        ('$50 or less', '#/all?budget=50'),
+        ('50% off or more', '#/all?min=50'),
+        ('Amazon coupons', '/amazon-coupons/'),
+    ]
+    chip = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;'
+    shortcuts = ''.join(
+        f'<a data-filter-nav="1" data-np-shortcut="{e(target)}" href="{e(target)}" style="{chip}{color}">{e(label)}</a>'
+        for i,(label,target) in enumerate(routes)
+        for color in [('background:#075943;color:white' if not i else 'background:#e5f3ec;color:#104936')]
+    )
     cards = []
     def amount(key):
         row = items[key]
@@ -67,6 +85,7 @@ def cover(items, br):
             '<a href="/featured-picks/">Shop product picks →</a>')
     return f'''<section class="wrap np-cover" id="brand-hero">
 <header><h1>{heading}</h1><p>{sub}</p></header>
+<div role="navigation" aria-label="{'Filtrar por preço histórico' if br else 'Filter by historical price'}" style="display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px">{shortcuts}</div>
 <div class="pick-row" role="region" tabindex="0" aria-label="{"Recomendações" if br else "Recommendations"}">{''.join(cards)}</div>
 <div class="pick-foot"><small>{notice}</small>{more}</div>
 <div class="pick-links">{links}</div></section>'''
