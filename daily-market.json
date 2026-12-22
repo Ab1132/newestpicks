@@ -7,10 +7,10 @@
       "source": "https://trackpin.co/p/B0CNY1YVDD"
     },
     "B0DHLFWBQ1": {
-      "source": "https://trackpin.co/p/B0DHLFWBQ1",
       "amountCents": 23999,
-      "checkedAt": "2026-12-20T00:00:00Z",
-      "dateOnly": true
+      "checkedAt": "2026-12-21T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0DHLFWBQ1"
     },
     "B00DI342B4": {
       "amountCents": 17999,
@@ -32,7 +32,7 @@
     },
     "B0DBR3DZWG": {
       "amountCents": 15749,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0DBR3DZWG"
     },
@@ -80,24 +80,40 @@
     },
     "B0CZPLV566": {
       "amountCents": 9995,
-      "checkedAt": "2026-12-20T00:00:00Z",
+      "checkedAt": "2026-12-21T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0CZPLV566"
     },
     "B09715G57M": {
-      "amountCents": 4999,
-      "checkedAt": "2026-12-20T00:00:00Z",
+      "amountCents": 6999,
+      "checkedAt": "2026-12-21T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B09715G57M"
     },
     "B0FQFB8FMG": {
-      "amountCents": 14999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "amountCents": 14900,
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0FQFB8FMG"
     }
   },
-  "BR": {},
+  "BR": {
+    "B07CTN7X2Y": {
+      "price": 9890,
+      "date": "14/12/2026",
+      "source": "https://farejapreco.com.br/p/amazon-B07CTN7X2Y/bosch-kit-de-pontas-e-brocas-x-line-33-pcs"
+    },
+    "B0DBR3DZWG": {
+      "price": 100699,
+      "date": "14/12/2026",
+      "source": "https://farejapreco.com.br/p/amazon-B0DBR3DZWG/ssd-kingston-nv3-1tb-m-2-2280-nvme-gen4-desempenho-e-eficiencia-para-upgrade-de-"
+    },
+    "B0FNV6GP6K": {
+      "price": 41990,
+      "date": "14/12/2026",
+      "source": "https://farejapreco.com.br/p/amazon-B0FNV6GP6K/mouse-sem-fio-logitech-mx-master-3s-bluetooth-edition-grafite"
+    }
+  },
   "ranking": {
     "end": null,
     "US": {},
@@ -106,7 +122,7 @@
   "stockWarnings": {
     "US": {
       "B0CXTJPCMD": {
-        "observed": "2026-12-21",
+        "observed": "2026-12-22",
         "source": "https://trackpin.co/p/B0CXTJPCMD"
       }
     },
