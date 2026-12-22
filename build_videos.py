@@ -183,19 +183,20 @@ function updateStripButtons(){if(npStripFrame)return;npStripFrame=requestAnimati
     assert old in source
     source=source.replace(old,"""function historicalRecovery(f,path,p,items){
  const strict=f.priced||f.offer==='deals'||f.offer==='coupons';
- const alt={...f,offer:'all',priced:false,countOnly:true};
- const count=filterCatalog(items,alt).length;
  if(!strict)return '';
+ const count=filterCatalog(items,{...f,offer:'all',priced:false,countOnly:true}).length;
  const next=new URLSearchParams(p);
  if(f.cat)next.set('cat',f.cat);
  next.delete('offer');next.delete('priced');next.delete('page');
  const href='#'+(path==='/saved'?'/saved':'/all')+(next.size?'?'+next:'');
- return '<div class="panel"><p><strong>No matching currently verified offers.</strong> Historical prices and discounts are not current offers. You can keep your category, budget and discount filters and include previously recorded prices.</p><p><a class="chip" data-filter-nav href="'+E(href)+'">Include historical prices ('+count+' products)</a></p></div>';
+ const alternate=count?'<a class="chip" data-filter-nav href="'+E(href)+'">Include past prices ('+count+')</a>':'<a class="chip" data-filter-nav href="#/all">Browse all products</a>';
+ const coupons='/amazon-coupons/'+(f.q?'#q='+encodeURIComponent(f.q.slice(0,120)):'');
+ return '<section class="panel np-recover"><h3>No verified matches for these filters</h3><p>Check the final price and coupon eligibility on Amazon.</p><a class="chip" href="'+E(coupons)+'">Search reported coupons</a> <a class="chip" href="/amazon-deals/">Check Amazon deals</a> '+alternate+'</section>';
 }
 function filterControls(f,path,p){""",1)
     old="No products match these combined filters. <a data-filter-nav href="
     assert old in source
-    source=source.replace(":'<p class=\"empty\">No products match these combined filters.",":historicalRecovery(filters,path,p,isSaved?products.filter(d=>saved.has(d.asin)):products)+'<p class=\"empty\">No products match these combined filters.",1)
+    source=source.replace(":'<p class=\"empty\">No products match these combined filters.",":historicalRecovery(filters,path,p,isSaved?products.filter(d=>saved.has(d.asin)):products)||'<p class=\"empty\">No products match these combined filters.",1)
     # Avoid false zero counts before the complete snapshot arrives.
     source=source.replace("catalogFailed?'Full catalog unavailable — retrying':'Loading full catalog…'","catalogFailed?'Full catalog unavailable — retrying':'Loading full catalog…'",1)
     from storefront_build import optimize_us

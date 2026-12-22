@@ -140,3 +140,8 @@ nav .guide-menu:not([open])>div{display:none}
  body:not(.np-shop)>nav[aria-label="Main navigation"] .wrap:has(.guide-menu) a:not(.logo),nav .guide-menu summary{font-size:13px}
 }
 nav .guide-menu::details-content{grid-column:1/-1}
+.np-find .np-archive{background:transparent;border:0;text-decoration:underline;font-size:13px;font-weight:500;padding:6px 0;cursor:pointer;min-height:36px}
+.np-past-notice{display:block;color:#8e3a15;margin-bottom:6px}
+.np-coupon-history summary{cursor:pointer;font:600 13px/1.5 system-ui;text-decoration:underline;color:#285843;padding:6px 0}
+.np-recover .chip,.np-other a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;margin-bottom:6px;border-radius:12px;background:#0a503d;color:white}
+.br-coupon-cards:not([data-history]) .br-coupon-card:has([data-status="past"]){display:none}

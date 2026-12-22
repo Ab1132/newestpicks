@@ -9,7 +9,7 @@ from xml.etree.ElementTree import Element, SubElement, ElementTree, register_nam
 ROOT=Path(__file__).resolve().parent
 SECTIONS={"blog":("Blog","Browse independent Amazon buying guides for coupons, electronics, kitchen tools, home essentials and shopping budgets. Learn what to verify before checkout."),"comparisons":("Product Comparisons","Compare the design, features and trade-offs of popular products using published manufacturer specifications, practical buying criteria and clear limitations."),"reviews":("Research-based Reviews","Explore research-based product reviews that explain manufacturer-listed features, suitability and limitations without claiming hands-on product testing.")}
 SHOP_PAGES={
- "amazon-deals/":("Amazon Deals & Shopping Picks","Find recent Amazon US product picks and learn how to compare the final checkout price.","","Compare the total, not the badge","Check the exact size, color and seller before comparing prices. Include delivery costs, and distinguish an automatically applied discount from a code or a subscription offer.","When to skip a deal","A lower price is not useful if a product is the wrong size, needs costly accessories or has unsuitable return conditions."),
+ "amazon-deals/":("Amazon Deals & Shopping Picks","Check offers on Amazon or compare products and their past prices here.","","Compare the total, not the badge","Check the exact size, color and seller before comparing prices. Include delivery costs, and distinguish an automatically applied discount from a code or a subscription offer.","When to skip a deal","A lower price is not useful if a product is the wrong size, needs costly accessories or has unsuitable return conditions."),
  "amazon-coupons/":("Amazon Coupon Codes & Shopping Tips","Find reported coupon offers and learn how to check eligibility before buying.","coupon","Check code eligibility","Confirm that the code applies to the exact listing and variant. Some codes apply only once per account or only to selected sellers. Enter the code at checkout and check the order summary.","Avoid unexpected charges","Review subscription selections, quantity limits and shipping costs. An advertised coupon may expire or fail to apply; never assume it has been accepted."),
  "electronics-deals/":("Amazon Electronics Deals & Picks","Browse electronics picks and compare compatibility, connectivity and warranty coverage.","electronics","Check compatibility first","Confirm connector types, operating system support, power requirements and whether cables or adapters are included. Compare exact model numbers rather than similar names.","Compare total ownership cost","Check warranty coverage, replacement accessories and any required subscriptions. For displays, consider resolution, refresh rate and the ports your device supports."),
  "kitchen-deals/":("Amazon Kitchen Deals & Picks","Compare Amazon kitchen tools and appliances by usable capacity, cleaning, size and total cost. Learn how to verify the final price before you buy.","kitchen","Choose the tool for the job","Check capacity, dimensions, cleaning requirements and whether parts are dishwasher safe. For countertop appliances, measure available space and confirm electrical requirements.","Consider cost per use","A small tool can be more useful than a larger appliance. Compare replacement filters, blades or other consumables, and look at the return policy before ordering."),
@@ -168,18 +168,19 @@ def generate(dest,items,now,active):
     }
 
     def coupon_end(d):
-        label=str(((d.get("promo") or {}).get("reportedEnd")) or "").strip()
-        match=re.fullmatch(r"([A-Za-z]{3})\s+(\d{1,2})(?:,?\s+(\d{4}))?",label)
-        if not match:return None
-        months={"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,"Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
-        if match.group(1) not in months:return None
-        year=int(match.group(3) or now.year);month=months[match.group(1)];day=int(match.group(2))
-        try:end=datetime(year,month,day,tzinfo=timezone.utc)
-        except ValueError:return None
-        if not match.group(3) and end<now-timedelta(days=180):
-            try:end=datetime(year+1,month,day,tzinfo=timezone.utc)
-            except ValueError:return None
-        return end
+        # Anchor a missing year to the original observation, never the rebuild.
+        promo=d.get("promo") or {}
+        label=str(promo.get("reportedEnd") or "").strip()
+        try:
+            if re.search(r"\d{4}$",label):
+                return datetime.strptime(label.replace(",",""),"%b %d %Y").date()
+            observed=datetime.fromisoformat(promo["observedAt"].replace("Z","+00:00")).date()
+            end=datetime.strptime(f"{label} {observed.year}","%b %d %Y").date()
+            if end < observed-timedelta(days=180):
+                end=end.replace(year=observed.year+1)
+            return end
+        except (KeyError,TypeError,ValueError,AttributeError):
+            return None
     from price_history import historical_block
     def coupon_price(d):
         price=d.get("reportedPrice") or {}
@@ -196,14 +197,11 @@ def generate(dest,items,now,active):
         promo=d.get("promo") or {}
         kind=str(d.get("couponType") or promo.get("couponType") or "").lower()
         return bool(promo.get("code")) or kind in ("clip","activate","clip_coupon")
-    def coupon_card(d,expired=False):
+    def coupon_card(d):
         promo=d.get("promo") or {}
         code=str(promo.get("code") or "")
         asin=d["asin"];title=d["t"];image=d["img"]
-        end=str(promo.get("reportedEnd") or "")
-        observed=str(promo.get("observedAt") or "")
-        try:checked=datetime.fromisoformat(observed.replace("Z","+00:00")).strftime("%b %d, %Y")
-        except (TypeError,ValueError):checked=""
+        end=coupon_end(d)
         target=e(base)+"/#/deal/"+e(asin)
         url=e(d.get("url") or ("https://www.amazon.com/dp/"+asin+"?tag=newestpicks20-20"))
         if code:
@@ -212,8 +210,19 @@ def generate(dest,items,now,active):
             action='<a class="button" rel="sponsored nofollow noopener" target="_blank" href="'+url+'">Activate on Amazon</a>'
         source=str(promo.get("source") or d.get("researchSource") or "")
         kind_label="AMAZON PROMO CODE" if code else "AMAZON CLIP COUPON"
-        discount=("Reported "+str(promo.get("percent"))+"% off*") if promo.get("percent") else "Coupon offer"
-        return '<article class="coupon-card"><a class="coupon-photo" href="'+target+'"><img src="'+e(image)+'" alt="'+e(title)+'" loading="lazy"></a><div><span class="coupon-kind">'+kind_label+'</span><div class="coupon-discount">'+discount+'</div><h3><a href="'+target+'">'+e(title)+'</a></h3>'+coupon_price(d)+'<p class="coupon-meta">'+"Reported offer"+((" · Checked "+e(checked)) if checked else "")+'</p><p class="coupon-terms">'+e(promo.get("terms") or "Check the exact listing, seller and eligibility at Amazon checkout.")+'</p></div><div class="coupon-actions">'+action+'<small class="paid">Paid link</small>'+(('<a class="coupon-source" href="'+e(source)+'" target="_blank" rel="nofollow noopener">Offer source</a>') if source else "")+'</div></article>'
+        discount=("Reported "+str(promo.get("percent"))+"% total savings") if promo.get("percent") else "Coupon offer"
+        timing="Reported end date "+end.strftime("%b %d, %Y") if end else "No end date reported"
+        terms=promo.get("terms") or "Check seller and eligibility at checkout."
+        if terms.startswith("Reported total discount with code; may include other savings."):
+            terms="May include other savings. Do not add this percentage to the past discount."
+        history=coupon_price(d)
+        if 'class="np-record"' in history:
+            history='<details class="np-coupon-history"><summary>Past price and discount</summary>'+history+'</details>'
+        return (f'<article class="coupon-card"><a class="coupon-photo" href="{target}"><img src="{e(image)}" alt="{e(title)}" loading="lazy"></a>'
+                f'<div><span class="coupon-kind">{kind_label}</span><div class="coupon-discount">{discount}</div>'
+                f'<h3><a href="{target}">{e(title)}</a></h3><p class="coupon-meta">{e(timing)}</p>'
+                f'<p class="coupon-terms">{e(terms)}</p>{history}</div><div class="coupon-actions">{action}<small class="paid">Paid link</small>'
+                +(f'<a class="coupon-source" href="{e(source)}" target="_blank" rel="nofollow noopener">Offer source</a>' if source else "")+'</div></article>')
     coupon_script='<script>document.addEventListener("click",async function(event){const button=event.target.closest("[data-coupon-code]");if(!button)return;const code=button.dataset.couponCode,slot=button.nextElementSibling;if(slot.hidden){const link=slot.nextElementSibling;if(!link||link.protocol!=="https:"||!["amazon.com","www.amazon.com"].includes(link.hostname))return;slot.hidden=false;slot.textContent=code;button.textContent="Copy code";navigator.clipboard?.writeText(code).then(()=>{button.textContent="Copied!"}).catch(()=>{});button.setAttribute("aria-expanded","true");return;}try{await navigator.clipboard.writeText(code);button.textContent="Copied!";}catch(error){const range=document.createRange();range.selectNodeContents(slot);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Select and copy code";}});</script>'
     SHOP_DETAILS={
       "amazon-deals/":[("Compare the exact listing","Match the model number, size, colour, pack quantity and seller. Similar photos can represent different versions or included accessories."),("Verify the checkout total","Check delivery, tax, coupon eligibility and the selected variant. A reported discount is not a guarantee that the offer will apply to your account.")],
@@ -315,6 +324,10 @@ def generate(dest,items,now,active):
         if kind=="coupon":
             selected=[d for d in approved if is_coupon(d)]
             selected.sort(key=lambda d:((d.get("promo") or {}).get("observedAt") or ""),reverse=True)
+            # The feed retains every report. Put past deadlines after the initial results.
+            selected.sort(key=lambda d: bool(coupon_end(d) and coupon_end(d)<now.date()))
+            ends=[coupon_end(d) for d in selected]
+            deadlines=[int(datetime.combine(end+timedelta(days=1),datetime.min.time(),tzinfo=timezone.utc).timestamp()) if end else 0 for end in ends]
             # Keep the complete searchable list available without mounting 1,000+ images on page load.
             catalog="#np-coupons"
             coupon_count=len(selected)
@@ -347,16 +360,16 @@ def generate(dest,items,now,active):
         if path=="amazon-deals/":
             # The retailer owns its current price/deal information; avoid
             # passing historical research off as a live verified offer.
-            body+='<section class="panel"><h2>Looking for offers available right now?</h2><p>Our research catalog is not a real-time Amazon price feed. To browse currently listed Amazon promotions, use the retailer’s deals page and verify the exact price, seller and eligibility there.</p><p><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current deals on Amazon</a> <span class="paid">Paid link · prices are set by Amazon</span></p></section>'
+            body+='<section class="panel"><h2>Looking for a deal today?</h2><p>See Amazon’s current promotions or <a href="/amazon-coupons/">search reported coupon codes</a>. Check the price and eligibility at checkout.</p><p><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current deals on Amazon</a> <span class="paid">Paid link · prices are set by Amazon</span></p></section>'
         if path=="amazon-deals/" and selected and not any(active(d,now) for d in selected):
-            body+='<p class="note"><strong>No current deal confirmed.</strong> These are product research picks, not verified discounts. Check current prices and availability on Amazon.</p>'
+            body+='<p class="note"><strong>No current deal confirmed.</strong> Use the past prices below for comparison.</p>'
         if selected and kind!='coupon':
             # Put real products and direct merchant links before long guidance.
             body+=shop_product_cards(selected)
         if kind=="coupon":
-            preview="".join(coupon_card(d) for d in selected)
-            body+=(f'<section id="np-coupons" data-count="{coupon_count}"><h2>Reported coupons</h2>'
-                   '<p class="note">Some codes may no longer work. Check eligibility, the seller and the final price at Amazon checkout.</p>'
+            preview="".join(coupon_card(d) for d,end in zip(selected,ends) if not end or end>=now.date())
+            body+=(f'<section id="np-coupons" data-count="{coupon_count}" data-deadlines="{",".join(map(str,deadlines))}"><h2>Reported coupons</h2>'
+                   '<p class="note">Some codes may no longer work. Check your total at checkout. Reported end dates are grouped by UTC day.</p>'
                    f'<div class="coupon-list">{preview}</div></section>')+coupon_script
         else:
             body+=f'<p><a class="button" href="{e(catalog)}">{catalog_label}</a></p>'

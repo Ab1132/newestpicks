@@ -382,7 +382,7 @@ coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
 for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
     assert feature in coupon_js, f"Missing coupon page feature: {feature}"
 coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
-for feature in ("Reported coupons","data-coupon-code","Some codes may no longer work"):
+for feature in ("Reported coupons","data-deadlines","Some codes may no longer work"):
     assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
 assert "Expired coupons" not in coupon_page and 'class="coupon-expired"' not in coupon_page, "SEO coupons must have no expired labels"
 assert "Expired coupons" not in coupon_js and '<span class="coupon-expired">' not in coupon_js, "Storefront coupons must have no expired labels"
@@ -390,11 +390,27 @@ def reported_coupon(d):
     promo=d.get("promo") or {}
     return bool(promo.get("code")) or str(d.get("couponType") or promo.get("couponType") or "").lower() in ("clip","activate","clip_coupon")
 expected_coupons=[d for d in snapshot["items"] if reported_coupon(d)]
-assert coupon_page.count('<article class="coupon-card">')==min(48,len(expected_coupons)), "SEO coupon landing page must show 48 coupon previews without dropping the full catalog"
-if any((d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
-    assert 'Reveal code' in coupon_page and 'Redeem on Amazon' in coupon_page, "Coupon reveal and redemption missing"
-if any(not (d.get("promo") or {}).get("code") for d in expected_coupons[:48]):
-    assert 'Activate on Amazon' in coupon_page, "Clip coupon activation missing"
+# Deadlines are aligned with both the text index and the lazily loaded pages.
+from datetime import datetime as CouponClock
+coupon_deadlines=[int(n) for n in re.search(r'data-deadlines="([0-9,]*)"',coupon_page)[1].split(",") if n]
+coupon_feed=json.loads((root/"coupon-pages"/"index.json").read_text(encoding="utf-8"))
+assert len(coupon_deadlines)==len(expected_coupons)==len(coupon_feed)
+cutoff=CouponClock.fromisoformat(snapshot["generatedAt"].replace("Z","+00:00")).timestamp()
+past_flags=[bool(n and n<=cutoff) for n in coupon_deadlines]
+assert past_flags==sorted(past_flags), "Past codes must follow the default coupon selection"
+assert coupon_page.count('<article class="coupon-card">')==min(48,past_flags.count(False))
+if past_flags.count(False):
+    assert "data-coupon-code" in coupon_page or "Activate on Amazon" in coupon_page
+for offset in range(0,len(coupon_feed),48):
+    batch=json.loads((root/"coupon-pages"/f"{offset//48}.json").read_text(encoding="utf-8"))
+    assert len(batch)==min(48,len(coupon_feed)-offset)
+    for i,card in enumerate(batch,offset):
+        asin=re.search(r"/dp/([A-Z0-9]{10})",card)[1]
+        assert asin in coupon_feed[i].split() and "tag=newestpicks20-20" in card
+        assert ('Reveal code' in card and 'Redeem on Amazon' in card) or 'Activate on Amazon' in card
+        if i<48:
+            assert (asin in coupon_page.split('class="coupon-list">',1)[1].split("</section>",1)[0])!=past_flags[i]
+print(f"US coupon archive: {past_flags.count(False)} reports, {sum(past_flags)} past dates, every card and tag verified")
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]

@@ -741,8 +741,20 @@ def br_coupons(full_page=False):
  if path.is_file():
   data=json.loads(path.read_text(encoding="utf-8"))
   rows=data.get("coupons",[]) if isinstance(data,dict) else []
+ from datetime import datetime,timezone,timedelta
+ def deadline(row):
+  try:
+   stamp=datetime.fromisoformat(str(row.get("expiresAt")).replace("Z","+00:00"))
+   return int(stamp.timestamp()) if stamp.tzinfo else 0
+  except (ValueError,TypeError):
+   return 0
+ now=datetime.now(timezone.utc).timestamp()
+ rows.sort(key=lambda row: bool(deadline(row) and deadline(row)<=now))
  cards=[]
  for row in (rows if full_page else rows[:8]):
+  until=deadline(row)
+  status="past" if until and until<=now else "reported"
+  label=("Prazo informado até "+datetime.fromtimestamp(until-1,timezone(timedelta(hours=-3))).strftime("%d/%m/%Y")) if until else "Sem prazo informado. Confira na Amazon."
   if not isinstance(row,dict):continue
   code=str(row.get("code") or "").strip().upper()
   off=str(row.get("discountLabel") or "Cupom").strip()
@@ -760,12 +772,12 @@ def br_coupons(full_page=False):
   category="Eletroportáteis" if "eletroport" in low else "Ventilação" if "ventila" in low else "Brinquedos" if "brinqued" in low else "Benefício Prime" if "prime" in low else "Produtos selecionados"
   valid_code=bool(re.fullmatch(r"[A-Z0-9]{4,24}",code))
   action=(f'<button type="button" class="br-coupon-reveal" data-br-reveal="{e(code)}" aria-expanded="false" aria-label="Revelar e copiar código do cupom {e(category)}">Revelar e copiar</button><span class="br-code" hidden></span>' if valid_code else "")
-  cards.append(f'<article class="br-coupon-card"><div class="br-coupon-visual" aria-hidden="true"><span class="br-coupon-symbol">🎟️</span><strong>Amazon</strong><small>BRASIL</small></div><div class="br-coupon-info"><span class="br-coupon-type">Cupom informado · {e(category)}</span><div class="br-coupon-off">{e(off)}</div><h3>Cupom Amazon Brasil: {e(terms.split(";",1)[0][:100])}</h3><p>{e(terms)}</p></div><div class="br-coupon-actions">{action}<a class="buy merchant br-coupon-open" title="Ctrl+clique para abrir em segundo plano" data-store="amazon" data-affiliate="true" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon ↗</a></div></article>')
+  cards.append(f'<article class="br-coupon-card"><div class="br-coupon-visual" aria-hidden="true"><span class="br-coupon-symbol">🎟️</span><strong>Amazon</strong><small>BRASIL</small></div><div class="br-coupon-info"><span class="br-coupon-type">Cupom informado · {e(category)}</span><div class="br-coupon-off">{e(off)}</div><h3>Cupom Amazon Brasil: {e(terms.split(";",1)[0][:100])}</h3><p>{e(terms)}</p><small data-until="{until}" data-status="{status}">{e(label)}</small></div><div class="br-coupon-actions">{action}<a class="buy merchant br-coupon-open" title="Ctrl+clique para abrir em segundo plano" data-store="amazon" data-affiliate="true" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na Amazon ↗</a></div></article>')
  heading="h1" if full_page else "h2"
  more=('<a href="/br/cupons/">Abrir página de cupons →</a>' if not full_page else '<a href="/br/#/catalogo">Ver produtos do Brasil →</a>')
  empty='<p class="br-coupon-empty">Nenhum cupom informado no momento.</p>'
  intro=('<details class="br-coupon-guide"><summary>Como conferir o cupom na Amazon Brasil</summary><p>Verifique se o código se aplica à sua conta, aos produtos participantes, à variante selecionada e ao pedido mínimo. Revele o código e confira na Amazon se o valor total realmente diminuiu antes de concluir a compra. Estas são campanhas relatadas por fontes públicas; os códigos podem não estar mais disponíveis.</p></details>' if full_page else '<p class="note">Uma amostra de códigos relatados. <a href="/br/cupons/">Ver a lista completa de cupons da Amazon Brasil</a>.</p>')
- return f'<style>{BR_COUPON_CSS}</style><section class="panel br-coupon-collection" id="cupons"><div class="br-coupon-heading"><div><{heading}>Cupons da Amazon Brasil</{heading}><p>Revele, copie e acesse a oferta com um clique.</p></div><span class="br-coupon-total">{len(rows)} cupons informados</span></div>{intro}<div class="br-coupon-cards">{"".join(cards) if cards else empty}</div><p class="br-coupon-disclosure"><strong>Cupons informados por fontes públicas.</strong> Alguns códigos podem não funcionar. Os descontos dependem de produtos, conta, vendedor e condições da Amazon no checkout. Os códigos não foram verificados individualmente.</p><div class="br-coupon-footer">{more}<a class="merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag={TAG}" rel="sponsored nofollow noopener" target="_blank">Mais cupons na Amazon ↗</a></div></section>'
+ return f'<style>{BR_COUPON_CSS}</style><section class="panel br-coupon-collection" id="cupons"><div class="br-coupon-heading"><div><{heading}>Cupons da Amazon Brasil</{heading}><p>Revele o código e confira o desconto na Amazon antes de pagar.</p></div><span class="br-coupon-total">{len(rows)} cupons informados</span></div>{intro}<div class="br-coupon-cards">{"".join(cards) if cards else empty}</div><p class="br-coupon-disclosure"><strong>Cupons informados por fontes públicas.</strong> Alguns códigos podem não funcionar. Os descontos dependem de produtos, conta, vendedor e condições da Amazon no checkout. Os códigos não foram verificados individualmente.</p><div class="br-coupon-footer">{more}<a class="merchant" data-store="amazon" data-affiliate="true" href="https://www.amazon.com.br/coupons?tag={TAG}" rel="sponsored nofollow noopener" target="_blank">Mais cupons na Amazon ↗</a></div></section>'
 
 def generate(dest):
  import_curated()

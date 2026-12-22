@@ -24,15 +24,57 @@
  }
  let pageSize=br?24:48,limit=pageSize,revision=0,timer;
  let index=br?original.map(n=>normalize(n.innerText+' '+(n.querySelector('[data-br-reveal]')?.dataset.brReveal||''))):null;
+ const until=br?original.map(n=>Number(n.querySelector('[data-until]')?.dataset.until||0)):
+  document.querySelector('#np-coupons').dataset.deadlines.split(',').map(Number);
+ const switcher=document.createElement('button');
+ switcher.type='button';switcher.className='np-archive';
+ controls.append(switcher);
+ const initial=new URLSearchParams(location.hash.slice(1)).get('q')||'';
+ field.value=initial.slice(0,120);
+ let past=false;
  const all=Array.from({length:total},(_,i)=>i);
  const nodes=new Map(original.map((n,i)=>[i,n]));
+ const other=document.createElement('p');
+ other.className='np-other';other.hidden=true;
+ list.after(other);
+ const catalog=document.createElement('a');
+ other.append(catalog);
+ function archiveNote(card,ended){
+  let notice=card.querySelector('.np-past-notice');
+  if(ended&&!notice){
+   notice=document.createElement('strong');notice.className='np-past-notice';
+   notice.textContent=t('Histórico · prazo informado encerrado','Past the reported end date');
+   card.querySelector('.br-coupon-info,.coupon-meta')?.prepend(notice);
+   const reveal=card.querySelector('[data-br-reveal],[data-coupon-code]');
+   if(reveal){
+    const record=document.createElement('details'),label=document.createElement('summary'),code=document.createElement('code');
+    record.className='np-coupon-history';
+    label.textContent=t('Consultar código anterior','See past code');
+    code.textContent=reveal.dataset.brReveal||reveal.dataset.couponCode;
+    record.append(label,code);reveal.replaceWith(record);
+   }
+   const store=card.querySelector('.coupon-actions a.button,.br-coupon-open');
+   if(store)store.textContent=t('Consultar na Amazon','View on Amazon');
+  }
+ }
  async function render(){
   const id=++revision,keys=normalize(field.value.trim()).split(/\s+/).filter(Boolean);
   more.disabled=true;status.textContent=t('Buscando…','Searching…');
   try{
    if(keys.length&&!index)index=(await get('index')).map(normalize);
    if(id!==revision)return;
-   const found=keys.length?all.filter(i=>keys.every(k=>index[i].includes(k))):all;
+   const now=Date.now()/1000;
+   const ended=i=>!!until[i]&&until[i]<=now;
+   const results=keys.length?all.filter(i=>keys.every(k=>index[i].includes(k))):all;
+   const found=results.filter(i=>ended(i)===past);
+   const otherCount=results.length-found.length;
+   switcher.hidden=!otherCount&&!past;
+   switcher.textContent=(past?t('Voltar aos cupons','Back to coupon reports'):t('Ver histórico','View past codes'))+' ('+otherCount+')';
+   const badge=document.querySelector('.br-coupon-total');
+   if(badge)badge.textContent=(past?'Histórico · ':'Cupons informados · ')+found.length;
+   other.hidden=!!found.length||past;
+   catalog.href=br?'/br/#/catalogo':'/#/all';
+   catalog.textContent=keys.length?t('Buscar nos produtos','Search the product catalog'):t('Ver produtos','Shop all products');
    const visible=found.slice(0,limit);
    const missing=visible.filter(i=>!nodes.has(i));
    const pages=[...new Set(missing.map(i=>Math.floor(i/48)))];
@@ -45,17 +87,29 @@
     }
    }));
    if(id!==revision)return;
+   visible.forEach(i=>archiveNote(nodes.get(i),ended(i)));
+   if(past)list.setAttribute('data-history','');
+   else list.removeAttribute('data-history');
    list.replaceChildren(...visible.map(i=>nodes.get(i)));
    status.textContent=found.length?visible.length+t(' de ',' of ')+found.length+t(' cupons',' coupons'):t('Nenhum cupom encontrado. Limpe a busca ou tente outra palavra.','No matches. Clear your search or try another word.');
+   if(past)status.textContent=t('Histórico de cupons · ','Past codes · ')+visible.length+t(' de ',' of ')+found.length;
+   if(!keys.length&&!past&&!found.length)status.textContent=t('Sem novos cupons informados.','No new coupon reports.');
    more.textContent=t('Ver mais cupons','Show more coupons');more.hidden=found.length<=limit;more.disabled=false;
   }catch{
    if(id!==revision)return;
+   list.replaceChildren();
    status.textContent=t('Não foi possível atualizar a lista.','Could not update these results.');
    more.textContent=t('Tentar novamente','Retry');more.hidden=false;more.disabled=false;
   }
  }
+ switcher.onclick=()=>{clearTimeout(timer);past=!past;limit=pageSize;render();};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
  field.addEventListener('input',()=>{revision++;clearTimeout(timer);limit=pageSize;timer=setTimeout(render,240);});
  controls.querySelector('button').onclick=()=>{clearTimeout(timer);field.value='';field.focus();limit=pageSize;render();};
  more.onclick=async()=>{const n=list.children.length;limit=Math.max(limit,n+pageSize);await render();list.children[n]?.querySelector('a,button')?.focus({preventScroll:true});};
- render();
+ function rollover(){
+  const now=Date.now(),next=until.reduce((n,end)=>end*1000>now?Math.min(n,end*1000):n,Infinity);
+  if(Number.isFinite(next))setTimeout(()=>{render();rollover();},Math.min(86400000,next-now+100));
+ }
+ render();rollover();
 })();
