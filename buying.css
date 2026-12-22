@@ -101,3 +101,42 @@ body.np-tools{margin:0;background:#f6f8f6;color:#18352a;font:16px/1.5 "Segoe UI"
  .np-tools nav a{font-size:13px}
 }
 @media(max-width:370px){.np-consent{display:flex;flex-wrap:wrap}.np-consent>p,.np-consent>div{flex-basis:100%}}
+
+/* Put the choice, its rationale and the store action together. */
+main #product-picks.exact-models{background:#fff;padding:12px 16px;border:1px solid #d1e4da;border-radius:16px;box-shadow:0 2px 9px #0a4e3210}
+main #product-picks.exact-models .note{font:400 13px/1.4 system-ui;color:#486055;margin:0 0 6px}
+main #product-picks.exact-models .quick-buy-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid #dae7e0}
+main .quick-choice .quick-buy-name{font-size:18px;line-height:1.25;color:#073f30;display:block}
+main .quick-choice p{font-size:14px;line-height:1.42;color:#3b554c;margin:4px 0 0}
+main #product-picks .quick-action{grid-column:3}
+main #product-picks .quick-action .paid{display:none}
+main #product-picks .quick-action .button{min-height:44px;line-height:1.2;white-space:normal;text-align:center;padding:10px 14px;font-size:15px;justify-content:center}
+main #product-picks .quick-buy-row .np-record{margin:0;max-width:190px}
+@media(max-width:760px){
+ main #product-picks.exact-models{padding:11px 13px}
+ main #product-picks.exact-models .quick-buy-row{grid-template-columns:1fr;gap:7px;padding:10px 0}
+ main #product-picks .quick-action{grid-column:1}
+ main #product-picks .quick-action .button{width:100%;box-sizing:border-box}
+ main #product-picks .quick-buy-row .np-record{max-width:none;align-items:center}
+ main #product-picks .quick-buy-row .np-record small{flex:1 1 auto}
+ main #product-picks .quick-buy-row .np-record strong{font-size:17px}
+ main:has(.exact-models) .ed-kicker{display:none}
+ main:has(.exact-models) .crumb{margin:4px 0;font-size:13px}
+ main:has(.exact-models) header h1{font-size:24px!important}
+ main:has(.exact-models) header p{font-size:14px;line-height:1.4}
+}
+
+/* The native menu expands in flow and works without JavaScript. */
+body:not(.np-shop)>nav[aria-label="Main navigation"] .wrap:has(.guide-menu){
+ display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:0 20px;overflow:visible
+}
+nav .guide-menu{display:contents}
+nav .guide-menu summary{cursor:pointer;color:#154936;font:650 14px/44px system-ui}
+nav .guide-menu>div{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));border-top:1px solid #e2eae5}
+nav .guide-menu:not([open])>div{display:none}
+@media(max-width:420px){
+ body:not(.np-shop)>nav[aria-label="Main navigation"] .wrap:has(.guide-menu){column-gap:12px}
+ body:not(.np-shop)>nav[aria-label="Main navigation"] .wrap:has(.guide-menu) .logo{font-size:clamp(16px,5vw,21px)}
+ body:not(.np-shop)>nav[aria-label="Main navigation"] .wrap:has(.guide-menu) a:not(.logo),nav .guide-menu summary{font-size:13px}
+}
+nav .guide-menu::details-content{grid-column:1/-1}

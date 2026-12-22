@@ -51,11 +51,12 @@ def seo_title(path,title):
         label=short.rstrip(' ,:;-') or label[:limit]
     return label+suffix
 def document(base,path,title,desc,body,index=True,schema=None,image_url=None):
-    nav=('<a href="/#/all">All products</a><a href="/amazon-coupons/">Coupons</a>'
+    nav=('<a href="/#/all">Shop</a><a href="/amazon-coupons/">Coupons</a>'
+         '<details class="guide-menu"><summary>Menu</summary><div>'
          '<a href="/featured-picks/">Product picks</a><a href="/amazon-deals/">Deals</a>'
          '<a href="/blog/">Buying guides</a><a href="/comparisons/">Comparisons</a>'
          '<a href="/reviews/">Reviews</a><a href="/amazon-deal-calculator/">Calculator</a>'
-         '<a href="/br/" lang="pt-BR" aria-label="Brasil, português">BR</a>')
+         '<a href="/br/" lang="pt-BR" aria-label="Brasil, português">BR</a></div></details>')
     canonical=base+"/"+path
     editorial=bool(schema and schema.get('@type')=='Article')
     illustrated=editorial or path in ('blog/','reviews/','comparisons/','deals/')
@@ -409,16 +410,27 @@ def generate(dest,items,now,active):
 
     approved_by_asin={d["asin"]:d for d in approved}
     CSS += """.review-storefront{margin:8px 0 24px}.review-storefront .shop-product-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;max-width:920px}.review-storefront .shop-product{position:relative;border-radius:12px;border-color:#dce7e1}.review-storefront .shop-product-media{background:#fff;min-height:150px;padding:8px;border-bottom:1px solid #dce7e1}.review-storefront .shop-product-media img{height:150px}.review-storefront .shop-product-copy{padding:10px;gap:7px}.review-storefront .shop-product-copy h3{font-size:14px;min-height:2.6em}.review-storefront .shop-product-action .button{background:#ffd51a;color:#201d00;border-radius:30px;font-size:13px;font-weight:800}.review-storefront .shop-price strong{color:#b53405}.review-storefront .shop-price.historical strong{color:#626a63}.review-storefront .shop-promo{background:#c60b3d;color:#fff}.review-storefront .shop-promo.past{background:#f5e9e9;color:#9b2839}.review-alternative{font-size:10px;font-weight:800;color:#095541;text-transform:uppercase}.exact-models{margin:0 0 12px;padding:10px 12px;background:#fff;border:1px solid #dce7e1;border-radius:9px}.exact-models h2{font-size:16px;margin:0 0 5px}.exact-models p{font-size:12px;margin:0 0 8px}.exact-models .quick-buy-row{padding:5px 0}@media(max-width:600px){.review-storefront .shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.review-storefront .shop-product-media{min-height:112px}.review-storefront .shop-product-media img{height:112px}.review-storefront .shop-product-copy h3{font-size:12px}.review-storefront .shop-product-action .button{font-size:12px;padding:8px 5px}}"""
+    decision_notes={
+        'B0FQFB8FMG': 'Choose for a noisy commute if you like sealed in-ear tips and want active noise cancellation.',
+        'B0CZPLV566': 'Choose for on-ear listening and a wired connection to a laptop or seatback screen.',
+        'B085DTZQNZ': 'Easier to carry on a short commute. For 64 oz a day, plan two refills.',
+        'B0CQVWW5QK': 'For long stretches away from a tap. One refill covers a 64 oz day.',
+        'B09715G57M': 'For one cup at a time. Multiply your daily pod cost by 365 before choosing a brewer.',
+        'B0764HS4SL': 'For batch prep. If you usually cut just one onion, a knife leaves fewer parts to wash.',
+    }
     def review_products(a):
         # Give every model in the headline equal prominence. Never use another
         # size's photo or link when a listing lacks approved photography.
         wanted=dict((asin,name) for name,asin in a["products"] if re.fullmatch("[A-Z0-9]{10}",asin))
-        if all(i in approved_by_asin for i in wanted):
+        if all(i in approved_by_asin for i in wanted) and not (len(wanted)>1 and all(i in decision_notes for i in wanted)):
             return shop_product_cards([approved_by_asin[i] for i in wanted],section_id="product-picks",heading="Shop the products")
         rows=[]
         for asin,name in wanted.items():
-            rows.append('<div class="quick-buy-row"><strong class="quick-buy-name">'+e(name)+'</strong>'+historical_block(approved_by_asin.get(asin,{}))+'<div>'+buy(asin)+'</div></div>')
-        return '<section class="quick-buy exact-models" id="product-picks"><h2>Check the exact models</h2><p class="note">Paid links. Confirm the size and color on Amazon.</p>'+"".join(rows)+'</section>'
+            tip=decision_notes.get(asin)
+            reason='<p>'+e(tip)+'</p>' if tip else ''
+            action=buy(asin).replace('<a class="button"',f'<a class="button" aria-label="Check price on Amazon for {e(name)}"')
+            rows.append(f'<div class="quick-buy-row" data-model="{asin}"><div class="quick-choice"><strong class="quick-buy-name">{e(name)}</strong>{reason}</div>'+historical_block(approved_by_asin.get(asin,{}))+'<div class="quick-action">'+action+'</div></div>')
+        return '<section class="quick-buy exact-models" id="product-picks"><p class="note">As an Amazon Associate I earn from qualifying purchases. Check the current price and variant on Amazon.</p>'+"".join(rows)+'</section>'
     # Shopping-first landings: keep existing social URLs useful and show real
     # catalog products before editorial copy. Only use authorized catalog photos.
     guide_targets={
@@ -492,10 +504,10 @@ def generate(dest,items,now,active):
                 cats,_=guide_targets[a["slug"]]
                 href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
                 body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
+        if a.get("products"):body+=product_block
         if a["slug"] in search_answers:
             question,answer,related_links=search_answers[a["slug"]]
             body+='<section class="panel search-answer"><h2>'+e(question)+'</h2><p>'+e(answer)+'</p><p><strong>Useful next steps:</strong> '+ ' · '.join('<a href="/'+e(p)+'">'+e(label)+'</a>' for label,p in related_links)+'</p></section>'
-        if a.get("products"):body+=product_block
         # Intent-matched next step, backed by existing editorial collections.
         slug=a["slug"]
         if any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
@@ -523,7 +535,12 @@ def generate(dest,items,now,active):
         reading=''.join(f'<section id="topic-{i}"><h2><span class="ed-num">{i:02d}</span>{e(t)}</h2><p>{e(p)}</p></section>' for i,(t,p) in enumerate(a["parts"],1))
         body+='<div class="ed-reading"><article class="ed-article">'+reading+'</article><aside class="ed-sidebar" aria-label="Article contents"><h2>In this guide</h2><ol>'+contents+'</ol><a class="ed-primary" href="'+('#product-picks' if a.get('products') else '/featured-picks/')+'">Browse product picks</a></aside></div>'
         if a.get("sources"):
-            body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>' for name,url in a["sources"])+'</ul></details>'
+            def source_link(name,url):
+                target=re.fullmatch(r'https://www[.]amazon[.]com/dp/([A-Z0-9]{10})',url)
+                if target and target[1] in {k for _,k in a.get('products',[])}:
+                    return f'<li><a href="{e(url)}?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">{e(name)} (paid link)</a></li>'
+                return f'<li><a href="{e(url)}" rel="noopener">{e(name)}</a></li>'
+            body+='<details class="ed-source"><summary>Sources and specifications</summary><ul>'+''.join(source_link(name,url) for name,url in a['sources'])+'</ul></details>' 
         asins={p[1] for p in a.get("products",[])}
         related=[x for x in articles if x["slug"]!=a["slug"]]
         related.sort(key=lambda x:(len(asins.intersection(p[1] for p in x.get("products",[]))),ed.theme(x["slug"])==ed.theme(a["slug"]),x["section"]==a["section"]),reverse=True)

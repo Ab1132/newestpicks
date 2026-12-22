@@ -390,6 +390,7 @@
       inside('.choice-products')?'decision_guide':
       inside('#np-mobile-buy')?'mobile_sticky':
       inside('#brand-hero')?'home_feature':
+      inside('.pair')?'cost_comparison':
       inside('.exact-models')?'exact_model':
       inside('.np-spotlight')?'home_spotlight':
       inside('.featured-strip')?'featured_carousel':

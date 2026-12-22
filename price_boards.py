@@ -76,15 +76,19 @@ def publish(root):
                 if day>date.today() or type(p.get('amountCents')) is not int or p['amountCents']<=0:continue
                 route,label=compare[key]
                 entry=f'<strong>{escape(names[key])}</strong> · $' + format(p['amountCents']/100,',.2f') + f' · {day.strftime("%b %d, %Y")} · <a href="{p["source"]}" rel="noopener" target="_blank">TrackPin</a>'
-                groups.setdefault(route,[]).append('<li>'+entry+'</li>')
+                groups.setdefault(route,[]).append((key, f'<div class="np-record"><strong>${p["amountCents"]/100:,.2f}</strong><small>Past price · {day.strftime("%b %d, %Y")}</small></div>'))
                 references+=f'<li>{entry} · <a data-np-shortcut="guide" href="/{route}">{label}</a></li>'
             for route,lines in groups.items():
                 article=root/route/'index.html'
                 doc=article.read_text()
-                marker=doc.index('id="product-picks"')
-                end=doc.index('</h2>',marker)+5
-                block='<div class="np-price-dates"><p>Recorded US prices. Check the current price and version on Amazon.</p><ul>'+''.join(lines)+'</ul></div>'
-                article.write_text(doc[:end]+block+doc[end:])
+                for model, record in lines:
+                    token=f'data-model="{model}"'
+                    if token not in doc:continue
+                    start=doc.index(token)
+                    pos=doc.index('<div class="quick-action">',start)
+                    if 'class="np-record"' not in doc[start:pos]:
+                        doc=doc[:pos]+record+doc[pos:]
+                article.write_text(doc)
             if references:
                 references='<aside><h2>Prices from our buying guides</h2><ul>'+references+'</ul></aside>'
         else:

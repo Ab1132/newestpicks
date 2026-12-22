@@ -216,7 +216,7 @@ def publish(dest):
         if not price.get('amountCents') or price.get('code'):continue
         cents=price['amountCents']
         day=price.get('observationDayUTC') or datetime.fromisoformat(price['checkedAt'].replace('Z','+00:00')).astimezone(ZoneInfo('America/New_York')).date().isoformat()
-        options.append(f'<option value="{key}" data-cents="{cents}">{e(name)} · ${cents/100:.2f} · {day}</option>')
+        options.append(f'<option value="{key}" data-cents="{cents}">{e(name)} · ${cents/100:.2f} · {day[:10]}</option>')
     assert options and '<!-- model-options -->' in html
     html=html.replace('<!-- model-options -->',''.join(options))
     marker='<section class="panel calculator-checklist">'

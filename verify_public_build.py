@@ -72,6 +72,10 @@ class Page(HTMLParser):
         if tag=="meta" and a.get("name")=="description" and a.get("content"): self.description+=1
         if tag=="title": self.titles+=1
         if tag=="h1": self.h1+=1
+        if tag=="a" and a.get("href","").startswith("https://meli.la/"):
+            assert a.get("data-store")=="ml" and a.get("data-affiliate")=="true" and "sponsored" in a.get("rel","").split()
+        if tag=="a" and re.match(r"https://www[.]amazon[.]com(?:[.]br)?/dp/",a.get("href","")):
+            assert "tag=" in a["href"], "Amazon product link missing attribution"
         if tag=="a" and "tag=" in a.get("href","") and "amazon.com" in a.get("href",""):
             assert "sponsored" in a.get("rel","").split(), "Unlabeled affiliate link"
             host=urlsplit(a["href"]).hostname
@@ -523,6 +527,10 @@ nodes['calc-coupon'].value='101';
 events['discount:submit']({preventDefault(){}});
 assert.match(nodes['discount-result'].textContent,/between 0 and 100/);
 assert.equal(window.dataLayer.length,3);
+nodes['calc-list'].value='';nodes['calc-price'].value='50';nodes['calc-shipping'].value='5';nodes['calc-coupon'].value='20';
+events['discount:submit']({preventDefault(){}});
+assert.match(nodes['discount-result'].textContent,/[$]45[.]00/);
+assert.equal(window.dataLayer.length,4);
 console.log('Calculator estimates, unit comparison, invalid coupon and privacy-safe analytics passed');
 """
 with tempfile.TemporaryDirectory() as tmp:

@@ -350,25 +350,29 @@ def ssd_guides(root):
             nonlocal xml
             url=base+route
             cards=[]
+            calculations=[]
             for key in pair:
                 d=rows[key]
                 name=escape((BR if br else US)[key])
                 if br and (d.get('store')!='amazon' or not d.get('affiliate')):raise ValueError(key)
                 link='https://www.amazon.'+tr('com.br','com')+'/dp/'+key+'?tag='+tr('newestpicks-20','newestpicks20-20')
-                detail=tr('/br/#/produto/'+key,'/product/'+key.lower()+'/')
+                detail=tr('/br/produto/'+key.lower()+'/','/product/'+key.lower()+'/')
                 record=historical_block(d,br) if not (br and not d.get('date')) else ''
                 fields=''.join(f'<label>{label}<input inputmode="decimal" autocomplete="off" placeholder="{hint}" maxlength="12"></label>' for label,hint in [(tr('Preço na loja','Item price'),tr('Ex. 399,90','e.g. 95.00')),(tr('Frete e taxas','Shipping and tax'),'0'),(tr('Cupom em reais','Discount in dollars'),'0')])
                 cards.append(f"""<article><img src="{escape(d['img'])}" alt="{name}" width="120" height="92" referrerpolicy="no-referrer"><h2>{name}</h2>
                 {record}<a class="buy" data-store="amazon" data-affiliate="true" data-product-id="{key}" href="{link}" target="_blank" rel="sponsored nofollow noopener">{tr('Ver na Amazon','View on Amazon')} ↗</a>
                 <a href="{detail}">{tr('Detalhes do modelo','Model details')}</a>
-                <fieldset><legend>{tr('Calcule em reais','Calculate in USD')}</legend>{fields}<output></output></fieldset></article>""")
+                </article>""")
+                calculations.append(f'<fieldset><legend>{name}</legend>{fields}<output></output></fieldset>')
             lang=tr('pt-BR','en-US')
             html=f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
             <title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{escape(rows[pair[1]]['img'])}">
             {GTM_HEAD}<script src="/affiliate-analytics.js" defer></script><link rel="stylesheet" href="/ssd-cost.css"><script src="/ssd-cost.js" defer></script></head>
-            <body>{GTM_BODY}<main><a href="/{home}">NewestPicks</a> / {tr('Comparar modelos','Compare models')}<h1>{title}</h1><p>{intro}</p>
-            <p>{tr('Preços históricos. Confira o valor atual na loja. Podemos receber comissão pelos links de afiliado.','Historical prices. Check current prices at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
-            <div class="pair">{''.join(cards)}</div><p id="result" role="status">{tr('Digite os dois preços para comparar.','Enter both prices to compare.')}</p>
+            <body>{GTM_BODY}<main><a href="/{home}">NewestPicks</a> / {tr('Comparar modelos','Compare models')}<h1>{title}</h1>
+            <p class="terms">{tr('Preços históricos. Confira o valor atual na loja. Podemos receber comissão pelos links de afiliado.','Historical prices. Check current prices at the store. As an Amazon Associate I earn from qualifying purchases.')}</p>
+            <div class="pair">{''.join(cards)}</div><p>{intro}</p>
+            <h2>{tr('Compare o total com frete e cupom','Compare totals after shipping and discounts')}</h2>
+            <div class="pair inputs">{''.join(calculations)}</div><p id="result" role="status">{tr('Digite os dois preços para comparar.','Enter both prices to compare.')}</p>
             <h2>{tr('Faça as contas antes de comprar','Before you buy')}</h2><p>{example}</p>
             <p>{tr('Use o mesmo meio de pagamento nos dois anúncios. Se o preço já inclui o cupom, deixe o desconto em branco. Em caso de empate, compare prazo de entrega, garantia e vendedor.','Use the same payment method for both listings. If the price already includes a coupon, leave the discount blank. For a tie, compare delivery dates, warranty terms and seller.')}</p>
             <a href="/{related}">{tr('Mais opções','Explore more options')}</a> · <a href="/privacy/">{tr('Privacidade','Privacy')}</a></main></body></html>"""
@@ -389,13 +393,28 @@ def ssd_guides(root):
                 render(slug,heading,summary,advice,math,(first,second),related)
     sitemap.write_text(xml,encoding='utf8')
     (root/'ssd-cost.css').write_text("""
-*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#143a31;font:16px/1.5 system-ui}main{max-width:940px;margin:auto;padding:22px}h1,h2{line-height:1.16}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:21px}a{color:#075f50;font-weight:650}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:white;border:1px solid #cbded6;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}img{object-fit:contain;align-self:center}article h2{margin:0}.buy,#result{padding:12px;border-radius:10px;background:#075f50;color:white;text-align:center;text-decoration:none;font-weight:700}fieldset{margin:auto 0 0;padding:10px 0 0;border:0;min-width:0}legend{font-weight:700;padding-top:14px}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px}input{width:46%;padding:10px;font:inherit;border:1px solid #91aaa0;border-radius:8px}output{font-weight:bold}.np-record>*{margin-right:8px}small{display:block}@media(max-width:680px){.pair{grid-template-columns:1fr}main{padding:14px}}
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#143a31;font:16px/1.5 system-ui}main{max-width:940px;margin:auto;padding:22px}h1,h2{line-height:1.16}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:21px}a{color:#075f50;font-weight:650}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:white;border:1px solid #cbded6;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}img{object-fit:contain;align-self:center}article h2{margin:0}.buy,#result{padding:12px;border-radius:10px;background:#075f50;color:white;text-align:center;text-decoration:none;font-weight:700}fieldset{margin:auto 0 0;padding:10px 0 0;border:0;min-width:0}legend{font-weight:700;padding-top:14px}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px}input{width:46%;padding:10px;font:inherit;border:1px solid #91aaa0;border-radius:8px}output{font-weight:bold}.np-record>*{margin-right:8px}small{display:block}main .terms{font-size:13px;color:#485f55;line-height:1.35}
+.pair article{min-width:0}
+.pair .buy{margin-top:auto;min-height:44px;background:#ffd454;color:#183229;display:grid;place-items:center;line-height:1.2}
+.pair article>a:last-child{text-align:center;font-size:14px}
+.inputs fieldset{margin:0;background:white;padding:12px;border:1px solid #d6e4da;border-radius:12px}
+.inputs legend{padding:4px 10px;background:#e6f3eb;border-radius:6px;max-width:100%}
+@media(max-width:680px){
+ .inputs{grid-template-columns:1fr}main{padding:14px}
+ h1{font-size:25px;margin:10px 0}
+ .pair{gap:9px}.pair article{padding:10px;gap:8px;border-radius:12px}
+ .pair article h2{font-size:16px;overflow-wrap:anywhere}
+ .pair img{width:100%;max-width:112px;height:84px}
+ .pair .buy{font-size:14px;padding:8px 4px}
+ .pair .np-record{font-size:14px}.pair .np-record small{font-size:12px;line-height:1.3}
+ .pair article>a:last-child{font-size:13px;line-height:1.2;min-height:34px;display:grid;place-items:center}
+}
 """,encoding='utf8')
     (root/'ssd-cost.js').write_text(r"""
 (()=>{
  const br=document.documentElement.lang==='pt-BR', tr=(p,e)=>br?p:e;
  const money=new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency:tr('BRL','USD')});
- const fmt=n=>money.format(n/100), cards=[...document.querySelectorAll('article')], result=document.querySelector('#result'), prompt=result.textContent;
+ const fmt=n=>money.format(n/100), cards=[...document.querySelectorAll('.inputs fieldset')], result=document.querySelector('#result'), prompt=result.textContent;
  function cents(raw){
    if(!/^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(raw))return NaN;
    const [whole,part='']=raw.split(/[.,]/);
@@ -410,7 +429,7 @@ def ssd_guides(root):
  }
  document.addEventListener('input',()=>{
    const [a,b]=cards.map(total);
-   result.textContent=!Number.isFinite(a+b)?prompt:a===b?tr('Mesmo custo final','Same total')+' · '+fmt(a):cards[a<b?0:1].querySelector('h2').textContent+tr(' custa ',' costs ')+fmt(Math.abs(a-b))+tr(' a menos.',' less.');
+   result.textContent=!Number.isFinite(a+b)?prompt:a===b?tr('Mesmo custo final','Same total')+' · '+fmt(a):cards[a<b?0:1].querySelector('legend').textContent+tr(' custa ',' costs ')+fmt(Math.abs(a-b))+tr(' a menos.',' less.');
  });
 })();
 """,encoding='utf8')
@@ -538,7 +557,7 @@ if __name__ == "__main__":
                 pos=html.index('</h1>')+5
                 html=re.sub(r'("dateModified":\s*")[0-9-]+',lambda m:m[1]+changed,html)
                 html=re.sub(r'(<h1[^>]*>).*?</h1>',lambda m:m[1]+escape(title)+'</h1>',html,count=1,flags=re.S)
-                pos=html.index('</h1>')+5
+                pos=html.index('</section>',html.index('id="product-picks"'))+len('</section>')
             elif route == calc:
                 pos = html.index('<section class="panel calculator-checklist">')
             else:
@@ -553,7 +572,16 @@ if __name__ == "__main__":
         label = "Atalhos de compra" if route.startswith("br/") else "Shopping shortcuts"
         nav = f'<div role="navigation" class="np-shortcuts" aria-label="{label}">{items}</div>'
         style = '<style>.np-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;flex-basis:100%;padding:0;background:transparent}.np-shortcuts a[data-np-shortcut]{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:38px;max-width:100%;padding:7px 13px;background:#fff;color:#155542;border:1px solid #bfd4c9;border-radius:20px;font:600 13px/1.35 system-ui;text-decoration:none;text-align:center;white-space:normal}.np-shortcuts a[data-np-shortcut]:is(:hover,:focus-visible){background:#e2f2e9;border-color:#54826e}.np-shortcuts a:focus-visible{outline:2px solid #155542;outline-offset:2px}body .hero:has(.np-shortcuts){padding:clamp(16px,2.4vw,26px)}.hero .np-shortcuts+p:last-child{margin:12px 0 0}@media(max-width:540px){.np-shortcuts a[data-np-shortcut]{min-height:44px;flex:1 1 135px}}</style>'
-        html=html.replace('</head>',style+'</head>',1).replace('</h1>','</h1>'+nav,1)
+        html=html.replace('</head>',style+'</head>',1)
+        if route in (audio,bottles,coffee):
+            pos=html.index('</section>',html.index('id="product-picks"'))+len('</section>')
+        elif route==calc:
+            pos=html.index('<section class="np-more">')
+        elif route in ('amazon-coupons/','br/cupons/'):
+            pos=html.rindex('</main>')
+        else:
+            pos=html.index('</h1>')+len('</h1>')
+        html=html[:pos]+nav+html[pos:]
         file.write_text(html,encoding="utf-8")
 
     # Keep lastmod aligned with the dated examples.

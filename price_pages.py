@@ -117,4 +117,11 @@ def add_pages(dest):
             html=file.read_text(encoding="utf-8")
             cta=f'<p class="np-calc-link"><a href="/{tool}">{label} →</a></p>'
             hook="</header>" if "</header>" in html and html.index("</header>")>html.index("<main") else "</h1>"
-            file.write_text(html.replace(hook,hook+cta,1),encoding="utf-8")
+            if route=='amazon-deal-calculator':
+                html=html.replace('<section class="panel calculator-checklist">',cta+'<section class="panel calculator-checklist">',1)
+            elif route=='blog/single-serve-coffee-maker-cost-guide' and 'id="product-picks"' in html:
+                end=html.index('</section>',html.index('id="product-picks"'))+len('</section>')
+                html=html[:end]+cta+html[end:]
+            else:
+                html=html.replace(hook,hook+cta,1)
+            file.write_text(html,encoding="utf-8")
