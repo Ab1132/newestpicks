@@ -156,7 +156,7 @@
       try{
         const url=new URL(a.href,location.href);
         if(a.dataset?.npShortcut && url.origin===new URL(location.href).origin){
-          window.gtag('event','np_shortcut_click',{send_to:measurementId,page_path:location.pathname,shortcut_target:url.pathname,market:location.pathname.startsWith('/br/')?'BR':'US',transport_type:'beacon'});
+          window.gtag('event','np_shortcut_click',{send_to:measurementId,page_path:location.pathname,shortcut_target:url.pathname+(/^#\/(?:all|catalogo)\?(?:store=amazon&)?(?:budget|min)=\d{1,3}$/.test(url.hash)?url.hash:''),market:location.pathname.startsWith('/br/')?'BR':'US',transport_type:'beacon'});
         }
         const local=url.origin===new URL(location.href).origin;
         const detail=local&&url.hash.match(/^#\/(deal|produto)\/([a-z0-9_-]{1,80})$/i);
