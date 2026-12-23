@@ -18,6 +18,19 @@ BR_PICKS = {
 }
 
 
+# The linked heading already supplies the model name.
+PHOTO_LABELS = {
+    'B0764HS4SL': 'Vegetable chopper',
+    'B0DVD67F76': 'Single-serve coffee machine',
+    'B085DVNHHK': 'Water bottle',
+    'B0D5N9L8XC': 'Wireless earbuds',
+    'B0D98VK8PP': 'Fritadeira elétrica sem óleo',
+    'B0CLDRS18S': 'Aspirador automotivo',
+    'B0BPP8DRKL': 'Mouse sem fio',
+    'B08XQWLDKP': 'Parafusadeira e furadeira',
+}
+
+
 def cover(items, br):
     picks = BR_PICKS if br else US_PICKS
     if br:
@@ -75,7 +88,7 @@ def cover(items, br):
         priority = 'fetchpriority="high"' if not i else 'loading="lazy"'
         cards.append(f'''<article class="np-spot-card">
 <a class="pick-model" data-curated-asin="{key}" data-curated-action="details" href="{path}">
-<img width="220" height="138" {priority} decoding="async" referrerpolicy="no-referrer" src="{e(d['img'])}" alt="">
+<img width="220" height="138" {priority} decoding="async" referrerpolicy="no-referrer" src="{e(d['img'])}" alt="{e(PHOTO_LABELS[key])}">
 <h2>{e(title)}</h2></a>
 <p><strong>{fit}:</strong> {e(yes)}</p><p><strong>{avoid}:</strong> {e(no)}</p>
 <div class="pick-bottom">{historical_block(d,br)}
