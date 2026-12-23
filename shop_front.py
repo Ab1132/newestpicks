@@ -106,11 +106,11 @@ def cover(items, br):
 
 def metadata(html, br):
     title, desc = (
-        ('Guias de compra, comparativos e cupons | NewestPicks Brasil',
-         'Compare modelos de air fryer, SSD e acessórios. Confira para quem cada produto serve, veja alternativas e consulte cupons da Amazon Brasil.')
+        ('Cupons Amazon Brasil e comparativos de preços | NewestPicks',
+         'Consulte cupons da Amazon Brasil e compare preços registrados na Amazon e no Mercado Livre. Filtre por orçamento e veja opções até R$ 100.')
         if br else
-        ('Product Comparisons, Buying Guides & Coupons | NewestPicks',
-         'Compare kitchen gear, headphones and everyday essentials. See who each pick suits, when to skip it and how to check Amazon coupon savings.')
+        ('Amazon Coupons & Product Comparisons | NewestPicks US',
+         'Browse Amazon coupon codes, compare kitchen gear and headphones, and find products previously listed at $25 or less. Check current prices on Amazon.')
     )
     html = re.sub(r'<title>.*?</title>', '<title>'+e(title)+'</title>', html, count=1)
     for field, value in [('name="description"', desc), ('property="og:title"', title), ('property="og:description"', desc)]:
