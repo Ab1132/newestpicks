@@ -2,99 +2,111 @@
   "US": {
     "B0CNY1YVDD": {
       "amountCents": 5999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0CNY1YVDD"
     },
     "B0DHLFWBQ1": {
       "amountCents": 23999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-26T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0DHLFWBQ1"
     },
     "B00DI342B4": {
-      "amountCents": 17999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "amountCents": 23499,
+      "checkedAt": "2026-12-23T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B00DI342B4"
     },
     "B0DP5JNLQR": {
       "amountCents": 19999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-26T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0DP5JNLQR"
     },
     "B0DVD67F76": {
       "amountCents": 8995,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0DVD67F76"
     },
     "B0DBR3DZWG": {
       "amountCents": 15749,
-      "checkedAt": "2026-12-22T00:00:00Z",
+      "checkedAt": "2026-12-25T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0DBR3DZWG"
     },
     "B0G8HN99MK": {
       "amountCents": 29999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-26T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0G8HN99MK"
     },
     "B0H4TKY7WG": {
-      "amountCents": 8999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "amountCents": 8998,
+      "checkedAt": "2026-12-23T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0H4TKY7WG"
     },
     "B08VM9JN7H": {
       "amountCents": 14997,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B08VM9JN7H"
     },
     "B0CXJ97TV1": {
       "amountCents": 7366,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0CXJ97TV1"
     },
     "B089F7N4XF": {
-      "amountCents": 3093,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "amountCents": 3062,
+      "checkedAt": "2026-12-26T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B089F7N4XF"
     },
     "B01K2FQ4DE": {
       "amountCents": 19399,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B01K2FQ4DE"
     },
     "B0HJR4D8PM": {
-      "amountCents": 16999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "amountCents": 18999,
+      "checkedAt": "2026-12-25T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0HJR4D8PM"
     },
     "B0CZPLV566": {
       "amountCents": 9995,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-22T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0CZPLV566"
     },
     "B09715G57M": {
       "amountCents": 6999,
-      "checkedAt": "2026-12-21T00:00:00Z",
+      "checkedAt": "2026-12-23T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B09715G57M"
     },
     "B0FQFB8FMG": {
-      "amountCents": 14900,
-      "checkedAt": "2026-12-22T00:00:00Z",
+      "amountCents": 19900,
+      "checkedAt": "2026-12-26T00:00:00Z",
       "dateOnly": true,
       "source": "https://trackpin.co/p/B0FQFB8FMG"
+    },
+    "B0FH6YL3XC": {
+      "amountCents": 2499,
+      "checkedAt": "2026-12-25T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0FH6YL3XC"
+    },
+    "B0CXTJPCMD": {
+      "amountCents": 14999,
+      "checkedAt": "2026-12-22T00:00:00Z",
+      "dateOnly": true,
+      "source": "https://trackpin.co/p/B0CXTJPCMD"
     }
   },
   "BR": {
@@ -104,8 +116,8 @@
       "source": "https://farejapreco.com.br/p/amazon-B07CTN7X2Y/bosch-kit-de-pontas-e-brocas-x-line-33-pcs"
     },
     "B0DBR3DZWG": {
-      "price": 100699,
-      "date": "14/12/2026",
+      "price": 102599,
+      "date": "25/12/2026",
       "source": "https://farejapreco.com.br/p/amazon-B0DBR3DZWG/ssd-kingston-nv3-1tb-m-2-2280-nvme-gen4-desempenho-e-eficiencia-para-upgrade-de-"
     },
     "B0FNV6GP6K": {
@@ -115,17 +127,14 @@
     }
   },
   "ranking": {
-    "end": null,
-    "US": {},
+    "end": "2026-12-25",
+    "US": {
+      "B085DVNHHK": 1
+    },
     "BR": {}
   },
   "stockWarnings": {
-    "US": {
-      "B0CXTJPCMD": {
-        "observed": "2026-12-22",
-        "source": "https://trackpin.co/p/B0CXTJPCMD"
-      }
-    },
+    "US": {},
     "BR": {}
   }
 }
