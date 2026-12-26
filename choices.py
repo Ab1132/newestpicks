@@ -91,7 +91,7 @@ def build(dest):
             label="Mercado Livre" if ml else 'Amazon'
             link=d['url']
             if not ml:assert '/dp/'+key in link
-            detail='/br/produto/'+key.lower()+'/' if br else '/product/'+key.lower()+'/'
+            detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
             hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
             return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names.get(key) or data[key]["t"])}</strong>{hint}</a>{historical_block(d,br)}
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
