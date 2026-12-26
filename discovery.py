@@ -78,6 +78,9 @@ for route,(title,summary,question,answer,url,label) in landing.items():
     page.write_text(doc,encoding='utf8')
 
 
+from buyer_guides import render as render_buyer_guides
+render_buyer_guides(root)
+
 class Metadata(HTMLParser):
     def __init__(self):
         super().__init__()
