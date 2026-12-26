@@ -18,8 +18,8 @@
   // Fixed campaign IDs, never unique to a person. Remember only the coarse
   // acquisition channel within the tab, not a visitor ID or a history.
   const tags={
-    US:{base:'newestpicks20-20',seo:'npusseo-20',facebook:'npusfb-20',instagram:'npusig-20',youtube:'npusyt-20',pinterest:'npuspin-20',threads:'npusthreads-20'},
-    BR:{base:'newestpicks-20',seo:'npbrseo-20',facebook:'npbrfb-20',instagram:'npbrig-20',youtube:'npbryt-20',pinterest:'npbrpinv-20',threads:'npbrthreads-20'}
+    US:{base:'newestpicks20-20',seo:'newestpicks20-20',facebook:'newestpicks20-20',instagram:'newestpicks20-20',youtube:'newestpicks20-20',pinterest:'newestpicks20-20',threads:'newestpicks20-20'},
+    BR:{base:'newestpicks-20',seo:'newestpicks-20',facebook:'newestpicks-20',instagram:'newestpicks-20',youtube:'newestpicks-20',pinterest:'newestpicks-20',threads:'newestpicks-20'}
   };
   const sources={google:'seo',bing:'seo',yahoo:'seo',duckduckgo:'seo',seo:'seo',organic:'seo',facebook:'facebook',fb:'facebook',instagram:'instagram',ig:'instagram',youtube:'youtube',yt:'youtube',pinterest:'pinterest',pin:'pinterest',threads:'threads'};
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
