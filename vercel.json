@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site && python3 build_markets.py _site && python3 build_videos.py _site && python3 discovery.py _site && python3 verify_public_build.py _site && cd _site && rm -f capturar.html ofertas-admin.html capture.js favorito.txt",
+  "buildCommand": "set -e; export SITE_BASE_URL=https://www.newestpicks.com; for p in build_catalog build_markets build_videos discovery verify_public_build; do python3 $p.py _site; done; cd _site; rm -f capturar.html ofertas-admin.html capture.js favorito.txt",
   "outputDirectory": "_site",
   "installCommand": "rm -rf node_modules package-lock.json && echo 'No npm dependencies: pure static site'",
   "trailingSlash": true,
