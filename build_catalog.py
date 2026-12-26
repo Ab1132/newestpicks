@@ -240,28 +240,6 @@ def main():
     snapshot['historicalPriceCount']=sum('historicalPrice' in d for d in all_items)
     snapshot['historicalPromoCount']=sum('historicalPromo' in d for d in all_items)
     snapshot['fullCatalog']=True
-    # Do not redistribute third-party photographs without a documented license.
-    import textwrap
-    art=Path(sys.argv[1] if len(sys.argv)>1 else ROOT/'_site')/'product-labels'
-    art.mkdir(parents=True,exist_ok=True)
-    for d in all_items:
-        if d.get('imageReusePermission')!='not established':
-            continue
-        key=d['asin']
-        assert ASIN.fullmatch(key)
-        cat=d['cat'].upper()
-        lines=textwrap.wrap(' '.join(d['t'].split()),width=22,max_lines=4,placeholder='…')
-        color=['#134e46','#253d62','#623451','#584322'][sum(map(ord,cat))%4]
-        lettering=''.join(f'<text x="26" y="{105+34*i}" font-size="24" font-weight="bold">{escape(line)}</text>' for i,line in enumerate(lines))
-        svg=f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280" viewBox="0 0 400 280">
-<title>{escape(d['t'])}</title><rect width="400" height="280" fill="{color}" rx="18"/>
-<g font-family="Arial,sans-serif" fill="white"><text x="26" y="43" font-size="16" letter-spacing="2">{escape(cat)}</text>
-<path d="M26 63H374" stroke="#fff" opacity=".35"/>{lettering}
-<text x="26" y="252" font-size="16" fill="#fff">NewestPicks  ·  {key}</text></g></svg>"""
-        (art/(key+'.svg')).write_text(svg,encoding='utf8')
-        url='https://www.newestpicks.com/product-labels/'+key+'.svg'
-        d.update(img=url,imageSource=url,imageAuthorizationBasis='original_product_label',imageReusePermission='original layout',imageKind='text_label')
-    print('Original labels replacing unlicensed photos:',sum(d.get('imageKind')=='text_label' for d in all_items))
     initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),bool(d.get('historicalPrice')),bool(d.get('historicalPromo')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
