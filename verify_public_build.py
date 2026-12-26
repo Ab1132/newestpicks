@@ -361,12 +361,12 @@ function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   assert.deepEqual(opened,[expectedUS,expectedBR]);
   assert.deepEqual(window.dataLayer.filter(x=>x[1]==='affiliate_click').slice(3).map(x=>x[2].click_placement),['us_coupon','br_coupon']);
 }
-for(const [source,us,br] of [['google','npusseo-20','npbrseo-20'],['facebook','npusfb-20','npbrfb-20'],['instagram','npusig-20','npbrig-20'],['youtube','npusyt-20','npbryt-20'],['pinterest','npuspin-20','npbrpinv-20'],['threads','npusthreads-20','npbrthreads-20']]){
+for(const [source,us,br] of [['google','newestpicks20-20','newestpicks-20'],['facebook','newestpicks20-20','newestpicks-20'],['instagram','newestpicks20-20','newestpicks-20'],['youtube','newestpicks20-20','newestpicks-20'],['pinterest','newestpicks20-20','newestpicks-20'],['threads','newestpicks20-20','newestpicks-20']]){
   campaignTest('https://www.newestpicks.com/?utm_source='+source,'',us,br);
 }
-campaignTest('https://www.newestpicks.com/','https://www.google.com.br/','npusseo-20','npbrseo-20');
-campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','npusig-20','npbrig-20');
-campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','npuspin-20','npbrpinv-20','pinterest');
+campaignTest('https://www.newestpicks.com/','https://www.google.com.br/','newestpicks20-20','newestpicks-20');
+campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','newestpicks20-20','newestpicks-20');
+campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/?utm_source=unknown','','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20');
 console.log('Campaign tracking: 12 IDs, referrers, tab navigation, fallback and foreign tags passed');
