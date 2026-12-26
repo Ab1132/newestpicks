@@ -34,32 +34,34 @@ PHOTO_LABELS = {
 def cover(items, br):
     picks = BR_PICKS if br else US_PICKS
     if br:
-        heading = 'Quanto você quer gastar?'
-        sub = 'Preços e descontos históricos. Confira o valor atual e o frete na loja.'
+        heading = 'Air fryer, café ou informática?'
+        sub = 'Compare modelos, calcule o custo por xícara e veja quando vale economizar.'
         fit, avoid, cta = 'Boa escolha para', 'Evite se', 'Ver preço na Amazon'
         guides = [('Air fryer de um ou dois cestos?', '/br/air-fryer-walita-62-vs-duplo-cesto/'),
-                  ('Kingston NV2 ou NV3?', '/br/kingston-nv2-vs-nv3-1tb/'),
-                  ('Comparar preço com frete', '/br/comparar-precos/')]
+                  ('Custo por cápsula de café', '/br/custo-do-cafe/'),
+                  ('Informática por categoria', '/br/ofertas/informatica/')]
         notice = 'Como associado da Amazon, ganho com compras qualificadas. Confira o preço atual na loja.'
     else:
-        heading = 'Shop Amazon by budget'
-        sub = 'Prices and discounts are historical. Check today’s total on Amazon.'
+        heading = 'Compare everyday gear before you buy'
+        sub = 'Choose headphones for your commute, a bottle for work or a coffee maker that fits your budget.'
         fit, avoid, cta = 'Best for', 'Skip if', 'Check price on Amazon'
-        guides = [('Chopper or knife?', '/blog/vegetable-chopper-vs-knife/'),
+        guides = [('Owala vs HydroJug', '/comparisons/owala-freesip-vs-hydrojug-traveler/'),
                   ('AirPods Pro 3 vs Beats Solo 4', '/comparisons/airpods-pro-3-vs-beats-solo-4/'),
-                  ('Check a coupon’s final price', '/amazon-deal-calculator/')]
+                  ('Coffee cost per cup', '/coffee-cost-calculator/')]
         notice = 'As an Amazon Associate I earn from qualifying purchases. Check the current price on Amazon.'
     routes = [
         ('Amazon até R$ 100', '#/catalogo?store=amazon&budget=100'),
         ('Até R$ 50', '#/catalogo?budget=50'),
         ('Até R$ 100', '#/catalogo?budget=100'),
         ('Descontos de 25%+', '#/catalogo?min=25'),
+        ('Comparar com frete', '/br/comparar-precos/'),
         ('Cupons Amazon', '/br/cupons/'),
     ] if br else [
         ('$25 or less', '#/all?budget=25'),
         ('$10 or less', '#/all?budget=10'),
         ('$50 or less', '#/all?budget=50'),
         ('50% off or more', '#/all?min=50'),
+        ('Coupon calculator', '/amazon-deal-calculator/'),
         ('Amazon coupons', '/amazon-coupons/'),
     ]
     chip = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;'
@@ -69,19 +71,9 @@ def cover(items, br):
         for color in [('background:#075943;color:white' if not i else 'background:#e5f3ec;color:#104936')]
     )
     cards = []
-    def amount(key):
-        row = items[key]
-        return (row.get('price') if br else (row.get('historicalPrice') or {}).get('amountCents')) or 0
-
-    def order(key):
-        price = amount(key)
-        coupon = (items[key].get('historicalPrice') or {}).get('code')
-        return (not price, price > (10000 if br else 3000), bool(coupon), price)
-
-    for i, key in enumerate(sorted(picks, key=order)):
+    order = list(picks) if br else ['B085DVNHHK','B0DVD67F76','B0D5N9L8XC','B0764HS4SL']
+    for i, key in enumerate(order):
         title, yes, no = picks[key]
-        if not br and (items[key].get('historicalPrice') or {}).get('code'):
-            no = 'You need the past price. The code may have expired.'
         d = items[key]
         assert d['img'] and d['affiliate' if br else 'imageAuthorized'] and '/dp/'+key in d['url']
         path = ('/br/produto/' if br else '/product/') + key.lower() + '/'
@@ -98,19 +90,19 @@ def cover(items, br):
             '<a href="/featured-picks/">Shop product picks →</a>')
     return f'''<section class="wrap np-cover" id="brand-hero">
 <header><h1>{heading}</h1><p>{sub}</p></header>
-<div role="navigation" aria-label="{'Filtrar por preço histórico' if br else 'Filter by historical price'}" style="display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px">{shortcuts}</div>
+<div class="pick-links">{links}</div>
 <div class="pick-row" role="region" tabindex="0" aria-label="{"Recomendações" if br else "Recommendations"}">{''.join(cards)}</div>
 <div class="pick-foot"><small>{notice}</small>{more}</div>
-<div class="pick-links">{links}</div></section>'''
+<small>{"Filtros por preços históricos" if br else "Filter by past prices"}</small><div role="navigation" aria-label="{'Filtrar por preço histórico' if br else 'Filter by historical price'}" style="display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px">{shortcuts}</div></section>'''
 
 
 def metadata(html, br):
     title, desc = (
-        ('Cupons Amazon Brasil e comparativos de preços | NewestPicks',
-         'Consulte cupons da Amazon Brasil e compare preços registrados na Amazon e no Mercado Livre. Filtre por orçamento e veja opções até R$ 100.')
+        ('Air fryer, café e informática | Comparativos NewestPicks',
+         'Compare air fryers de um ou dois cestos, calcule o preço por cápsula de café e confira opções de informática na Amazon Brasil e no Mercado Livre.')
         if br else
-        ('Amazon Coupons & Product Comparisons | NewestPicks US',
-         'Browse Amazon coupon codes, compare kitchen gear and headphones, and find products previously listed at $25 or less. Check current prices on Amazon.')
+        ('Headphones, Water Bottles & Coffee Gear | NewestPicks',
+         'Compare AirPods Pro 3 vs Beats Solo 4 and Owala vs HydroJug. Calculate coffee costs per cup or check a coupon before buying on Amazon.')
     )
     html = re.sub(r'<title>.*?</title>', '<title>'+e(title)+'</title>', html, count=1)
     for field, value in [('name="description"', desc), ('property="og:title"', title), ('property="og:description"', desc)]:
