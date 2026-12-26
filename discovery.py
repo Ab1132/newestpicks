@@ -9,6 +9,75 @@ import sys
 base = 'https://www.newestpicks.com'
 root = Path(sys.argv[1])
 
+
+# Render useful decision examples before extracting search and reader metadata.
+from html import escape
+landing = {
+ 'comparisons/airpods-pro-3-vs-beats-solo-4': (
+ 'AirPods Pro 3 vs Beats Solo 4: ANC or Wired Audio?',
+ 'AirPods Pro 3 offer noise cancellation. Beats Solo 4 offer wired listening. Compare fit, flight audio and charging for your commute.',
+ 'Which connection do you need on a flight?',
+ 'For a seat with only a 3.5 mm jack, Beats Solo 4 can plug straight in. AirPods need a separate Bluetooth transmitter. If you download movies to your phone instead, the seat jack drops out of the decision and noise cancellation becomes more useful.',
+ '/blog/headphones-for-commuting-and-travel/', 'Compare travel headphones'),
+ 'comparisons/owala-freesip-vs-hydrojug-traveler': (
+ 'Owala FreeSip 24 oz vs HydroJug Traveler 40 oz: Refills',
+ 'Compare a 24 oz Owala with a 40 oz HydroJug by refill stops, full weight and lid design. See when the larger bottle saves a trip.',
+ 'When do 16 extra ounces actually help?',
+ 'Start full. For 36 oz away from home, the Owala needs one refill and the HydroJug needs none. For 48 oz, both need one. If you have water at your desk, that second scenario favors carrying the lighter load.',
+ '/reviews/owala-freesip-review/', 'Check the FreeSip lid and fit'),
+ 'blog/single-serve-coffee-maker-cost-guide': (
+ 'How Much Should You Spend on a Coffee Maker? Pod Math',
+ 'Set a coffee maker budget from cups per week and pod prices. Compare the first year of two machines and find the break-even cup.',
+ 'A $200 first-year coffee budget',
+ 'At five cups a week, plan for 260 cups. With $0.50 pods you have $70 left for the machine. With $0.70 pods that falls to $18. Subtract filters, tax and maintenance before shopping. These are example costs.',
+ '/coffee-cost-calculator/', 'Calculate your own coffee budget'),
+ 'coffee-cost-calculator': (
+ 'Coffee Cost Calculator: Pods vs Ground Coffee per Cup',
+ 'Compare coffee costs per cup and over a year. Enter your daily cups and brewing costs to see how much a different routine could save.',
+ 'Count the cups you drink',
+ 'If a $12 bag makes 30 servings but you discard six, divide by 24. Your actual cost rises from $0.40 to $0.50 per cup. Use that figure when comparing pods with a full pot.',
+ '/blog/single-serve-coffee-maker-cost-guide/', 'Set a machine budget'),
+ 'amazon-deal-calculator': (
+ 'Amazon Coupon Calculator: Final Price and Unit Cost',
+ 'Calculate the price after a coupon, then compare packs by cost per item. Check whether a larger discount actually beats a smaller pack.',
+ 'Compare the same unit',
+ 'A $24 pack of 12 with 25% off costs $18, or $1.50 each. A $14 pack of 10 without a coupon wins at $1.40 each if shipping is equal. Confirm eligibility at checkout.',
+ '/blog/how-to-use-amazon-coupons/', 'Check coupon restrictions'),
+ 'br/custo-do-cafe': (
+ 'Preço por cápsula de café e custo mensal | Calculadora',
+ 'Divida o valor da caixa com frete pela quantidade de cápsulas. Compare o custo por bebida e veja quanto você gasta por mês.',
+ 'E se a bebida usar duas cápsulas?',
+ 'Uma caixa de 16 cápsulas por R$ 32 com R$ 8 de frete sai por R$ 2,50 a unidade. Se cada bebida usa duas, a caixa rende oito bebidas de R$ 5. Uma por dia durante 30 dias custa R$ 150.',
+ '/br/comparar-precos/', 'Comparar caixas com frete'),
+ 'br/ofertas/informatica': (
+ 'Informática: como escolher SSD, mouse e acessórios',
+ 'Compare opções de informática. Confira o espaço para o SSD e o tipo de conexão do mouse antes de escolher um modelo.',
+ 'O SSD cabe no notebook?',
+ 'Um SSD M.2 2230 mede 30 mm de comprimento. Um 2280 mede 80 mm. Confira no manual a posição do parafuso e o suporte a NVMe antes de comparar o preço por terabyte.',
+ '/br/kingston-nv2-vs-nv3-1tb/', 'Comparar Kingston NV2 e NV3'),
+ 'br/comparar-precos': (
+ 'Calculadora de preço por unidade com frete e desconto',
+ 'Compare dois pacotes pelo custo por unidade. Some o frete, desconte o cupom aplicável e confira qual compra sai mais barata.',
+ 'Quando o frete muda a escolha',
+ 'Dez itens por R$ 30 com frete de R$ 10 custam R$ 4 cada. Doze por R$ 45 com entrega gratuita saem por R$ 3,75 cada. O segundo pacote só compensa se você aproveitar as unidades extras.',
+ '/br/custo-do-cafe/', 'Calcular o custo por xícara'),
+}
+for route,(title,summary,question,answer,url,label) in landing.items():
+    page = root/route/'index.html'
+    if not page.exists():
+        continue
+    doc = page.read_text(encoding='utf8')
+    assert len(title)<=60 and len(summary)<=160
+    doc = re.sub(r'<title>.*?</title>',lambda _: '<title>'+escape(title)+'</title>',doc,count=1,flags=re.S)
+    for field,value in [('description',summary),('og:description',summary),('twitter:description',summary),('og:title',title),('twitter:title',title)]:
+        doc = re.sub(r'(<meta (?:name|property)="'+field+r'" content=")[^"]*"',lambda m:m[1]+escape(value)+'"',doc)
+    link = f' <a style="color:#075943;text-decoration:underline" href="{url}">{escape(label)} →</a>' if (root/url.strip("/")/"index.html").exists() else ''
+    block = f'<aside data-example="decision" style="background:#eef7f1;color:#163c30;padding:14px 16px;border-left:4px solid #157455;border-radius:8px;margin:14px 0;font:400 16px/1.5 system-ui;text-align:left"><details{"" if "calculator" in route or route in ("br/custo-do-cafe","br/comparar-precos") else " open"}><summary style="cursor:pointer;font-weight:700">{escape(question)}</summary>{escape(answer)}{link}</details></aside>'
+    if 'data-example="decision"' not in doc:
+        doc = doc.replace('</h1>','</h1>'+block,1)
+    page.write_text(doc,encoding='utf8')
+
+
 class Metadata(HTMLParser):
     def __init__(self):
         super().__init__()
