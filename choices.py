@@ -63,8 +63,10 @@ def build(dest):
             schema={'@context':'https://schema.org','@type':'Article' if article else 'CollectionPage','name':title,'url':url,'description':desc,'inLanguage':lang,'image':img,'dateModified':DATE}
             if route.strip('/').split('/')[-1] in FRYERS:
                 schema['dateModified']='2026-12-19'
+            if "/tools/" in route:
+                schema["dateModified"]="2026-12-26"
             if article:
-                schema.update(headline=title,datePublished=DATE,author={'@type':'Organization','name':'NewestPicks','url':BASE+'/about/'},mainEntityOfPage=url)
+                schema.update(headline=title,datePublished=schema["dateModified"],author={'@type':'Organization','name':'NewestPicks','url':BASE+'/about/'},mainEntityOfPage=url)
             content=f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{'article' if article else 'website'}"><meta name="twitter:card" content="summary_large_image">
@@ -89,7 +91,7 @@ def build(dest):
             label="Mercado Livre" if ml else 'Amazon'
             link=d['url']
             if not ml:assert '/dp/'+key in link
-            detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
+            detail='/br/produto/'+key.lower()+'/' if br else '/product/'+key.lower()+'/'
             hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
             return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names.get(key) or data[key]["t"])}</strong>{hint}</a>{historical_block(d,br)}
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
@@ -136,6 +138,48 @@ def build(dest):
         title=t("15 guias para escolher antes de comprar","15 practical guides for choosing the right model")
         intro=t("Compare tamanho, encaixe e custo de uso. Veja 25 produtos da Amazon Brasil e do Mercado Livre e confira os preços direto nas lojas.","Check fit, compare running costs and narrow down 25 Amazon picks by the jobs you need them to do.")
         body='<small>NewestPicks / '+heading+'</small><h1>'+title+'</h1><p class="lead">'+intro+'</p>'
+        # Worked comparisons with editable assumptions and links to the exact models.
+        cases = [
+          ('cafe-para-visitas','Quantas jarras de café preparar para visitas?', 'Calcule quantas passadas de café servir com base no volume da caneca e da jarra. Compare uma cafeteira de filtro com preparo individual.',
+           'Uma xícara no anúncio pode ter um volume bem diferente da caneca que você usa. Encha sua caneca como de costume e meça a água. Para oito pessoas tomando 180 ml cada, você precisa de 1.440 ml. Uma jarra útil de 900 ml exige duas passadas.',
+           'Some as repetições ao número de bebidas. Se quatro convidados quiserem mais meia caneca, conte duas bebidas extras. Para uma mesa que precisa ser servida de uma vez, prefira uma jarra que comporte o total ou use uma garrafa térmica para guardar a primeira leva.',
+           [('Bebidas',8),('ml por bebida',180),('ml úteis por jarra',900)],'Math.ceil(a*b/c)','jarras','MLB18927373 B0D369SKPK','cafeteira-para-escritorio'),
+          ('ssd-espaco-para-jogos','SSD de 1 TB cabe na sua biblioteca de jogos?', 'Some jogos, sistema e espaço livre antes de trocar o SSD. Veja como separar capacidade necessária de compatibilidade física.',
+           'Use o tamanho instalado de cada jogo. O download pode ser menor. Se os cinco maiores ocupam 90, 100, 120, 140 e 150 GB, a média é 120 GB. Some o sistema, documentos e uma margem escolhida para atualizações.',
+           'Com oito jogos de 120 GB e mais 180 GB reservados, o total chega a 1.140 GB. Remover dois jogos baixa a conta para 900 GB. Use a mesma unidade ao comparar o resultado com o espaço disponível. Confira o comprimento do módulo e a interface no manual. Um disco externo pode guardar arquivos, mas nem todo aparelho executa jogos diretamente dele.',
+           [('Jogos',8),('GB por jogo',120),('Outros arquivos e folga em GB',180)],'a*b+c','GB','B0DBR3DZWG B0CCQG7RS8','ssd-interno-ou-externo'),
+          ('air-fryer-tempo-porcoes','Air fryer para família: quantas levas e minutos?', 'Estime o tempo para servir todos usando a quantidade de porções que realmente cabe em uma camada no cesto.',
+           'Litros medem volume. Para alimentos que precisam ficar lado a lado, a área da base pode limitar a quantidade antes da altura. Meça a base útil ou peça as medidas ao vendedor e simule a disposição em uma folha de papel.',
+           'Se seis porções exigem três levas de 18 minutos, a última sai após 54 minutos, sem contar aquecimento e trocas. Com três porções por leva, o total cai para 36 minutos. Para dois cestos, só some as capacidades quando ambos puderem preparar a mesma receita ao mesmo tempo. Confira a tensão da versão antes de comprar.',
+           [('Porções',6),('Porções por leva',2),('Minutos por leva',18)],'Math.ceil(a/b)*c','min','B0D98VK8PP B0DY2MB9WT','air-fryer-dois-cestos-ou-visor')
+        ] if br else [
+          ('coffee-break-even','How Many Cups Pay for a More Expensive Coffee Maker?', 'Compare two brewers by upfront price difference and savings per cup. Find the week when lower running costs cover the upgrade.',
+           'Imagine spending $90 more on a brewer that cuts your cost from $0.85 to $0.55 per drink. The $0.30 difference takes 300 drinks to recover. At five drinks a week that is 60 weeks. At two a week it is nearly three years.',
+           'Compare drinks you would actually replace. Keep weekend café orders out of the count if you plan to keep buying them. Include wasted grounds, filters and maintenance in the per-drink cost. If the upgrade costs more per cup too, there is no financial break-even. Choose it only for a feature you value.',
+           [('Extra upfront cost ($)',90),('Savings per drink ($)',0.30),('Drinks per week',5)],'Math.ceil(a/b/c)','weeks','B0DVD67F76 B0HJR4D8PM','espresso-grinder-or-capsules'),
+          ('bottle-refill-planner','32 vs 40 oz Water Bottle: How Many Refills?', 'Enter the amount you plan to carry and compare refill stops for Owala 32 oz and HydroJug 40 oz with room for ice.',
+           'For a planned 72 oz over a shift, a full 32 oz bottle requires two stops. A full 40 oz bottle requires one. At 64 oz both need one stop. The larger model only saves a trip when your total crosses one of those capacity boundaries.',
+           'For ice, measure how much liquid fits after you add it. Use that figure in each field. With only 28 and 34 oz available, both bottles require two stops for 72 oz. If refills are equally convenient, decide by grip and bag fit. Measure the narrowest part of the pocket with the bag packed.',
+           [('Planned total (oz)',72),('Owala usable oz',32),('HydroJug usable oz',40)],'String(Math.ceil(a/b)-1)+" / "+String(Math.ceil(a/c)-1)','refills · Owala / HydroJug','B085DVNHHK B0CQVWW5QK','owala-32-vs-hydrojug-40'),
+          ('meal-prep-chopper-time','Does a Vegetable Chopper Save Time After Cleanup?', 'Compare knife prep with a manual chopper by batch size. Count assembly, pre-cutting and washing before deciding.',
+           'Time a familiar recipe from the first cut to a clean board. For the chopper, include trimming vegetables to fit the grid and clearing the blades. If the device saves 45 seconds per onion but adds three minutes of cleanup, four onions only get you to a tie.',
+           'Count items processed before the next wash. Six onions in one session save 90 seconds in this example. Six separate sessions with one onion each cost extra time. Keep the knife for irregular cuts or small quantities. Consider a grid when you repeat the same dice across several meals.',
+           [('Items per batch',6),('Seconds saved per item',45),('Extra cleanup (seconds)',180)],'a*b-c','seconds saved (negative means slower)','B0764HS4SL B0FH6YL3XC','chopper-or-cutting-boards')
+        ]
+        extra=''
+        for slug,name,summary,example,advice,fields,formula,unit,models,parent in cases:
+            route=home+'tools/'+slug+'/'
+            extra+=f'<p><a class="calc" href="{route}">{e(name)} →</a></p>'
+            controls=''.join(f'<label style="display:grid;gap:6px">{e(label)}<input type="number" min="0.001" step="any" value="{value}" style="font:inherit;width:100%;padding:10px;border:1px solid #729585;border-radius:8px;box-sizing:border-box"></label>' for label,value in fields)
+            panel=f"""<section style="padding:20px;background:#ecf6ef;color:#123d32;border-radius:16px">
+<h2>{t('Simule com seus números','Try your own numbers')}</h2><div id="inputs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">{controls}</div>
+<output id="answer" aria-live="polite" style="display:block;margin-top:18px;font-size:1.3em;font-weight:bold"></output>
+<script>(()=>{{const inputs=Array.from(document.querySelectorAll('#inputs input'));function run(){{const [a,b,c]=inputs.map(i=>i.valueAsNumber);document.getElementById('answer').textContent=[a,b,c].every(v=>Number.isFinite(v)&&v>0)?({formula})+' {unit}':'{t("Use valores positivos","Enter positive numbers")}';}}inputs.forEach(i=>i.addEventListener('input',run));run()}})()</script></section>"""
+            article=f'<h1>{e(name)}</h1><p class="lead">{e(summary)}</p>{panel}<h2>{t("Exemplo de cálculo","Worked example")}</h2><p>{e(example)}</p><p>{e(advice)}</p><p><a class="calc" href="{index}{parent}/">{e(next(g["title"] for g in guides if g["slug"]==parent))} →</a></p><p class="note">{notice}</p>'+row(models.split())
+            write(route,name,summary,article,BASE+'/brand-logo.png',True)
+            source=dest/index.strip('/')/parent/'index.html'
+            source.write_text(source.read_text().replace('</main>',f'<p><a class="calc" href="{route}">{e(name)} →</a></p></main>',1))
+        body+='<h2>'+t('Calculadoras de compra','Shopping calculators')+'</h2>'+extra
         topics=list(dict.fromkeys(a['topic'] for a in guides))
         body+='<div class="topics">'+''.join(f'<a href="#topic-{i}">{topic}</a>' for i,topic in enumerate(topics))+'<a href="#models">'+t("25 produtos","25 products")+'</a></div>'
         for i,topic in enumerate(topics):
