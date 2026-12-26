@@ -90,5 +90,108 @@ def render(dest):
         anchor='</main>' if '</main>' in doc else '<footer'
         assert anchor in doc,parent
         file.write_text(doc.replace(anchor,panel+anchor,1),encoding='utf8')
+    audit_navigation(dest)
     print('New buyer guides:',len(RECORDS),'Contextual link placements:',sum(len(v) for v in pending.values()),'Updated pages:',len(pending))
 
+
+class SiteLinks(Links):
+    def __init__(self,url):
+        super().__init__(url)
+        self.title=[]
+        self.in_title=False
+        self.canonical=''
+    def handle_starttag(self,tag,attrs):
+        super().handle_starttag(tag,attrs)
+        props=dict(attrs)
+        if tag=='title': self.in_title=True
+        if tag=='link' and props.get('rel')=='canonical': self.canonical=props.get('href','')
+    def handle_endtag(self,tag):
+        if tag=='title': self.in_title=False
+    def handle_data(self,data):
+        if self.in_title:self.title.append(data)
+
+def audit_navigation(dest):
+    """Make sure each indexable URL is reachable in its own language without JS."""
+    from collections import deque,Counter
+    paths={urlsplit(n.text).path for n in ET.parse(dest/'sitemap.xml').findall('./'+NS+'url/'+NS+'loc')}
+    original={}
+    graph={}
+    titles={}
+    static_swaps=0
+    def load_page(path):
+        return dest/path.strip('/')/'index.html'
+    for path in sorted(paths):
+        file=load_page(path)
+        doc=file.read_text(encoding='utf8')
+        # Preserve SPA behavior on the storefront; replace hash product links only on guides
+        # when the destination has a real indexable canonical.
+        if path.startswith(('/br/escolhas/','/br/guias/','/choose/','/blog/','/comparisons/','/reviews/')):
+            def replace_hash(m):
+                nonlocal static_swaps
+                target=('/br/produto/' if m.group(1).startswith('/br/') else '/product/')+m.group(2).lower()+'/'
+                if target in paths:
+                    static_swaps+=1
+                    return 'href="'+target+'"'
+                return m.group(0)
+            repaired=re.sub(r'href="(/br/#/produto/|/#/deal/)([A-Za-z0-9_-]+)"',replace_hash,doc)
+            if repaired!=doc:
+                file.write_text(repaired,encoding='utf8')
+                doc=repaired
+        p=SiteLinks(BASE+path)
+        p.feed(doc)
+        assert p.canonical==BASE+path, (path,p.canonical)
+        title=' '.join(''.join(p.title).split())
+        titles[path]=title
+        graph[path]={link if link in paths else link+'/' for link in p.links if link in paths or link+'/' in paths}
+    def market(path):return path.startswith('/br/')
+    def reached(br):
+        start='/br/' if br else '/'
+        seen={start:0}
+        queue=deque([start])
+        while queue:
+            path=queue.popleft()
+            for to in graph[path]:
+                if market(to)==br and to not in seen:
+                    seen[to]=seen[path]+1
+                    queue.append(to)
+        return seen
+    repairs={}
+    for br in (False,True):
+        before=reached(br)
+        reachable=before
+        all_market={p for p in paths if market(p)==br}
+        remaining=all_market-set(reachable)
+        for path in sorted(remaining,key=lambda item:(item.count('/'),item)):
+            if path in reachable:continue
+            parts=path.strip('/').split('/')
+            parent='/'+'/'.join(parts[:-1])+'/'
+            fallback='/br/guias/' if br else '/blog/'
+            # Standalone calculators and guides can be accessed from the editorial index.
+            if parent not in reachable or parent in ('/','/br/'):
+                if '/product/' in path or '/br/produto/' in path:
+                    parent='/br/modelos/' if br else '/models/'
+                else: parent=fallback
+            if parent not in reachable:
+                parent='/br/' if br else '/'
+            repairs.setdefault(parent,[]).append(path)
+            graph[parent].add(path)
+            reachable=reached(br)
+        assert set(reachable)==all_market
+        counts=Counter(reachable.values())
+        print('Navigation audit', 'BR' if br else 'US', 'indexed pages',len(all_market),'reachable before repair',len(before),'after',len(reachable),'click depth',dict(sorted(counts.items())))
+    for parent,items in repairs.items():
+        br=market(parent)
+        file=load_page(parent)
+        doc=file.read_text(encoding='utf8')
+        title='Mais guias e comparativos' if br else 'More guides and comparisons'
+        li=''.join(f'<li><a href="{path}">{escape(titles[path])}</a></li>' for path in items)
+        panel=f'<section aria-label="{title}" style="max-width:1000px;margin:24px auto;padding:16px;background:#f2f8f3;border:1px solid #d9e8dd;border-radius:12px"><h2>{title}</h2><ul>{li}</ul></section>'
+        anchor='</main>' if '</main>' in doc else '<footer'
+        assert anchor in doc,parent
+        file.write_text(doc.replace(anchor,panel+anchor,1),encoding='utf8')
+    inverse={}
+    for path,title in titles.items():
+        inverse.setdefault(title.casefold(),[]).append(path)
+    duplicates=[v for v in inverse.values() if len(v)>1]
+    print('Navigation audit: static product links repaired',static_swaps,'unreachable pages linked',sum(map(len,repairs.values())),'duplicate title groups',len(duplicates))
+    if duplicates: print('Duplicate titles:',duplicates)
