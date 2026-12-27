@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 from html import escape
+from public_boundary import clear_stale_admin_files, verify_admin_exclusion
 ROOT = Path(__file__).resolve().parent
 ASIN = re.compile(r'^[A-Z0-9]{10}$')
 IMG = re.compile(r'^(m\.media-amazon\.com|images(?:-na|-eu)?\.ssl-images-amazon\.com|images-amazon\.com)$', re.I)
@@ -243,7 +244,8 @@ def main():
     initial=sorted(all_items,key=lambda d:(active(d,now),bool(d.get('reportedPrice')),bool(d.get('historicalPrice')),bool(d.get('historicalPromo')),stamp(d),(d.get('promo') or {}).get('percent',0)),reverse=True)[:8]
     public_html=html[:i]+json.dumps(initial,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+html[i+end:]
     dest=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'_site'; dest.mkdir(parents=True,exist_ok=True)
-    for name in ('index.html','coupons.js','coupons.css','capturar.html','capture.js','favorito.txt','favicon.png','ofertas-admin.html'):
+    clear_stale_admin_files(dest)
+    for name in ('index.html','coupons.js','coupons.css','favicon.png'):
         shutil.copyfile(ROOT/name,dest/name)
     shutil.copyfile(ROOT/'affiliate-analytics.js',dest/'affiliate-analytics.js')
     # IndexNow verification requires a public key file at the site root.
@@ -308,17 +310,6 @@ def main():
     assert old_icon in public_html
     public_html=public_html.replace(old_icon,f'<link rel="icon" type="image/png" sizes="{w}x{h}" href="/favicon.png">',1)
     public_html=public_html.replace("</head>",'<script src="/affiliate-analytics.js" defer></script></head>',1)
-    # Administrative pages are noindex but still have descriptive metadata.
-    for name,desc in {
-        'capturar.html':'Ferramenta de revisão e captura de produtos para o catálogo NewestPicks.',
-        'ofertas-admin.html':'Central de pesquisa de ofertas da Amazon para o catálogo NewestPicks.'
-    }.items():
-        page=dest/name
-        content=page.read_text(encoding='utf-8')
-        if 'name="description"' not in content.lower():
-            content=content.replace('</head>','<meta name="description" content="'+escape(desc,quote=True)+'"></head>',1)
-        page.write_text(content,encoding='utf-8')
-
     public_html=public_html.replace('Research preview','US shopping research').replace('Private catalog research preview.','Independent shopping research.').replace('Photo and content rights must be cleared before publishing.','Offers are reported, not guaranteed.').replace('Photos are for private review pending permission.','Check Amazon for current eligibility.').replace('<a href="./capturar.html">Deal collector</a> · ','').replace('<a href="#/about">About our deal checks</a>','<a href="./about/">About our deal checks</a>')
     # Permanent editorial navigation remains visible even when the catalog is empty.
     public_html=public_html.replace('</main><footer', '</main><section class="wrap panel" aria-labelledby="shopping-resources"><h2 id="shopping-resources">Shop smarter on Amazon US</h2><p>Compare products, understand coupon restrictions and choose the right model before buying.</p><p><a href="/deals/">Shopping guides</a> · <a href="/blog/">Buying advice</a> · <a href="/comparisons/">Product comparisons</a> · <a href="/reviews/">Research-based reviews</a></p><p><a class="buy" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">Browse current Amazon deals (paid link)</a></p><p>As an Amazon Associate I earn from qualifying purchases.</p></section><footer',1)
@@ -656,5 +647,6 @@ function refreshStrip(path,p){const section=document.getElementById('featured-st
     combined={d['asin']:d for d in seed}
     combined.update({d['asin']:d for d in snapshot['items']})
     generate(dest,list(combined.values()),datetime.now(timezone.utc),active)
+    verify_admin_exclusion(dest)
     print(json.dumps({k:v for k,v in snapshot.items() if k!='items'},ensure_ascii=False))
 if __name__=='__main__':main()
