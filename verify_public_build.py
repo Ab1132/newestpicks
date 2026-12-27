@@ -644,3 +644,20 @@ for market, picks in [('', US_PICKS), ('br/', BR_PICKS)]:
         assert 'href="'+detail+'"' in html and 'https://www.newestpicks.com'+detail in seen
         assert html.count('data-product-id="'+key+'" data-affiliate="true"')==1
 print('Both storefronts: leading heading, four navigation links, unique recommendations and exact model links verified')
+
+# Editorial deal boards: every filter value matches the dated watch snapshot.
+for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
+    page=root/market/route/"index.html"
+    watch=json.loads((root/market/"watch.json").read_text(encoding="utf-8"))["items"]
+    html=page.read_text(encoding="utf-8")
+    cards=re.findall(r'<article id="pick-([^"]+)" data-deal-amount="(\d+)" data-deal-recent="([01])">',html)
+    assert cards and len({key for key,_,_ in cards})==len(cards)
+    assert all(int(amount)==watch[key][1] for key,amount,_ in cards)
+    assert '<script src="/deal-board.js" defer></script>' in html
+    homepage=(root/market/"index.html").read_text(encoding="utf-8")
+    teaser=re.findall(r'href="/'+re.escape(market+route)+r'#pick-([^"]+)"',homepage)
+    eligible={key for key,_,recent in cards if recent=="1"}
+    assert set(teaser)<=eligible and len(teaser)==min(3,len(eligible))
+    assert all(f'id="pick-{key}"' in html for key in teaser)
+subprocess.run([node,str(Path(__file__).resolve().parent/"tests"/"deal-board.cjs")],check=True)
+print("Deal boards: exact watch prices, unique picks, recent home links and filter behavior verified")
