@@ -367,6 +367,8 @@ def generate(dest,items,now,active):
             # Put real products and direct merchant links before long guidance.
             body+=shop_product_cards(selected)
         if kind=="coupon":
+            # Keep a useful next step when reported offers have expired.
+            body+='<nav class="purchase-path" aria-label="Coupon shopping options"><strong>Looking for an offer you can use today?</strong><p>Reported codes below are not guaranteed. For current promotions, check Amazon itself; use our calculator to compare the final cost.</p><div><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">See current deals on Amazon (paid link)</a><a class="purchase-path-secondary" href="/amazon-deal-calculator/">Calculate your savings</a></div></nav>'
             preview="".join(coupon_card(d) for d,end in zip(selected,ends) if not end or end>=now.date())
             body+=(f'<section id="np-coupons" data-count="{coupon_count}" data-deadlines="{",".join(map(str,deadlines))}"><h2>Reported coupons</h2>'
                    '<p class="note">Some codes may no longer work. Check your total at checkout. Reported end dates are grouped by UTC day.</p>'
@@ -513,7 +515,7 @@ def generate(dest,items,now,active):
             product_block=review_products(a)
         else:
             body+=ed.hero(a,SECTIONS[a["section"]][0])
-            if a["slug"] in guide_targets:
+            if a["slug"] in guide_targets and a["slug"]!="how-to-use-amazon-coupons":
                 cats,_=guide_targets[a["slug"]]
                 href="/#/category/"+cats[0] if len(cats)==1 else "/#/all"
                 body+=f'<p><a class="button" href="{e(href)}">Shop product picks with photos</a></p>'
@@ -523,7 +525,9 @@ def generate(dest,items,now,active):
             body+='<section class="panel search-answer"><h2>'+e(question)+'</h2><p>'+e(answer)+'</p><p><strong>Useful next steps:</strong> '+ ' · '.join('<a href="/'+e(p)+'">'+e(label)+'</a>' for label,p in related_links)+'</p></section>'
         # Intent-matched next step, backed by existing editorial collections.
         slug=a["slug"]
-        if any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
+        if slug=="how-to-use-amazon-coupons":
+            shop_path,shop_label="amazon-coupons/","Browse reported Amazon coupons"
+        elif any(k in slug for k in ("headphone","beats","airpods","electronic","usb-c","charger")):
             shop_path,shop_label="electronics-deals/","Compare electronics and accessories"
         elif any(k in slug for k in ("coffee","keurig","kitchen","vegetable","water-bottle","owala","hydrojug","air-fryer")):
             shop_path,shop_label="kitchen-deals/","Compare kitchen and everyday products"
@@ -535,7 +539,8 @@ def generate(dest,items,now,active):
             shop_path,shop_label="home-deals/","Compare home and office picks"
         else:
             shop_path,shop_label="featured-picks/","Explore photographed product picks"
-        body+='<nav class="purchase-path" aria-label="Next shopping steps"><strong>Ready to compare prices?</strong><p>Explore related product options or use the product links above. Verify actual price and availability on Amazon.</p><div><a class="button" href="/'+e(shop_path)+'">'+e(shop_label)+'</a><a class="purchase-path-secondary" href="/amazon-deal-calculator/">Calculate savings and unit prices</a></div></nav>'
+        context="Check the conditions on the exact listing and confirm the discount at checkout." if slug=="how-to-use-amazon-coupons" else "Explore related product options or use the product links above. Verify actual price and availability on Amazon."
+        body+='<nav class="purchase-path" aria-label="Next shopping steps"><strong>Ready to compare prices?</strong><p>'+e(context)+'</p><div><a class="button" href="/'+e(shop_path)+'">'+e(shop_label)+'</a><a class="purchase-path-secondary" href="/amazon-deal-calculator/">Calculate savings and unit prices</a></div></nav>'
         if a["section"]!="blog":body+='<p class="ed-method">Research-based assessment, not hands-on testing.</p>'
         if a["slug"]=="airpods-pro-3-vs-beats-solo-4":body+='<p class="note">Compare other audio options in our <a href="/electronics-deals/">electronics buying picks</a> and <a href="/blog/headphones-for-commuting-and-travel/">commuting headphones guide</a>.</p>'
         if a["slug"]=="owala-freesip-review":body+='<p class="note">Need more capacity? <a href="/comparisons/owala-freesip-vs-hydrojug-traveler/">Compare the 24 oz FreeSip against the 40 oz HydroJug Traveler</a>.</p>'

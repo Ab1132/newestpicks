@@ -382,6 +382,16 @@ coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
 for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
     assert feature in coupon_js, f"Missing coupon page feature: {feature}"
 coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
+coupon_guide=(root/"blog/how-to-use-amazon-coupons/index.html").read_text(encoding="utf-8")
+coupon_nav=coupon_guide.split('aria-label="Next shopping steps"',1)[1].split('</nav>',1)[0]
+assert 'href="/amazon-coupons/"' in coupon_nav and 'href="/featured-picks/"' not in coupon_nav
+for route,marker,tag,calc in [
+    ("amazon-coupons/", 'aria-label="Coupon shopping options"', 'https://www.amazon.com/deals?tag=newestpicks20-20', '/amazon-deal-calculator/'),
+    ("br/cupons/", 'aria-label="Opções de cupons"', 'https://www.amazon.com.br/coupons?tag=newestpicks-20', '/br/comparar-precos/')]:
+    html=(root/route/"index.html").read_text(encoding="utf-8")
+    nav=html.split(marker,1)[1].split('</nav>',1)[0]
+    assert 'href="'+tag+'"' in nav and 'rel="sponsored nofollow noopener"' in nav
+    assert 'href="'+calc+'"' in nav
 for feature in ("Reported coupons","data-deadlines","Some codes may no longer work"):
     assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
 assert "Expired coupons" not in coupon_page and 'class="coupon-expired"' not in coupon_page, "SEO coupons must have no expired labels"
