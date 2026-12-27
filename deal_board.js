@@ -10,7 +10,7 @@
   controls.hidden = false;
   function render() {
     const mode = filter.value, limit = Number(mode.split(':')[1]);
-    const ordered = mode === 'lowest' ? cards.slice().sort((a,b) => Number(a.dataset.dealAmount) - Number(b.dataset.dealAmount)) : cards;
+    const ordered = mode === 'demand' ? cards.slice().sort((a,b) => Number(b.dataset.dealDemand||0) - Number(a.dataset.dealDemand||0)) : mode === 'lowest' ? cards.slice().sort((a,b) => Number(a.dataset.dealAmount) - Number(b.dataset.dealAmount)) : cards;
     let visible = 0;
     for (const card of ordered) {
       const show = mode === 'recent' ? card.dataset.dealRecent === '1' :

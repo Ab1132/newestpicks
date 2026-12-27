@@ -650,7 +650,7 @@ for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
     page=root/market/route/"index.html"
     watch=json.loads((root/market/"watch.json").read_text(encoding="utf-8"))["items"]
     html=page.read_text(encoding="utf-8")
-    cards=re.findall(r'<article id="pick-([^"]+)" data-deal-amount="(\d+)" data-deal-recent="([01])">',html)
+    cards=re.findall(r'<article id="pick-([^"]+)" data-deal-amount="(\d+)" data-deal-recent="([01])" data-deal-demand="\d+">',html)
     assert cards and len({key for key,_,_ in cards})==len(cards)
     assert all(int(amount)==watch[key][1] for key,amount,_ in cards)
     assert '<script src="/deal-board.js" defer></script>' in html
@@ -659,5 +659,29 @@ for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
     eligible={key for key,_,recent in cards if recent=="1"}
     assert set(teaser)<=eligible and len(teaser)==min(3,len(eligible))
     assert all(f'id="pick-{key}"' in html for key in teaser)
+    feed_path=root/market/("achadinhos.xml" if market else "daily-finds.xml")
+    feed=ET.parse(feed_path)
+    entries=feed.findall("./channel/item")
+    assert len(entries)==len(eligible)
+    from urllib.parse import urlsplit, parse_qs
+    for item in entries:
+        destination=urlsplit(item.findtext("link"))
+        assert destination.hostname=='www.newestpicks.com' and destination.path=='/'+market+route
+        assert destination.fragment.removeprefix('pick-') in eligible
+        assert parse_qs(destination.query).get('utm_source')==['rss']
+    assert html.count('https://wa.me/?')==len(cards) and html.count('https://t.me/share/url?')==len(cards)
+    from html import unescape
+    for raw_share in re.findall(r'href="(https://(?:wa\.me/\?|t\.me/share/url\?)[^"]+)"',html):
+        shared=urlsplit(unescape(raw_share))
+        values=parse_qs(shared.query)
+        if shared.hostname=='wa.me':
+            destination=urlsplit(values['text'][0].rsplit(' ',1)[-1])
+            expected_source='whatsapp'
+        else:
+            destination=urlsplit(values['url'][0])
+            expected_source='telegram'
+        assert destination.hostname=='www.newestpicks.com' and destination.path=='/'+market+route
+        assert destination.fragment.removeprefix('pick-') in {key for key,_,_ in cards}
+        assert parse_qs(destination.query).get('utm_source')==[expected_source]
 subprocess.run([node,str(Path(__file__).resolve().parent/"tests"/"deal-board.cjs")],check=True)
-print("Deal boards: exact watch prices, unique picks, recent home links and filter behavior verified")
+print("Deal boards: prices, unique picks, recent home links, RSS, sharing and filter behavior verified")

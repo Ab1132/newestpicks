@@ -7,11 +7,11 @@ async function main(){
   const selector = {value:'all',addEventListener(type,fn){this.change=fn;}};
   const controls = {hidden:true,querySelector:()=>selector};
   const status = {textContent:''};
-  function card(id,amount,recent){
+  function card(id,amount,recent,demand){
     const button={hidden:true,addEventListener(type,fn){this.click=fn;}};
-    return {id,dataset:{dealAmount:String(amount),dealRecent:String(recent)},hidden:false,button,querySelector:()=>button};
+    return {id,dataset:{dealAmount:String(amount),dealRecent:String(recent),dealDemand:String(demand)},hidden:false,button,querySelector:()=>button};
   }
-  const cards=[card('pick-A',9000,1),card('pick-B',1800,0),card('pick-C',4500,1)];
+  const cards=[card('pick-A',9000,1,1),card('pick-B',1800,0,0),card('pick-C',4500,1,4)];
   let order=cards.slice();
   const list={querySelectorAll:()=>cards,append(c){order=order.filter(x=>x!==c);order.push(c);}};
   const document={documentElement:{lang:'en-US'},getElementById(id){return {'np-deal-board':{},'np-deal-list':list,'np-deal-controls':controls,'np-deal-status':status}[id]}};
@@ -22,8 +22,9 @@ async function main(){
   selector.value='recent';selector.change();assert.deepEqual(cards.map(c=>c.hidden),[false,true,false]);
   selector.value='budget:2500';selector.change();assert.deepEqual(cards.map(c=>c.hidden),[true,false,true]);
   selector.value='lowest';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-B','pick-C','pick-A']);
+  selector.value='demand';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-C','pick-A','pick-B']);
   selector.value='all';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-A','pick-B','pick-C']);
   await cards[0].button.click();assert.equal(copied,'https://www.newestpicks.com/price-checks/#pick-A');
-  console.log('Deal board: recent filter, budget, price order, reset and copy link passed');
+  console.log('Deal board: recent filter, budget, price order, real click ranking, reset and copy link passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
