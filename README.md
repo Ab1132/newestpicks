@@ -13,7 +13,10 @@ Build:
 SITE_BASE_URL=https://www.newestpicks.com python3 build_catalog.py _site
 python3 build_markets.py _site
 python3 build_videos.py _site
+python3 discovery.py _site
 python3 verify_public_build.py _site
 ```
 
 For social campaigns, the build exports `/social-campaigns.json`: 10 approved US product destinations, 15 Brazilian destinations, and separate platform UTMs. Product prices are not claimed as current. Rotate themes against the publication history before posting.
+
+The capture and offer administration tools are repository-only: the public build excludes `capturar.html`, `ofertas-admin.html`, `capture.js` and `favorito.txt` and checks that they are absent from published documents and the sitemap. This does not establish image reuse permission or price-data authorization. See [the compliance audit](COMPLIANCE-AUDIT.md).
