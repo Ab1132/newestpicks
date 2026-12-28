@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "set -e; export SITE_BASE_URL=https://www.newestpicks.com; for p in build_catalog build_markets build_videos discovery verify_public_build; do python3 $p.py _site; done; cd _site; rm -f capturar.html ofertas-admin.html capture.js favorito.txt",
+  "buildCommand": "set -e; export SITE_BASE_URL=https://www.newestpicks.com; for p in build_catalog build_markets build_videos discovery verify_public_build; do python3 $p.py _site; done",
   "outputDirectory": "_site",
   "installCommand": "rm -rf node_modules package-lock.json && echo 'No npm dependencies: pure static site'",
   "trailingSlash": true,
@@ -32,15 +32,6 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/capturar.html",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
         }
       ]
     },

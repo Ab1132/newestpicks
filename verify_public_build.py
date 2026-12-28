@@ -6,7 +6,11 @@ from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit, urljoin, unquote, parse_qs
 
+from public_boundary import verify_admin_exclusion, verify_internal_links
+
 root = Path(sys.argv[1])
+verify_admin_exclusion(root)
+verify_internal_links(root)
 for name in ("index.html", "sitemap.xml", "robots.txt", "BingSiteAuth.xml", "catalogo.json", "favicon.png", "coupons.js", "coupons.css", "blog/index.html", "comparisons/index.html", "reviews/index.html"):
     assert (root / name).is_file(), f"Missing deployment file: {name}"
 home = (root / "index.html").read_text(encoding="utf-8")
@@ -383,7 +387,7 @@ campaignTest('https://www.newestpicks.com/','https://t.me/','newestpicks20-20','
 campaignTest('https://www.newestpicks.com/?utm_source=not-approved','','newestpicks20-20','newestpicks-20','rss','unknown');
 campaignTest('https://www.newestpicks.com/price-checks/?utm_source=whatsapp','','newestpicks20-20','newestpicks-20','','whatsapp','#np-deal-board','daily_finds');
 campaignTest('https://www.newestpicks.com/br/cupons/','','newestpicks20-20','newestpicks-20','','unknown','.purchase-path','coupon_hub');
-console.log('Campaign tracking: 12 IDs, referrers, tab navigation, fallback and foreign tags passed');
+console.log('Campaign tracking: two configured IDs, referrers, share channels, tab navigation, fallback and foreign tags passed');
 
 """
 with tempfile.TemporaryDirectory() as tmp:
