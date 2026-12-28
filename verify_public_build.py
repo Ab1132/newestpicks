@@ -344,11 +344,11 @@ window.npOpenCoupon(revealEvent,example);
 assert.equal(opened.length,1);
 assert.equal(exitCount(),5);
 assert.equal(window.dataLayer.filter(x=>x[1]==='affiliate_click').at(-1)[2].click_placement,'br_coupon');
-function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
+function campaignTest(href,ref,expectedUS,expectedBR,stored='',expectedChannel,container='',expectedPlacement){
   const handlers={}, window={dataLayer:[],sessionStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;},removeItem:()=>{stored='';}}};
   const document={referrer:ref,head:{appendChild:()=>{}},createElement:()=>({}),addEventListener:(type,fn)=>{handlers[type]=fn;}};
-  vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window,document,location:{href,pathname:'/'},URL,Date,encodeURIComponent});
-  const click=(href,dataset={})=>{const a={href,dataset};handlers.click({target:{closest:()=>a}});return new URL(a.href);};
+  vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window,document,location:{href,pathname:new URL(href).pathname},URL,Date,encodeURIComponent});
+  const click=(href,dataset={})=>{const a={href,dataset,closest:selector=>selector===container?{}:null};handlers.click({target:{closest:()=>a}});return new URL(a.href);};
   assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20&th=1').searchParams.get('tag'),expectedUS);
   assert.equal(click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20').searchParams.get('tag'),expectedBR);
   assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=other-20').searchParams.get('tag'),'other-20');
@@ -358,6 +358,11 @@ function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   assert.equal(hits.length,3);
   assert.equal(hits[0][2].affiliate_tracking_id,expectedUS);
   assert.equal(hits[1][2].affiliate_tracking_id,expectedBR);
+  if(expectedChannel!==undefined){
+    assert.equal(hits[0][2].campaign_channel,expectedChannel);
+    assert.equal(hits[1][2].campaign_channel,expectedChannel);
+  }
+  if(expectedPlacement!==undefined)assert.equal(hits[0][2].click_placement,expectedPlacement);
   const opened=[];
   window.open=()=>({location:{replace:href=>opened.push(new URL(href).searchParams.get('tag'))}});
   window.npOpenCoupon({...revealEvent},'https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20');
@@ -373,7 +378,16 @@ campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','newestpi
 campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/?utm_source=unknown','','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20');
-console.log('Campaign tracking: 12 market/channel cases, two configured IDs, referrers, tab navigation, fallback and foreign tags passed');
+for(const channel of ['whatsapp','telegram','rss','copy_link']){
+  campaignTest('https://www.newestpicks.com/price-checks/?utm_source='+channel+'&utm_medium=social_share','#','newestpicks20-20','newestpicks-20','',channel);
+  campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/price-checks/','newestpicks20-20','newestpicks-20',channel,channel);
+}
+campaignTest('https://www.newestpicks.com/','https://wa.me/','newestpicks20-20','newestpicks-20','','whatsapp');
+campaignTest('https://www.newestpicks.com/','https://t.me/','newestpicks20-20','newestpicks-20','','telegram');
+campaignTest('https://www.newestpicks.com/?utm_source=not-approved','','newestpicks20-20','newestpicks-20','rss','unknown');
+campaignTest('https://www.newestpicks.com/price-checks/?utm_source=whatsapp','','newestpicks20-20','newestpicks-20','','whatsapp','#np-deal-board','daily_finds');
+campaignTest('https://www.newestpicks.com/br/cupons/','','newestpicks20-20','newestpicks-20','','unknown','.purchase-path','coupon_hub');
+console.log('Campaign tracking: two configured IDs, referrers, share channels, tab navigation, fallback and foreign tags passed');
 
 """
 with tempfile.TemporaryDirectory() as tmp:
@@ -386,6 +400,16 @@ coupon_js=(root/"coupons.js").read_text(encoding="utf-8")
 for feature in ("function showCoupons","Reported coupons","Reveal code","Redeem on Amazon","Activate on Amazon","couponEndDate","Show more coupons"):
     assert feature in coupon_js, f"Missing coupon page feature: {feature}"
 coupon_page=(root/"amazon-coupons"/"index.html").read_text(encoding="utf-8")
+coupon_guide=(root/"blog/how-to-use-amazon-coupons/index.html").read_text(encoding="utf-8")
+coupon_nav=coupon_guide.split('aria-label="Next shopping steps"',1)[1].split('</nav>',1)[0]
+assert 'href="/amazon-coupons/"' in coupon_nav and 'href="/featured-picks/"' not in coupon_nav
+for route,marker,tag,calc in [
+    ("amazon-coupons/", 'aria-label="Coupon shopping options"', 'https://www.amazon.com/deals?tag=newestpicks20-20', '/amazon-deal-calculator/'),
+    ("br/cupons/", 'aria-label="Opções de cupons"', 'https://www.amazon.com.br/coupons?tag=newestpicks-20', '/br/comparar-precos/')]:
+    html=(root/route/"index.html").read_text(encoding="utf-8")
+    nav=html.split(marker,1)[1].split('</nav>',1)[0]
+    assert 'href="'+tag+'"' in nav and 'rel="sponsored nofollow noopener"' in nav
+    assert 'href="'+calc+'"' in nav
 for feature in ("Reported coupons","data-deadlines","Some codes may no longer work"):
     assert feature in coupon_page, f"Missing SEO coupon page feature: {feature}"
 assert "Expired coupons" not in coupon_page and 'class="coupon-expired"' not in coupon_page, "SEO coupons must have no expired labels"
@@ -648,3 +672,44 @@ for market, picks in [('', US_PICKS), ('br/', BR_PICKS)]:
         assert 'href="'+detail+'"' in html and 'https://www.newestpicks.com'+detail in seen
         assert html.count('data-product-id="'+key+'" data-affiliate="true"')==1
 print('Both storefronts: leading heading, four navigation links, unique recommendations and exact model links verified')
+
+# Editorial deal boards: every filter value matches the dated watch snapshot.
+for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
+    page=root/market/route/"index.html"
+    watch=json.loads((root/market/"watch.json").read_text(encoding="utf-8"))["items"]
+    html=page.read_text(encoding="utf-8")
+    cards=re.findall(r'<article id="pick-([^"]+)" data-deal-amount="(\d+)" data-deal-recent="([01])" data-deal-demand="\d+">',html)
+    assert cards and len({key for key,_,_ in cards})==len(cards)
+    assert all(int(amount)==watch[key][1] for key,amount,_ in cards)
+    assert '<script src="/deal-board.js" defer></script>' in html
+    homepage=(root/market/"index.html").read_text(encoding="utf-8")
+    teaser=re.findall(r'href="/'+re.escape(market+route)+r'#pick-([^"]+)"',homepage)
+    eligible={key for key,_,recent in cards if recent=="1"}
+    assert set(teaser)<=eligible and len(teaser)==min(3,len(eligible))
+    assert all(f'id="pick-{key}"' in html for key in teaser)
+    feed_path=root/market/("achadinhos.xml" if market else "daily-finds.xml")
+    feed=ET.parse(feed_path)
+    entries=feed.findall("./channel/item")
+    assert len(entries)==len(eligible)
+    from urllib.parse import urlsplit, parse_qs
+    for item in entries:
+        destination=urlsplit(item.findtext("link"))
+        assert destination.hostname=='www.newestpicks.com' and destination.path=='/'+market+route
+        assert destination.fragment.removeprefix('pick-') in eligible
+        assert parse_qs(destination.query).get('utm_source')==['rss']
+    assert html.count('https://wa.me/?')==len(cards) and html.count('https://t.me/share/url?')==len(cards)
+    from html import unescape
+    for raw_share in re.findall(r'href="(https://(?:wa\.me/\?|t\.me/share/url\?)[^"]+)"',html):
+        shared=urlsplit(unescape(raw_share))
+        values=parse_qs(shared.query)
+        if shared.hostname=='wa.me':
+            destination=urlsplit(values['text'][0].rsplit(' ',1)[-1])
+            expected_source='whatsapp'
+        else:
+            destination=urlsplit(values['url'][0])
+            expected_source='telegram'
+        assert destination.hostname=='www.newestpicks.com' and destination.path=='/'+market+route
+        assert destination.fragment.removeprefix('pick-') in {key for key,_,_ in cards}
+        assert parse_qs(destination.query).get('utm_source')==[expected_source]
+subprocess.run([node,str(Path(__file__).resolve().parent/"tests"/"deal-board.cjs")],check=True)
+print("Deal boards: prices, unique picks, recent home links, RSS, sharing and filter behavior verified")
