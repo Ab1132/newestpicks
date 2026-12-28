@@ -422,7 +422,9 @@ expected_coupons=[d for d in snapshot["items"] if reported_coupon(d)]
 from datetime import datetime as CouponClock
 coupon_deadlines=[int(n) for n in re.search(r'data-deadlines="([0-9,]*)"',coupon_page)[1].split(",") if n]
 coupon_feed=json.loads((root/"coupon-pages"/"index.json").read_text(encoding="utf-8"))
-assert len(coupon_deadlines)==len(expected_coupons)==len(coupon_feed)
+coupon_categories=re.search(r'data-categories="([^"]*)"',coupon_page)[1].split(",")
+assert len(coupon_deadlines)==len(expected_coupons)==len(coupon_feed)==len(coupon_categories)
+coupon_category_by_id={d["asin"]:d.get("cat") or "other" for d in expected_coupons}
 cutoff=CouponClock.fromisoformat(snapshot["generatedAt"].replace("Z","+00:00")).timestamp()
 past_flags=[bool(n and n<=cutoff) for n in coupon_deadlines]
 assert past_flags==sorted(past_flags), "Past codes must follow the default coupon selection"
@@ -435,6 +437,7 @@ for offset in range(0,len(coupon_feed),48):
     for i,card in enumerate(batch,offset):
         asin=re.search(r"/dp/([A-Z0-9]{10})",card)[1]
         assert asin in coupon_feed[i].split() and "tag=newestpicks20-20" in card
+        assert coupon_categories[i]==coupon_category_by_id[asin], "Coupon category must align with the indexed ASIN"
         assert ('Reveal code' in card and 'Redeem on Amazon' in card) or 'Activate on Amazon' in card
         if i<48:
             assert (asin in coupon_page.split('class="coupon-list">',1)[1].split("</section>",1)[0])!=past_flags[i]

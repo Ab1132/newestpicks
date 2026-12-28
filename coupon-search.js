@@ -1,16 +1,41 @@
 /* The preview works without JS. Search over every record, then fetch only matching cards. */
-(()=>{
- 'use strict';
+'use strict';
+// Pure helpers are shared with the offline regression test.
+function couponMatches(ids, index, terms, categories, category, until, now, past){
+ return ids.filter(i=>(!category||categories[i]===category)&&(!terms.length||terms.every(k=>index[i].includes(k)))&&(!!until[i]&&until[i]<=now)===past);
+}
+function couponCatalogURL(br, term){
+ const route=br?'/br/#/catalogo':'/#/all';
+ const q=term.trim();
+ return q?route+'?'+new URLSearchParams({q}):route;
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={couponMatches,couponCatalogURL};
+if(typeof document!=='undefined')(()=>{
+
  const br=document.documentElement.lang.toLowerCase()==='pt-br';
  const list=document.querySelector(br?'.br-coupon-cards':'#np-coupons .coupon-list');
  if(!list)return;
  const t=(pt,en)=>br?pt:en;
  const original=Array.from(list.querySelectorAll('article'));
- const total=br?original.length:Number(document.querySelector('#np-coupons').dataset.count);
+ const section=document.querySelector('#np-coupons');
+ const total=br?original.length:Number(section.dataset.count);
+ const categories=br?[]:(section.dataset.categories||'').split(',');
+ const categoryLabels={home:'Home & garden',kitchen:'Kitchen',beauty:'Beauty',tools:'Tools',electronics:'Electronics',toys:'Toys & games',fashion:'Fashion',pets:'Pets',auto:'Automotive',sports:'Sports & outdoors',baby:'Baby',office:'Office',grocery:'Grocery',other:'Other'};
  const controls=document.createElement('div'),more=document.createElement('button');
  controls.className='np-find';
  controls.innerHTML='<label for="np-coupon-q">'+t('Buscar por categoria ou código','Find a product, brand or code')+'</label><div><input type="search" id="np-coupon-q" maxlength="120" autocomplete="off"><button type="button">'+t('Limpar','Clear')+'</button></div><span role="status"></span>';
  const field=controls.querySelector('input'),status=controls.querySelector('span');
+ let category=null;
+ if(!br&&categories.length===total&&total){
+  const categoryLabel=document.createElement('label');
+  categoryLabel.htmlFor='np-coupon-category';categoryLabel.textContent='Category';
+  category=document.createElement('select');category.id='np-coupon-category';
+  category.add(new Option('All categories',''));
+  for(const key of [...new Set(categories)].sort((a,b)=>(categoryLabels[a]||a).localeCompare(categoryLabels[b]||b))){
+   category.add(new Option(categoryLabels[key]||key,key));
+  }
+  controls.insertBefore(categoryLabel,status);controls.insertBefore(category,status);
+ }
  field.placeholder=t('Ex. cozinha, beleza, eletrônicos','Try headphones or a coupon code');
  more.type='button';more.className='np-next';more.hidden=true;
  list.before(controls);list.after(more);
@@ -29,9 +54,10 @@
  const switcher=document.createElement('button');
  switcher.type='button';switcher.className='np-archive';
  controls.append(switcher);
- const initial=new URLSearchParams(location.hash.slice(1)).get('q')||'';
- field.value=initial.slice(0,120);
- let past=false;
+ const params=new URLSearchParams(location.hash.slice(1));
+ field.value=(params.get('q')||'').slice(0,120);
+ if(category&&[...category.options].some(o=>o.value===params.get('cat')))category.value=params.get('cat');
+ let past=params.get('history')==='1';
  const all=Array.from({length:total},(_,i)=>i);
  const nodes=new Map(original.map((n,i)=>[i,n]));
  const other=document.createElement('p');
@@ -65,15 +91,15 @@
    if(id!==revision)return;
    const now=Date.now()/1000;
    const ended=i=>!!until[i]&&until[i]<=now;
-   const results=keys.length?all.filter(i=>keys.every(k=>index[i].includes(k))):all;
-   const found=results.filter(i=>ended(i)===past);
-   const otherCount=results.length-found.length;
+   const chosen=category?.value||'';
+   const found=couponMatches(all,index,keys,categories,chosen,until,now,past);
+   const otherCount=couponMatches(all,index,keys,categories,chosen,until,now,!past).length;
    switcher.hidden=!otherCount&&!past;
    switcher.textContent=(past?t('Voltar aos cupons','Back to coupon reports'):t('Ver histórico','View past codes'))+' ('+otherCount+')';
    const badge=document.querySelector('.br-coupon-total');
    if(badge)badge.textContent=(past?'Histórico · ':'Cupons informados · ')+found.length;
    other.hidden=!!found.length||past;
-   catalog.href=br?'/br/#/catalogo':'/#/all';
+   catalog.href=couponCatalogURL(br,field.value);
    catalog.textContent=keys.length?t('Buscar nos produtos','Search the product catalog'):t('Ver produtos','Shop all products');
    const visible=found.slice(0,limit);
    const missing=visible.filter(i=>!nodes.has(i));
@@ -105,7 +131,8 @@
  switcher.onclick=()=>{clearTimeout(timer);past=!past;limit=pageSize;render();};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
  field.addEventListener('input',()=>{revision++;clearTimeout(timer);limit=pageSize;timer=setTimeout(render,240);});
- controls.querySelector('button').onclick=()=>{clearTimeout(timer);field.value='';field.focus();limit=pageSize;render();};
+ controls.querySelector('button').onclick=()=>{clearTimeout(timer);field.value='';if(category)category.value='';field.focus();limit=pageSize;render();};
+ category?.addEventListener('change',()=>{clearTimeout(timer);limit=pageSize;render();});
  more.onclick=async()=>{const n=list.children.length;limit=Math.max(limit,n+pageSize);await render();list.children[n]?.querySelector('a,button')?.focus({preventScroll:true});};
  function rollover(){
   const now=Date.now(),next=until.reduce((n,end)=>end*1000>now?Math.min(n,end*1000):n,Infinity);
