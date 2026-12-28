@@ -24,7 +24,7 @@ async function main(){
   selector.value='lowest';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-B','pick-C','pick-A']);
   selector.value='demand';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-C','pick-A','pick-B']);
   selector.value='all';selector.change();assert.deepEqual(order.map(c=>c.id),['pick-A','pick-B','pick-C']);
-  await cards[0].button.click();assert.equal(copied,'https://www.newestpicks.com/price-checks/#pick-A');
+  await cards[0].button.click();assert.equal(copied,'https://www.newestpicks.com/price-checks/?utm_source=copy_link&utm_medium=social_share&utm_campaign=daily_finds#pick-A');
   console.log('Deal board: recent filter, budget, price order, real click ranking, reset and copy link passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -29,6 +29,9 @@
     button.hidden = false;
     button.addEventListener('click', async () => {
       const url = new URL(location.pathname, location.origin);
+      url.searchParams.set('utm_source','copy_link');
+      url.searchParams.set('utm_medium','social_share');
+      url.searchParams.set('utm_campaign','daily_finds');
       url.hash = card.id;
       try {
         await navigator.clipboard.writeText(url.href);

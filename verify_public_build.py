@@ -340,11 +340,11 @@ window.npOpenCoupon(revealEvent,example);
 assert.equal(opened.length,1);
 assert.equal(exitCount(),5);
 assert.equal(window.dataLayer.filter(x=>x[1]==='affiliate_click').at(-1)[2].click_placement,'br_coupon');
-function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
+function campaignTest(href,ref,expectedUS,expectedBR,stored='',expectedChannel,container='',expectedPlacement){
   const handlers={}, window={dataLayer:[],sessionStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;},removeItem:()=>{stored='';}}};
   const document={referrer:ref,head:{appendChild:()=>{}},createElement:()=>({}),addEventListener:(type,fn)=>{handlers[type]=fn;}};
-  vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window,document,location:{href,pathname:'/'},URL,Date,encodeURIComponent});
-  const click=(href,dataset={})=>{const a={href,dataset};handlers.click({target:{closest:()=>a}});return new URL(a.href);};
+  vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window,document,location:{href,pathname:new URL(href).pathname},URL,Date,encodeURIComponent});
+  const click=(href,dataset={})=>{const a={href,dataset,closest:selector=>selector===container?{}:null};handlers.click({target:{closest:()=>a}});return new URL(a.href);};
   assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20&th=1').searchParams.get('tag'),expectedUS);
   assert.equal(click('https://www.amazon.com.br/dp/B0FQFB8FMG?tag=newestpicks-20').searchParams.get('tag'),expectedBR);
   assert.equal(click('https://www.amazon.com/dp/B0FQFB8FMG?tag=other-20').searchParams.get('tag'),'other-20');
@@ -354,6 +354,11 @@ function campaignTest(href,ref,expectedUS,expectedBR,stored=''){
   assert.equal(hits.length,3);
   assert.equal(hits[0][2].affiliate_tracking_id,expectedUS);
   assert.equal(hits[1][2].affiliate_tracking_id,expectedBR);
+  if(expectedChannel!==undefined){
+    assert.equal(hits[0][2].campaign_channel,expectedChannel);
+    assert.equal(hits[1][2].campaign_channel,expectedChannel);
+  }
+  if(expectedPlacement!==undefined)assert.equal(hits[0][2].click_placement,expectedPlacement);
   const opened=[];
   window.open=()=>({location:{replace:href=>opened.push(new URL(href).searchParams.get('tag'))}});
   window.npOpenCoupon({...revealEvent},'https://www.amazon.com/dp/B0FQFB8FMG?tag=newestpicks20-20');
@@ -369,6 +374,15 @@ campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','newestpi
 campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/?utm_source=unknown','','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20');
+for(const channel of ['whatsapp','telegram','rss','copy_link']){
+  campaignTest('https://www.newestpicks.com/price-checks/?utm_source='+channel+'&utm_medium=social_share','#','newestpicks20-20','newestpicks-20','',channel);
+  campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/price-checks/','newestpicks20-20','newestpicks-20',channel,channel);
+}
+campaignTest('https://www.newestpicks.com/','https://wa.me/','newestpicks20-20','newestpicks-20','','whatsapp');
+campaignTest('https://www.newestpicks.com/','https://t.me/','newestpicks20-20','newestpicks-20','','telegram');
+campaignTest('https://www.newestpicks.com/?utm_source=not-approved','','newestpicks20-20','newestpicks-20','rss','unknown');
+campaignTest('https://www.newestpicks.com/price-checks/?utm_source=whatsapp','','newestpicks20-20','newestpicks-20','','whatsapp','#np-deal-board','daily_finds');
+campaignTest('https://www.newestpicks.com/br/cupons/','','newestpicks20-20','newestpicks-20','','unknown','.purchase-path','coupon_hub');
 console.log('Campaign tracking: 12 IDs, referrers, tab navigation, fallback and foreign tags passed');
 
 """

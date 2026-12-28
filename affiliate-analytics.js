@@ -21,7 +21,10 @@
     US:{base:'newestpicks20-20',seo:'newestpicks20-20',facebook:'newestpicks20-20',instagram:'newestpicks20-20',youtube:'newestpicks20-20',pinterest:'newestpicks20-20',threads:'newestpicks20-20'},
     BR:{base:'newestpicks-20',seo:'newestpicks-20',facebook:'newestpicks-20',instagram:'newestpicks-20',youtube:'newestpicks-20',pinterest:'newestpicks-20',threads:'newestpicks-20'}
   };
-  const sources={google:'seo',bing:'seo',yahoo:'seo',duckduckgo:'seo',seo:'seo',organic:'seo',facebook:'facebook',fb:'facebook',instagram:'instagram',ig:'instagram',youtube:'youtube',yt:'youtube',pinterest:'pinterest',pin:'pinterest',threads:'threads'};
+  const sources={google:'seo',bing:'seo',yahoo:'seo',duckduckgo:'seo',seo:'seo',organic:'seo',facebook:'facebook',fb:'facebook',instagram:'instagram',ig:'instagram',youtube:'youtube',yt:'youtube',pinterest:'pinterest',pin:'pinterest',threads:'threads',whatsapp:'whatsapp',telegram:'telegram',rss:'rss',copy_link:'copy_link'};
+  // Distribution channels are independent of Associates tracking IDs. Do not
+  // make up new tags for shared links; carry only a fixed channel label.
+  const knownChannels=new Set(Object.values(sources));
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const normalize=v=>String(v||'').trim().toLowerCase();
   const isHost=(host,domain)=>host===domain||host.endsWith('.'+domain);
@@ -45,6 +48,8 @@
           else if(isHost(host,'threads.net')||isHost(host,'threads.com'))current='threads';
           else if(isHost(host,'youtube.com')||isHost(host,'youtu.be'))current='youtube';
           else if(isHost(host,'pinterest.com')||isHost(host,'pinterest.com.br')||isHost(host,'pin.it'))current='pinterest';
+          else if(isHost(host,'whatsapp.com')||isHost(host,'wa.me'))current='whatsapp';
+          else if(isHost(host,'t.me')||isHost(host,'telegram.org'))current='telegram';
           else if(/^(?:[a-z0-9-]+\.)*google\.(?:com(?:\.br)?|[a-z]{2}|co\.[a-z]{2})$/.test(host)||isHost(host,'bing.com')||isHost(host,'duckduckgo.com')||isHost(host,'yahoo.com'))current='seo';
         }
       }
@@ -53,7 +58,7 @@
         else window.sessionStorage?.removeItem(key);
       }else{
         const stored=window.sessionStorage?.getItem(key);
-        if(stored&&own(tags.US,stored)&&stored!=='base')current=stored;
+        if(stored&&knownChannels.has(stored))current=stored;
       }
     }catch(_){}
     return current;
@@ -393,6 +398,8 @@
       inside('.pair')?'cost_comparison':
       inside('.exact-models')?'exact_model':
       inside('.np-spotlight')?'home_spotlight':
+      inside('#np-deal-board')?'daily_finds':
+      inside('.purchase-path')&&/^\/(?:amazon-coupons|br\/cupons)\/?$/.test(location.pathname)?'coupon_hub':
       inside('.featured-strip')?'featured_carousel':
       inside('.quick-buy')?'guide_quick_buy':
       inside('.shop-product')?'editorial_product_card':
