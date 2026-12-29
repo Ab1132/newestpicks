@@ -425,6 +425,13 @@ coupon_feed=json.loads((root/"coupon-pages"/"index.json").read_text(encoding="ut
 coupon_categories=re.search(r'data-categories="([^"]*)"',coupon_page)[1].split(",")
 assert len(coupon_deadlines)==len(expected_coupons)==len(coupon_feed)==len(coupon_categories)
 coupon_category_by_id={d["asin"]:d.get("cat") or "other" for d in expected_coupons}
+# The sitemap date must be sourced from the coupon records, not the build clock.
+from build_seo import coupon_report_date
+coupon_lastmod=coupon_report_date(expected_coupons,CouponClock.fromisoformat(snapshot["generatedAt"].replace("Z","+00:00")))
+assert sitemap_dates.get("https://www.newestpicks.com/amazon-coupons/")==coupon_lastmod
+if coupon_lastmod:
+    assert f'<time datetime="{coupon_lastmod}">{coupon_lastmod}</time>' in coupon_page
+
 cutoff=CouponClock.fromisoformat(snapshot["generatedAt"].replace("Z","+00:00")).timestamp()
 past_flags=[bool(n and n<=cutoff) for n in coupon_deadlines]
 assert past_flags==sorted(past_flags), "Past codes must follow the default coupon selection"
