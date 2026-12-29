@@ -718,6 +718,11 @@ print("Deal boards: prices, unique picks, recent home links, RSS, sharing and fi
 # Validate all new discovery routes against the original catalog records.
 from commercial_finds import select as select_finds, amount as find_amount, family_key, diverse_budget
 from datetime import datetime, timezone
+assert family_key('Webcam Logitech Brio 500 - Branco',True)==family_key('Webcam Full HD Logitech Brio 500 - Grafite',True)
+assert family_key('Robô Aspirador Kabum! Smart K800 Pro Branco',True)==family_key('Robô Aspirador KABUM! smart K800 Pro Mapeamento Laser Preto',True)
+assert family_key('Samsung Galaxy S26 FE 128GB Grafite',True)==family_key('Samsung Galaxy S26 FE 128GB Verde Pistache',True)
+assert family_key('Bosch GWS 700 127V',True)!=family_key('Bosch GWS 700 220V',True)
+assert family_key('Samsung Galaxy S26 FE 128GB',True)!=family_key('Samsung Galaxy S26 FE 256GB',True)
 for br in (False, True):
     scope='br/achadinhos/' if br else 'finds/'
     catalog=json.loads((root/('br/catalogo.json' if br else 'catalogo.json')).read_text(encoding='utf-8'))
@@ -739,6 +744,7 @@ for br in (False, True):
             assert unescape(r['url']) in unescape(doc)
             observed.append(key)
     assert len(observed)==len(set(observed))
+    assert len({family_key(eligible[k][1]['t'],br) for k in observed})==len(observed)
     assert observed==[r['id' if br else 'asin'] for _,r in records[:108]]
     if br:
         for cap in (50,100,200):

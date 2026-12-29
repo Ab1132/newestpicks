@@ -43,7 +43,13 @@ def family_key(title, br):
     key=''.join(c for c in unicodedata.normalize('NFKD',key) if not unicodedata.combining(c))
     key=re.sub(r'\buniv\b','universitario',key)
     # Merge only simple color variants; keep quantity, dimensions, brand and model.
-    key=re.sub(r'\b(?:cor\s+)?(?:branco|branca|preto|preta|azul|vermelho|vermelha|cinza|rosa|verde|amarelo|amarela|multicolor)\b',' ',key)
+    key=re.sub(r'\b(?:cor\s+)?(?:branco|branca|preto|preta|azul|vermelho|vermelha|cinza|rosa|verde|amarelo|amarela|multicolor|grafite|pistache|prata|dourado|dourada|black|white|blue|pink|titanium)\b',' ',key)
+    # Exact observed models whose seller titles use different feature wording.
+    # Only merge the same hardware model, not adjacent model numbers.
+    if 'kabum' in key and 'aspirador' in key and re.search(r'\bk800\s+pro\b',key):
+        return 'kabum aspirador k800 pro'
+    if 'logitech' in key and 'webcam' in key and re.search(r'\bbrio\s+500\b',key):
+        return 'logitech webcam brio 500'
     return ' '.join(key.split())
 
 def diverse_budget(records, cap):
