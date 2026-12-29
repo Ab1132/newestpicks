@@ -6,3 +6,10 @@
 .find-card .np-find-actions{gap:4px;margin:0}.find-card .np-find-actions button,.find-card .np-find-actions a{flex:1;min-height:36px;padding:5px}
 .find-follow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.find-follow a{display:inline-flex;align-items:center;min-height:42px;padding:6px 10px;border:1px solid #bad4c7;border-radius:8px;background:white;color:#07513e;font-weight:700;text-decoration:none;font-size:13px}
 @media(max-width:510px){.find-card .np-find-actions button,.find-card .np-find-actions a{min-height:40px;font-size:12px}.np-find-actions button,.np-find-actions a{min-height:42px}}
+/* Keep intrinsic portrait photos from expanding a grid row. */
+.find-card .find-photo{position:relative;flex:0 0 auto;aspect-ratio:1.1;overflow:hidden}
+.find-card .find-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.find-card .np-find-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.find-card .np-find-actions a,.find-card .np-find-actions button{min-width:0;min-height:34px}
+.find-card .np-find-status{grid-column:1/-1}
+@media(max-width:510px){.find-card .np-find-actions a,.find-card .np-find-actions button{min-height:42px}}
