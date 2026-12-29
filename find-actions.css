@@ -1,0 +1,8 @@
+.np-find-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;color:#07513e}
+.np-find-actions button,.np-find-actions a{display:inline-flex;justify-content:center;align-items:center;min-height:38px;max-width:100%;border:1px solid #c2d9cc;border-radius:8px;background:#fff;color:#07513e;font:650 12px/1.2 system-ui,sans-serif;text-decoration:none;padding:6px 8px;cursor:pointer;text-align:center}
+.np-find-actions [hidden]{display:none!important}.np-find-actions button[aria-pressed=true]{background:#e3f4e9;border-color:#4a906a}
+.np-find-actions a:hover,.np-find-actions button:hover{background:#e9f5ee}.np-find-actions :focus-visible{outline:2px solid #975500;outline-offset:2px}
+.np-find-status:empty{display:none}.np-find-status{flex-basis:100%;font:13px/1.4 system-ui,sans-serif;color:#345e49}.np-find-saved{font:650 13px system-ui,sans-serif;margin:8px 0}
+.find-card .np-find-actions{gap:4px;margin:0}.find-card .np-find-actions button,.find-card .np-find-actions a{flex:1;min-height:36px;padding:5px}
+.find-follow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.find-follow a{display:inline-flex;align-items:center;min-height:42px;padding:6px 10px;border:1px solid #bad4c7;border-radius:8px;background:white;color:#07513e;font-weight:700;text-decoration:none;font-size:13px}
+@media(max-width:510px){.find-card .np-find-actions button,.find-card .np-find-actions a{min-height:40px;font-size:12px}.np-find-actions button,.np-find-actions a{min-height:42px}}

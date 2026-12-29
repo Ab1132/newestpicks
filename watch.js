@@ -16,7 +16,8 @@
   return (Number(a)*100+Number(b.padEnd(2,'0')))||NaN;
  }
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
- const requested=new URLSearchParams(location.search).get('track');
+ const params=new URLSearchParams(location.search);
+ const requested=params.get('track'),openWatch=params.get('watch')==='1';
  const host=document.createElement('div');
  strip.before(host);
  const root=host.attachShadow({mode:'open'});
@@ -119,7 +120,8 @@
   }catch{ready=false;status.textContent=t('Feche e abra para tentar novamente.','Close and reopen to retry.')}
  }
  el('details').ontoggle=()=>{if(el('details').open)load()};
- if(requested&&/^[A-Za-z0-9_-]{1,80}$/.test(requested))el("details").open=true;
+ if(openWatch||requested&&/^[A-Za-z0-9_-]{1,80}$/.test(requested))el("details").open=true;
+ if(openWatch&&!requested)requestAnimationFrame(()=>host.scrollIntoView({block:'center'}));
  if(Object.keys(saved).length||document.querySelector('script[data-top]'))load();
  const sync=()=>{host.style.display=strip.hidden?'none':'block'};
  new MutationObserver(sync).observe(strip,{attributes:true,attributeFilter:['hidden']});sync();
