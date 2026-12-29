@@ -595,3 +595,6 @@ if __name__ == "__main__":
         tail = re.sub(r'<lastmod>.*?</lastmod>', '', xml[start:end])
         xml = xml[:start]+'<lastmod>'+('2026-12-21' if route in (coffee,bottles,audio) else '2026-12-20')+'</lastmod>'+tail+xml[end:]
     sitemap_file.write_text(xml,encoding='utf-8')
+
+    from commercial_finds import publish as publish_commercial_finds
+    publish_commercial_finds(public)

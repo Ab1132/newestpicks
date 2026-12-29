@@ -663,7 +663,7 @@ assert 'id="np-stops"' in (root/'comparisons/owala-freesip-vs-hydrojug-traveler/
 from shop_front import US_PICKS, BR_PICKS
 for market, picks in [('', US_PICKS), ('br/', BR_PICKS)]:
     html=(root/market/'index.html').read_text(encoding='utf-8')
-    assert html.index('<h1>') < html.index('class="np-spot-card"') < html.index('id="featured-strip"')
+    assert html.index('<h1>') < html.index('id="featured-strip"') < html.index('class="np-spot-card"')
     assert len(re.findall('<a ',html.split('class="wrap np-scroll">')[1].split('</div>')[0]))==4
     ids=re.findall(r'data-save="([A-Za-z0-9_-]+)"',html)
     assert ids and len(ids)==len(set(ids)) and not set(ids).intersection(picks)
@@ -685,7 +685,8 @@ for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
     homepage=(root/market/"index.html").read_text(encoding="utf-8")
     teaser=re.findall(r'href="/'+re.escape(market+route)+r'#pick-([^"]+)"',homepage)
     eligible={key for key,_,recent in cards if recent=="1"}
-    assert set(teaser)<=eligible and len(teaser)==min(3,len(eligible))
+    assert not teaser, 'Duplicate price teaser products must not repeat on homepage'
+    assert 'href="/'+market+route+'"' in homepage
     assert all(f'id="pick-{key}"' in html for key in teaser)
     feed_path=root/market/("achadinhos.xml" if market else "daily-finds.xml")
     feed=ET.parse(feed_path)
@@ -713,3 +714,37 @@ for market, route in (("", "price-checks/"), ("br/", "precos-registrados/")):
         assert parse_qs(destination.query).get('utm_source')==[expected_source]
 subprocess.run([node,str(Path(__file__).resolve().parent/"tests"/"deal-board.cjs")],check=True)
 print("Deal boards: prices, unique picks, recent home links, RSS, sharing and filter behavior verified")
+
+# Validate all new discovery routes against the original catalog records.
+from commercial_finds import select as select_finds, amount as find_amount
+from datetime import datetime, timezone
+for br in (False, True):
+    scope='br/achadinhos/' if br else 'finds/'
+    catalog=json.loads((root/('br/catalogo.json' if br else 'catalogo.json')).read_text(encoding='utf-8'))
+    now=datetime.now(timezone.utc).date()
+    records=select_finds(catalog if br else catalog['items'],br,now)
+    eligible={r['id' if br else 'asin']:(d,r) for d,r in records}
+    observed=[]
+    pages=[root/scope/'index.html']+sorted((root/scope/('pagina' if br else 'page')).glob('*/index.html'))
+    for page in pages:
+        doc=page.read_text(encoding='utf-8')
+        path=page.parent.relative_to(root).as_posix()+'/'
+        assert 'https://www.newestpicks.com/'+path in seen
+        assert '<link rel="canonical" href="https://www.newestpicks.com/'+path+'">' in doc
+        found=re.findall(r'data-find-id="([^"]+)" data-record-date="([^"]+)"',doc)
+        assert 0<len(found)<=36
+        for key,stamp in found:
+            d,r=eligible[key]
+            assert d.isoformat()==stamp
+            assert unescape(r['url']) in unescape(doc)
+            observed.append(key)
+    assert len(observed)==len(set(observed))
+    assert observed==[r['id' if br else 'asin'] for _,r in records[:108]]
+    if br:
+        for cap in (50,100,200):
+            page=root/scope/f'ate-{cap}'/'index.html'
+            doc=page.read_text(encoding='utf-8')
+            keys=re.findall(r'data-find-id="([^"]+)"',doc)
+            assert keys and len(keys)==len(set(keys))
+            assert all(eligible[k][1]['store']=='ml' and find_amount(eligible[k][1],True)<=cap*100 for k in keys)
+    print(('BR' if br else 'US')+' commercial finds: chronological order, unique IDs, valid source dates and pagination verified')

@@ -14,13 +14,13 @@ root = Path(sys.argv[1])
 from html import escape
 landing = {
  'comparisons/airpods-pro-3-vs-beats-solo-4': (
- 'AirPods Pro 3 vs Beats Solo 4: ANC or Wired Audio?',
+ 'AirPods Pro 3 vs Beats Solo 4: Which Should You Buy?',
  'AirPods Pro 3 offer noise cancellation. Beats Solo 4 offer wired listening. Compare fit, flight audio and charging for your commute.',
  'Which connection do you need on a flight?',
  'For a seat with only a 3.5 mm jack, Beats Solo 4 can plug straight in. AirPods need a separate Bluetooth transmitter. If you download movies to your phone instead, the seat jack drops out of the decision and noise cancellation becomes more useful.',
  '/blog/headphones-for-commuting-and-travel/', 'Compare travel headphones'),
  'comparisons/owala-freesip-vs-hydrojug-traveler': (
- 'Owala FreeSip 24 oz vs HydroJug Traveler 40 oz: Refills',
+ 'Owala vs HydroJug: 24 oz vs 40 oz, Which Is Better?',
  'Compare a 24 oz Owala with a 40 oz HydroJug by refill stops, full weight and lid design. See when the larger bottle saves a trip.',
  'When do 16 extra ounces actually help?',
  'Start full. For 36 oz away from home, the Owala needs one refill and the HydroJug needs none. For 48 oz, both need one. If you have water at your desk, that second scenario favors carrying the lighter load.',

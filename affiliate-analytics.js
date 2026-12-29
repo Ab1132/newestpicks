@@ -394,13 +394,14 @@
       inside('.np-offer')?'br_product_detail':
       inside('.choice-products')?'decision_guide':
       inside('#np-mobile-buy')?'mobile_sticky':
+      inside('.find-card')?'commercial_find':
+      inside('.featured-strip')?'featured_carousel':
       inside('#brand-hero')?'home_feature':
       inside('.pair')?'cost_comparison':
       inside('.exact-models')?'exact_model':
       inside('.np-spotlight')?'home_spotlight':
       inside('#np-deal-board')?'daily_finds':
       inside('.purchase-path')&&/^\/(?:amazon-coupons|br\/cupons)\/?$/.test(location.pathname)?'coupon_hub':
-      inside('.featured-strip')?'featured_carousel':
       inside('.quick-buy')?'guide_quick_buy':
       inside('.shop-product')?'editorial_product_card':
       inside('.br-coupon-card')?'br_coupon':
