@@ -32,7 +32,9 @@ function matchBR(items,f){
 }
 function refreshFacets(f){
  for(const [id,k] of [['store','s'],['cat','c'],['budget','p'],['min','min']]){
-  const select=$(id),pool=fullBR?matchBR(rows,{...f,[k]:null}):[];
+  const select=$(id);
+  let pool=fullBR?matchBR(rows,{...f,[k]:null}):[];
+  if($('sort').value==='recent')pool=recentBR(pool);
   for(const o of select.options){
    if(!o.dataset.label)o.dataset.label=o.textContent;
    const v=o.value;
