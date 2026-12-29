@@ -716,7 +716,7 @@ subprocess.run([node,str(Path(__file__).resolve().parent/"tests"/"deal-board.cjs
 print("Deal boards: prices, unique picks, recent home links, RSS, sharing and filter behavior verified")
 
 # Validate all new discovery routes against the original catalog records.
-from commercial_finds import select as select_finds, amount as find_amount
+from commercial_finds import select as select_finds, amount as find_amount, family_key, diverse_budget
 from datetime import datetime, timezone
 for br in (False, True):
     scope='br/achadinhos/' if br else 'finds/'
@@ -746,5 +746,7 @@ for br in (False, True):
             doc=page.read_text(encoding='utf-8')
             keys=re.findall(r'data-find-id="([^"]+)"',doc)
             assert keys and len(keys)==len(set(keys))
+            assert len({family_key(eligible[k][1]["t"],True) for k in keys})==len(keys)
+            assert keys==[r["id"] for _,r in diverse_budget(records,cap)]
             assert all(eligible[k][1]['store']=='ml' and find_amount(eligible[k][1],True)<=cap*100 for k in keys)
     print(('BR' if br else 'US')+' commercial finds: chronological order, unique IDs, valid source dates and pagination verified')

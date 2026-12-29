@@ -6,6 +6,7 @@ Amazon prices remain on the existing dated research surfaces; new collection car
 link to the exact Amazon listing to check its current price.
 """
 from datetime import date, datetime, timezone
+from collections import defaultdict, deque
 from html import escape as esc
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -35,12 +36,44 @@ def day_value(row, br):
 def normalized(s):
     return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFKC', s).casefold()))
 
+def family_key(title, br):
+    key=normalized(title)
+    if not br:return key
+    key=''.join(c for c in unicodedata.normalize('NFKD',key) if not unicodedata.combining(c))
+    key=re.sub(r'\buniv\b','universitario',key)
+    # Merge only simple color variants; keep quantity, dimensions, brand and model.
+    key=re.sub(r'\b(?:cor\s+)?(?:branco|branca|preto|preta|azul|vermelho|vermelha|cinza|rosa|verde|amarelo|amarela|multicolor)\b',' ',key)
+    return ' '.join(key.split())
+
+def diverse_budget(records, cap):
+    groups=defaultdict(lambda:defaultdict(deque))
+    def priority(pair):
+        stamp,r=pair
+        v=amount(r,True)
+        ref=r.get('reference')
+        saving=(ref-v)/ref if type(ref) is int and ref>v else 0
+        return (-stamp.toordinal(),-saving,v,r['id'])
+    # Mix product categories within each day. A small budget is not a list
+    # of the very cheapest stationery items; preserve freshness first.
+    for d,r in sorted(records,key=priority):
+        if r['store']=='ml' and amount(r,True)<=cap*100:
+            groups[d][r.get('cat') or 'Outros'].append((d,r))
+    chosen=[]
+    for d in sorted(groups,reverse=True):
+        queues=sorted(groups[d].values(),key=lambda q:priority(q[0]))
+        while queues:
+            for q in queues:
+                chosen.append(q.popleft())
+                if len(chosen)==PAGE_SIZE:return chosen
+            queues=[q for q in queues if q]
+    return chosen
+
 def amount(row, br):
     val = row.get('price') if br else (row.get('historicalPrice') or {}).get('amountCents')
     return val if type(val) is int and val > 0 else None
 
 def select(rows, br, now):
-    seen_ids, seen_titles, seen_urls = set(), set(), set()
+    seen_ids, seen_titles, seen_urls, seen_images = set(), set(), set(), set()
     keyname = 'id' if br else 'asin'
     warnings = stock_alerts('BR' if br else 'US')
     candidates = []
@@ -72,9 +105,9 @@ def select(rows, br, now):
     candidates.sort(key=lambda p:(-p[0].toordinal(),amount(p[1],br),p[1][keyname]))
     unique=[]
     for stamp,r in candidates:
-        key=r[keyname];title=normalized(r['t']);url=r['url']
-        if key in seen_ids or title in seen_titles or url in seen_urls:continue
-        seen_ids.add(key);seen_titles.add(title);seen_urls.add(url);unique.append((stamp,r))
+        key=r[keyname];title=family_key(r['t'],br);url=r['url']; img=r['img']
+        if key in seen_ids or title in seen_titles or url in seen_urls or img in seen_images:continue
+        seen_ids.add(key);seen_titles.add(title);seen_urls.add(url);seen_images.add(img);unique.append((stamp,r))
     return unique
 
 def money(v):
@@ -200,7 +233,7 @@ def publish(root):
             # Budget pages use the exact Mercado Livre record, never hypothetical Amazon prices.
             full=select(raw,br,now)
             for cap in (50,100,200):
-                picks=[(d,r) for d,r in full if r['store']=='ml' and amount(r,True)<=cap*100][:36]
+                picks=diverse_budget(full,cap)
                 urls.append(collection(root,base+f'ate-{cap}/',picks,True,now,budget=cap))
         improve_home(root,br)
         # Link the commercial collection from existing editorial entry points.
