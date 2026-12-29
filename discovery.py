@@ -80,6 +80,8 @@ for route,(title,summary,question,answer,url,label) in landing.items():
 
 from buyer_guides import render as render_buyer_guides
 render_buyer_guides(root)
+from search_intent import render as render_search_intent
+render_search_intent(root)
 
 class Metadata(HTMLParser):
     def __init__(self):

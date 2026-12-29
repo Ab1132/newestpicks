@@ -656,7 +656,7 @@ for route, phrase in [('amazon-deal-calculator/', 'below $4.50'), ('blog/how-to-
     assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-21' if route.startswith("comparisons/") else '2026-12-20')
 
 coffee_route='blog/single-serve-coffee-maker-cost-guide/'
-assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-21'
+assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-29'
 assert '$67.50' in (root/coffee_route/'index.html').read_text()
 assert 'id="np-stops"' in (root/'comparisons/owala-freesip-vs-hydrojug-traveler/index.html').read_text()
 # Ensure home recommendations are available to crawlers before JS loads.
@@ -750,3 +750,37 @@ for br in (False, True):
             assert keys==[r["id"] for _,r in diverse_budget(records,cap)]
             assert all(eligible[k][1]['store']=='ml' and find_amount(eligible[k][1],True)<=cap*100 for k in keys)
     print(('BR' if br else 'US')+' commercial finds: chronological order, unique IDs, valid source dates and pagination verified')
+
+# Search-intent improvements: verify exact affiliate destinations, original
+# entered-price calculations, current metadata and crawlable entry links.
+from search_intent import DOG,DOG_KEYS,DATE as INTENT_DATE
+assert 'https://www.newestpicks.com/'+DOG in seen
+assert sitemap_dates['https://www.newestpicks.com/'+DOG]==INTENT_DATE
+dog=(root/DOG/'index.html').read_text(encoding='utf-8')
+keys=re.findall(r'data-dog-asin="([^"]+)"',dog)
+assert len(keys)>=3 and len(keys)==len(set(keys))
+assert set(keys)<=set(row[0] for row in DOG_KEYS)
+assert 'no confirmed live discount' in dog
+for key in keys:
+    assert 'https://www.amazon.com/dp/'+key+'?tag=newestpicks20-20' in dog
+assert 'data-np-intent="weight"' in dog
+assert '<img ' not in dog, 'Comparison table must not republish unverified merchant imagery'
+for route in ('shopping/pet-accessories/','deals/','finds/','amazon-coupons/'):
+    assert ('href="/'+DOG+'"') in (root/route/'index.html').read_text(encoding='utf-8')
+for route,kind in [('blog/single-serve-coffee-maker-cost-guide/','coffee'),('br/comparar-precos/','installment')]:
+    doc=(root/route/'index.html').read_text(encoding='utf-8')
+    assert f'data-np-intent="{kind}"' in doc and '/search-intent.js' in doc
+    assert sitemap_dates['https://www.newestpicks.com/'+route]==INTENT_DATE
+assert 'dog_food_comparison' in (root/'affiliate-analytics.js').read_text(encoding='utf-8')
+calc_test=r"""
+const assert=require('node:assert/strict'),{calculate}=require(process.argv[1]);
+let w=calculate('weight',[12,5,26,13]);
+assert.equal(w.a,2.4);assert.equal(w.b,2);assert.equal(w.winner,'B');assert.equal(w.threshold,31.2);
+let c=calculate('coffee',[250,7,12,24,20]);assert.equal(c.consumables,182);assert.equal(c.remaining,48);
+assert.equal(calculate('coffee',[100,7,12,24,20]).over,102);
+let i=calculate('installment',[180,15,6,35,0]);assert.equal(i.a,195);assert.equal(i.b,210);assert.equal(i.difference,15);
+assert.throws(()=>calculate('weight',[10,0,20,5]));assert.throws(()=>calculate('coffee',[100,4,10,0,0]));
+assert.throws(()=>calculate('installment',[100,0,2.5,50,0]));assert.throws(()=>calculate('weight',[-1,5,20,10]));
+console.log('Search intent: unit price, coffee budget and installment math verified');
+"""
+subprocess.run([node,'-e',calc_test,str((root/'search-intent.js').resolve())],check=True)

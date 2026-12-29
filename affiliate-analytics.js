@@ -394,6 +394,7 @@
       inside('.np-offer')?'br_product_detail':
       inside('.choice-products')?'decision_guide':
       inside('#np-mobile-buy')?'mobile_sticky':
+      inside('#dog-food-picks')?'dog_food_comparison':
       inside('.find-card')?'commercial_find':
       inside('.featured-strip')?'featured_carousel':
       inside('#brand-hero')?'home_feature':
