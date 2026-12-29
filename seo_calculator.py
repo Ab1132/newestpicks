@@ -109,7 +109,7 @@ document.getElementById('discount-form').addEventListener('submit',function(even
   else if(difference===0)message+='This matches the entered reference price.';
   else message+='This is '+money(-difference)+' ('+Math.abs(percent).toFixed(1)+'%) higher than the entered reference.';
   result.textContent=message+' Verify coupon eligibility, tax and delivery at checkout.';
-  measure(compare?'reference_price':'coupon_total');
+  if(event.isTrusted!==false)measure(compare?'reference_price':'coupon_total');
 });
 document.getElementById('unit-form').addEventListener('submit',function(event){
   event.preventDefault();
@@ -127,7 +127,7 @@ document.getElementById('unit-form').addEventListener('submit',function(event){
   if(Math.abs(one-two)<0.000000001)message+='The unit prices are equal.';
   else message+=(one<two?'A':'B')+' has the lower listed unit price.';
   result.textContent=message+' Compare quality, shipping and actual pack contents before deciding.';
-  measure('unit_price');
+  if(event.isTrusted!==false)measure('unit_price');
 });
 currency.addEventListener('change',function(){
   model.value='';model.disabled=currency.value!=='USD';selectModel();

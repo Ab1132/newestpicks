@@ -84,6 +84,8 @@ from search_intent import render as render_search_intent
 render_search_intent(root)
 from retention import publish as publish_retention
 publish_retention(root)
+from search_growth import publish as publish_search_growth
+publish_search_growth(root)
 
 class Metadata(HTMLParser):
     def __init__(self):

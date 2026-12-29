@@ -39,7 +39,7 @@ ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 sitemap_dates={u.findtext("s:loc",namespaces=ns):u.findtext("s:lastmod",namespaces=ns) for u in sitemap_root.findall("s:url",ns)}
 search_hub=(root/"deals"/"index.html").read_text(encoding="utf-8")
 for changed_article in search_articles:
-    changed="2026-12-21" if changed_article.startswith("comparisons/") else "2026-12-18" if changed_article.startswith("reviews/") else "2026-12-20"
+    changed="2026-12-29" if changed_article.startswith("comparisons/") else "2026-12-18" if changed_article.startswith("reviews/") else "2026-12-20"
     article=(root/changed_article/"index.html").read_text(encoding="utf-8")
     assert re.search(r'"dateModified":\s*"'+changed+'"',article), f"Missing updated article date for {changed_article}"
     assert 'class="panel search-answer"' in article, f"Missing visible answer for {changed_article}"
@@ -653,7 +653,7 @@ print("Video shopping topics, matched products, voltage options and calculator i
 for route, phrase in [('amazon-deal-calculator/', 'below $4.50'), ('blog/how-to-use-amazon-coupons/', '$22 eligible'), ('comparisons/airpods-pro-3-vs-beats-solo-4/', 'Seatback screen'), ('comparisons/owala-freesip-vs-hydrojug-traveler/', '24 + 24 + 16')]:
     for ext in ('html','md'):
         assert phrase in (root/route/('index.'+ext)).read_text(encoding='utf-8'), (route,ext)
-    assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-21' if route.startswith("comparisons/") else '2026-12-20')
+    assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-29' if route.startswith("comparisons/") or route=='amazon-deal-calculator/' else '2026-12-20')
 
 coffee_route='blog/single-serve-coffee-maker-cost-guide/'
 assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-29'
@@ -828,3 +828,34 @@ for br in (False,True):
     assert all_cards and detail_count>0
     print(('BR' if br else 'US')+f': share/favorite links verified on {all_cards} collection cards and {detail_count} product pages')
 subprocess.run([node,str(Path(__file__).resolve().parent/'tests'/'find-actions.cjs')],check=True)
+
+# Search Growth: preserve exact destinations, publish genuine updated dates,
+# and load a bounded share fragment before any analytics scripts.
+from search_growth import AUDIO,BOTTLE,COFFEE,DATE as GROWTH_DATE
+for path,keys in [(AUDIO,('B0FQFB8FMG','B0CZPLV566')),(BOTTLE,('B085DTZQNZ','B0CQVWW5QK')),(COFFEE,('B09715G57M',))]:
+    doc=(root/path/'index.html').read_text()
+    assert doc.count('class="np-decision-brief"')==1
+    assert 'data-example="decision"' not in doc
+    section=doc.split('id="product-picks"',1)[1].split('</section>',1)[0]
+    assert all(section.count('/dp/'+k+'?tag=newestpicks20-20')==1 for k in keys)
+    assert sitemap_dates['https://www.newestpicks.com/'+path]==GROWTH_DATE
+for path in (COFFEE,'coffee-cost-calculator/','amazon-deal-calculator/','br/custo-do-cafe/','br/comparar-precos/','dog-food-deals/'):
+    doc=(root/path/'index.html').read_text()
+    assert doc.count('src="/calculator-share.js"')==1
+    assert doc.index('window.npCalcShared')<doc.index('GTM-5J2QMVVQ')
+    assert '<link rel="canonical" href="https://www.newestpicks.com/'+path+'"' in doc
+    assert sitemap_dates['https://www.newestpicks.com/'+path]==GROWTH_DATE
+share_test=r"""
+const assert=require('node:assert/strict'),{valid,decode,encode}=require(process.argv[1]);
+const schema=[{options:['USD','BRL']},{optional:true},{},{}],values=['USD','','49.95','5'];
+const hash=encode('discount',schema,values);
+assert.deepEqual(decode(hash,'discount',schema),values);
+assert.equal(decode(hash,'unit',schema),null);
+assert.equal(decode('#npcalc='+encodeURIComponent(JSON.stringify([1,'discount',['USD','','<script>','5']])),'discount',schema),null);
+assert.equal(decode('#npcalc='+'x'.repeat(1200),'discount',schema),null);
+assert.equal(encode('discount',schema,['EUR','','49.95','5']),'');
+assert(valid('1.234,56'));assert(valid('1,234.56'));assert(!valid('5e6'));assert(!valid('NaN'));assert(!valid('https://example.com'));
+console.log('Calculator share encoding, field allowlist and exact landing links verified');
+"""
+subprocess.run([node,'--check',str(root/'calculator-share.js')],check=True)
+subprocess.run([node,'-e',share_test,str((root/'calculator-share.js').resolve())],check=True)
