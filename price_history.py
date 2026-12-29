@@ -49,7 +49,9 @@ def historical_block(row, br=False):
     separate = not br and amount and not ref and pct
     if pct and not separate:
         parts.append(f'<b>−{pct}%</b>')
-    parts.append(f'<small>{label} · {escape(date)}</small>')
+    from br_price_sources import credit_html
+    credit = credit_html(row) if br else ''
+    parts.append(f'<small>{label} · {escape(date)}'+(' · '+credit if credit else '')+'</small>')
     if separate:
         promo_date = datetime.fromisoformat(promo['observedAt'].replace('Z','+00:00')).astimezone(ZoneInfo('America/New_York')).strftime('%b %d, %Y')
         parts.append(f'<small>Past offer · −{pct}% · {promo_date}</small>')

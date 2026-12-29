@@ -138,7 +138,9 @@ def card(root, stamp, r, br, now, eager=False, watches=()):
         if type(ref) is int and ref>n:
             pct=min(99,round(100*(ref-n)/ref))
             price+=f'<s aria-label="Referência {money(ref)}">{money(ref)}</s><b>−{pct}%</b>'
-        price+='</p><span class="find-date">Valor registrado; não é preço atual.</span>'
+        from br_price_sources import credit_html
+        credit=credit_html(r)
+        price+='</p><span class="find-date">Valor registrado; não é preço atual.</span>'+ (f'<span class="find-source">{credit}</span>' if credit else '')
     cta=('Ver no '+store if ml else 'Ver preço na Amazon') if br else 'Check price on Amazon'
     actions=controls(key,title,route,br,key in watches)
     return f'''<article class="find-card" data-find-id="{esc(key)}" data-record-date="{stamp.isoformat()}"><a class="find-photo" href="{esc(route)}"><img width="240" height="220" loading="{'eager' if eager else 'lazy'}" decoding="async" src="{esc(r['img'])}" alt="{esc(title)}" referrerpolicy="no-referrer"></a><div class="find-content"><span class="find-store">{store}</span><h2 class="find-name"><a href="{esc(route)}">{esc(title)}</a></h2><p class="find-record">{rec}{recent}</p>{price}<a class="find-buy" href="{esc(url)}" data-store="{'ml' if ml else 'amazon'}" data-product-id="{esc(key)}" data-affiliate="true" rel="sponsored nofollow noopener" target="_blank">{cta} ↗</a>{actions}</div></article>'''

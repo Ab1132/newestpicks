@@ -11,6 +11,18 @@ let rows=JSON.parse($('br-data').textContent), limit=12, fullBR=false, failedBR=
 let onlySaved=false, saved=new Set(), listHash='#/', lastDetail='', timer;
 try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'));}catch{}
 const lookup=d=>norm(d.t+' '+d.cat+' '+d.id).replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc');
+// Use Brazil's calendar day, not elapsed hours or the visitor's timezone.
+function recordDay(d){
+ const m=String(d.date||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+ return m?Date.UTC(+m[3],+m[2]-1,+m[1]):NaN;
+}
+function recentBR(items,now=new Date()){
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=k=>Number(p.find(x=>x.type===k)?.value);
+ const today=Date.UTC(part('year'),part('month')-1,part('day'));
+ return items.filter(d=>d.price>0&&today-recordDay(d)>=0&&today-recordDay(d)<=7*86400000)
+   .sort((a,b)=>recordDay(b)-recordDay(a));
+}
 function matchBR(items,f){
  const words=norm(f.q||'').trim().replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc').split(/\s+/).filter(Boolean);
  return items.filter(d=>(!onlySaved||saved.has(d.id))&&(!f.s||d.store===f.s)&&(!f.c||d.cat===f.c)&&
@@ -90,6 +102,7 @@ function filter(){
  const sort=$('sort').value;
  let ds=matchBR(rows,f);
  refreshFacets(f);
+ if(sort==='recent')ds=recentBR(ds);
  if(sort==='price-low')ds.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
  if(sort==='price-high')ds.sort((a,b)=>(b.price||0)-(a.price||0));
  if(sort==='off')ds.sort((a,b)=>discountOf(b)-discountOf(a));
@@ -105,7 +118,7 @@ function filter(){
  filteredRows=ds;
  updateMore();
  $('empty').hidden=!!ds.length||!fullBR;
- if(fullBR&&!ds.length)$('empty').textContent=onlySaved&&!saved.size?'Toque no coração de um produto para guardá-lo aqui.':'Nenhum resultado. Tente outro nome ou limpe os filtros.';
+ if(fullBR&&!ds.length)$('empty').textContent=onlySaved&&!saved.size?'Toque no coração de um produto para guardá-lo aqui.':sort==='recent'?'Nenhum registro dos últimos 7 dias com esses filtros. Escolha outra ordenação para ver registros anteriores.':'Nenhum resultado. Tente outro nome ou limpe os filtros.';
  const oldHeading=$('catalogo').querySelector('h1,h2');
  const heading=document.createElement(home?'h2':'h1');
  oldHeading.replaceWith(heading);
