@@ -3,7 +3,7 @@ function shoppingKey(value){
  return String(value??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
   .replace(/(\d),(?=\d)/g,'$1.')
   .replace(/\bair[\s-]*fryers?\b|\bfritadeira(?:s)? (?:sem oleo|a ar)\b/g,'airfryer')
-  .replace(/\busb[\s-]*c\b/g,'usbc').replace(/\bwi[\s-]*fi\b/g,'wifi')
+  .replace(/usb[\s-]*c\b/g,'usbc').replace(/\bwi[\s-]*fi\b/g,'wifi')
   .replace(/\bblu[\s-]*tooth\b/g,'bluetooth').replace(/\bhydro\s+jug\b/g,'hydrojug')
   .replace(/\b(\d+(?:\.\d+)?)\s*-?\s*(litros?|liters?|litres?|volts?|watts?|ounces?|fl\s*oz|oz|mah|ml|kg|gb|tb|hz|mm|cm|qt|lb|w|v|l)\b/g,
    (_,n,u)=>n+(/^(lit)/.test(u)?'l':/^volt/.test(u)?'v':/^watt/.test(u)?'w':/^(fl|ounce)/.test(u)?'oz':u))

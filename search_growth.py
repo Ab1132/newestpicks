@@ -155,7 +155,17 @@ def publish(root):
         routes=add_routes(root,br,json.loads(raw[start:end]))
         assert len({r['path'] for r in routes})==len(routes)
         lookup=json.dumps(routes,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
-        home.write_text(raw[:start]+lookup+raw[end:])
+        raw=raw[:start]+lookup+raw[end:]
+        # Give guides a real anchor as well as a typeahead entry. Don't repeat
+        # destinations that already have an editorial link on this homepage.
+        missing=[r for r in routes if not r['ids'] and
+                 not any('href="'+prefix+r['path']+'"' in raw for prefix in ('','https://www.newestpicks.com'))]
+        if missing:
+            pos=raw.index('</details>',raw.index('class="wrap pick-extra"'))
+            label="Guias e comparativos" if br else "Guides and comparisons"
+            links=''.join(f'<a href="{e(r["path"])}">{e(r["title"])}</a>' for r in missing)
+            raw=raw[:pos]+f'<strong>{label}</strong><div>{links}</div>'+raw[pos:]
+        home.write_text(raw)
     audio=brief('The short answer','<strong>AirPods Pro 3:</strong> for active noise control and a compact earbud fit. <strong>Beats Solo 4:</strong> if wired listening, an on-ear design or long single-charge playback matter more.',
        table(['Feature','AirPods Pro 3','Beats Solo 4'],[
           ('Noise control','ANC and transparency','Passive isolation; no ANC'),

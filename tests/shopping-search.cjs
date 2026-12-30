@@ -28,6 +28,8 @@ for(const [fn,a,b] of [[inUS,'kingston 1TB','Kingston 1 TB'],[inUS,'USB-C','usb 
 }
 assert(inBR('fritadeira 4 litros 220v').includes('B076PQYBN3'));
 assert(!inBR('fritadeira 4 litros 110v').includes('B076PQYBN3'));
+assert.equal(filter([{t:'Power tower 2USB-C',asin:'TEST'}],{q:'usb c'}).length,1);
+assert.equal(filter([{t:'SSD 11 TB',asin:'TEST'}],{q:'1TB'}).length,0);
 assert(inUS('B0DBR3DZWG').includes('B0DBR3DZWG'));
 const ui=read(home.match(/src="(\/assets\/np\/storefront-ui-[a-f0-9]+\.js)"/)[1]);
 const guides=Function('guides',src.slice(src.indexOf('function shoppingKey'),src.indexOf('function filterCatalog'))+

@@ -148,6 +148,9 @@ def optimize_us(dest, source):
       if(item){item.scrollIntoView({block:'center'});item.querySelector('.name')?.focus({preventScroll:true});return;}
     }
     if(stay)""")
+    source=change(source,"catalogReady?Math.min(catalogLimit,ds.length)+' of '+ds.length+' products':",
+                  "catalogReady?(ds.length===1?'1 product':ds.length?Math.min(catalogLimit,ds.length)+' of '+ds.length+' products':'0 products'):")
+    source=change(source,'No products match these combined filters.', 'No matching items in this selection.')
     source=change(source,'const ds=filterCatalog(isSaved?', 'let ds=filterCatalog(isSaved?')
     source=change(source,'function intro(title,text){return', "function intro(title,text){const tag=document.getElementById('brand-hero').hidden?'h1':'h2';return")
     source=change(source,'<h1>${E(title)}</h1>', '<${tag}>${E(title)}</${tag}>')

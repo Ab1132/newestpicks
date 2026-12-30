@@ -116,7 +116,7 @@ function filter(){
   ds=ds.filter(d=>!shown.has(d.id));
  }
  grid.innerHTML=ds.slice(0,limit).map(card).join('');
- $('count').textContent=fullBR?Math.min(limit,ds.length)+' de '+ds.length+' produtos':failedBR?'Catálogo indisponível. Tentando novamente…':'Carregando catálogo…';
+ $('count').textContent=fullBR?(ds.length===1?'1 produto':ds.length?Math.min(limit,ds.length)+' de '+ds.length+' produtos':'0 produtos'):failedBR?'Catálogo indisponível. Tentando novamente…':'Carregando catálogo…';
  filteredRows=ds;
  updateMore();
  $('empty').hidden=!!ds.length||!fullBR;
