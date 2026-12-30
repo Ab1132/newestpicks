@@ -1,4 +1,4 @@
-name: NewestPicks Shorts 30 December 2026
+name: NewestPicks Shorts 30 December 2026 - renewed OAuth
 on:
   push:
     branches: ['publish/np-shorts-20261230-doutor']
@@ -12,7 +12,7 @@ jobs:
   publish:
     if: github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 13
     strategy:
       fail-fast: false
       matrix:
