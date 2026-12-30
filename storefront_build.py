@@ -49,7 +49,18 @@ def optimize_us(dest, source):
     slim = {k: raw[k] for k in ("version", "generatedAt", "capturedCount", "fullCatalog")}
     slim["items"] = items
     (dest / "catalog-lite.json").write_text(json.dumps(slim, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    source = change(source, "fetch('./catalogo.json'", "fetch('./catalog-lite.json'")
+    # Keep the public snapshots intact. The browser only renders the amount,
+    # code, date and reference on archived prices. Active offer terms stay intact.
+    def browse_row(d):
+        row = dict(d)
+        for key, unused in (("historicalPrice", {"source", "hideAfter", "currency"}),
+                            ("historicalPromo", {"source", "hideAfter"})):
+            if row.get(key):
+                row[key] = {k:v for k,v in row[key].items() if k not in unused}
+        return row
+    browser = dict(slim, items=[browse_row(d) for d in items])
+    (dest / 'catalog-browse.json').write_text(json.dumps(browser,ensure_ascii=False,separators=(',',':')), encoding='utf-8')
+    source = change(source, "fetch('./catalogo.json'", "fetch('./catalog-browse.json'")
     source = change(source, "catalogReady=true;catalogFailed=false;render();",
                     "catalogReady=true;catalogFailed=false;render();document.dispatchEvent(new Event('np:catalog'));")
     source = change(source, "document.getElementById('search').onsubmit=e=>{e.preventDefault();",
@@ -64,16 +75,19 @@ def optimize_us(dest, source):
     start = source.index('<p>${E(d.description)}</p><h2>Listing highlights')
     end = source.index('<div class="guide">',start)
     source = source[:start]+"""${d.features?.length?'<ul>'+d.features.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>':''}"""+source[end:]
-    source = change(source, "const q=String(f.q||'').toLowerCase().trim()", r"""const normalizeTerm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc');
- const q=normalizeTerm(String(f.q||'')).trim()""")
+    search=(ROOT/"shopping-search.js").read_text(encoding="utf-8")
+    source=change(source,"function filterCatalog(",search+"\nfunction filterCatalog(")
+    start=source.index("const q=String(f.q||'').toLowerCase().trim()")
+    end=source.index(";",start)
+    source=source[:start]+"const q=shoppingTerms(f.q)"+source[end:]
     source = change(source, "q.every(t=>(d.t+' '+d.asin).toLowerCase().includes(t))",
-                    "q.every(t=>(d.searchKey||(d.searchKey=normalizeTerm(d.t+' '+(d.keywords||'')+' '+d.asin))).includes(t))")
+                    "shoppingMatch(shoppingRow(d),q,d.asin)")
     source = change(source, "filterCatalog(isSaved?products.filter(d=>saved.has(d.asin)):products,filters);",
                     "filterCatalog(isSaved?products.filter(d=>saved.has(d.asin)):products,filters);document.dispatchEvent(new CustomEvent('np:results',{detail:{total:ds.length,ready:catalogReady}}));")
     source = change(source, "document.querySelector('#search input').value=p.get('q')||'';",
                     "const queryBox=document.querySelector('#search input');if(document.activeElement!==queryBox||catalogRoute!==lastUserRoute)queryBox.value=p.get('q')||'';lastUserRoute=catalogRoute;")
     source = change(source, "let catalogReady=false", "let lastUserRoute=null;let catalogReady=false")
-    source = change(source, "else window.scrollTo(0,0)});render();", "else window.scrollTo(0,0)});window.npBrowse=()=>({items:products,ready:catalogReady});render();")
+    source = change(source, "else window.scrollTo(0,0)});render();", "else window.scrollTo(0,0)});window.npBrowse=()=>({items:products,ready:catalogReady,shoppingKey,shoppingTerms,shoppingMatch,shoppingRow});render();")
     source = change(source, "Go to Amazon →", "View on Amazon →")
     source = change(source, "Featured price & discount picks", "Price highlights")
     source = change(source, "No coupon required · dated prices and discounts · verify on Amazon",

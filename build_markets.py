@@ -436,6 +436,7 @@ def card(d):
  return f'<article class="product" data-id="{e(d["id"])}" data-store="{d["store"]}" data-cat="{e(d["cat"])}"><div class="imagewrap"><a href="{route}" aria-label="{e(d["t"])}">{photo(d)}</a><button class="save" data-save="{e(d["id"])}" type="button" aria-label="Salvar produto" aria-pressed="false">♡</button></div><div class="cardbody">{badge}<a class="name" href="{route}">{e(d["t"])}</a>{price_controls(d)}{buy(d)}</div></article>'
 from shop_front import BR_PICKS
 JS=Path(__file__).with_name("storefront-br.js").read_text(encoding="utf-8").replace("/*BR_PICKS*/[]",json.dumps(list(BR_PICKS)))
+JS=JS.replace("/*SHOPPING_SEARCH*/",Path(__file__).with_name("shopping-search.js").read_text(encoding="utf-8"))
 
 def details(d):
  return f'<p class="crumb"><a href="#/">← Voltar aos produtos</a></p><section class="panel detailgrid"><div>{photo(d)}</div><div><span class="tag">{merchant(d)}</span><h1>{e(d["t"])}</h1><p>Confira especificações, vendedor, condições de pagamento e entrega no anúncio da loja.</p><p>{"Este link abre uma lista de resultados para localizar o produto." if d["kind"]=="listing" else "Confira o anúncio e a disponibilidade antes de comprar."}</p></div><aside>{price_controls(d)}{buy(d)}</aside></section>'

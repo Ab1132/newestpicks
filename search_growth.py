@@ -135,7 +135,9 @@ def publish(root):
     root=Path(root)
     for name in ('calculator-share.js','guide-share.js','unit-widget.js'):
         shutil.copyfile(ROOT/name,root/name)
-    (root/'search-growth.css').write_text(CSS)
+    import guide_tools
+    guide_tools.publish_assets(root)
+    (root/'search-growth.css').write_text(CSS+guide_tools.CSS)
     tree=ET.parse(root/'sitemap.xml')
     ET.register_namespace('',NS[1:-1])
     entries={urlsplit(node.findtext(NS+'loc')).path.strip('/')+'/':node for node in tree.getroot().findall(NS+'url')}
@@ -143,6 +145,17 @@ def publish(root):
         entry=entries[route];stamp=entry.find(NS+'lastmod')
         if stamp is None:stamp=ET.SubElement(entry,NS+'lastmod')
         stamp.text=DATE
+    from search_routes import add_routes
+    for br in (True,False):
+        home=root/('br/index.html' if br else 'index.html')
+        raw=home.read_text()
+        marker='<script id="np-guide-list" type="application/json">'
+        start=raw.index(marker)+len(marker)
+        end=raw.index('</script>',start)
+        routes=add_routes(root,br,json.loads(raw[start:end]))
+        assert len({r['path'] for r in routes})==len(routes)
+        lookup=json.dumps(routes,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+        home.write_text(raw[:start]+lookup+raw[end:])
     audio=brief('The short answer','<strong>AirPods Pro 3:</strong> for active noise control and a compact earbud fit. <strong>Beats Solo 4:</strong> if wired listening, an on-ear design or long single-charge playback matter more.',
        table(['Feature','AirPods Pro 3','Beats Solo 4'],[
           ('Noise control','ANC and transparency','Passive isolation; no ANC'),
@@ -196,6 +209,7 @@ def publish(root):
             assert target in entries and '<div class="reading">' in doc
             if 'href="/'+target+'"' not in doc:
                 doc=doc.replace('<div class="reading">',f'<p><a class="calc" href="/{target}">{label} →</a></p><div class="reading">',1)
+        doc=guide_tools.enhance(doc,route,AUDIO,BOTTLE)
         if route in guides:
             # Do not change article dates just for adding share controls.
             anchor=next(k for k in ('<div class="reading">','<section class="panel np-example">','<section class="np-category-copy">','<h2 id="calculators">','</main>') if k in doc)

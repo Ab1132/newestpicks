@@ -908,3 +908,6 @@ assert.equal(encode('coffee',fields,v.concat('4')),'');
 """
 subprocess.run([node,'-e',widget_test,str((root/'unit-widget.js').resolve()),str((root/'calculator-share.js').resolve())],check=True)
 print('Verified storefront categories, unique deals, comparison links, unit prices, and old/new coffee calculator shares')
+
+# Test the actual browser snapshots and localized controls.
+subprocess.run([node,str(source_dir/"tests"/"shopping-search.cjs"),str(root)],check=True)

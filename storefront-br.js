@@ -3,14 +3,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const grid=$('br-grid'), track=$('strip-track'), detail=$('br-detail'), catalog=$('br-catalog');
-const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const discountOf=d=>d.discountExpiry&&Date.now()>=Date.parse(d.discountExpiry)?0:(d.discount||0);
 const fields=['q','store','cat','budget','min','sort','priced'];
 let rows=JSON.parse($('br-data').textContent), limit=12, fullBR=false, failedBR=false;
 let onlySaved=false, saved=new Set(), listHash='#/', lastDetail='', timer;
 try{saved=new Set(JSON.parse(localStorage.getItem('np_saved_br')||'[]'));}catch{}
-const lookup=d=>norm(d.t+' '+d.cat+' '+d.id).replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc');
+const lookup=shoppingRow;
 // Use Brazil's calendar day, not elapsed hours or the visitor's timezone.
 function recordDay(d){
  const m=String(d.date||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -24,12 +23,13 @@ function recentBR(items,now=new Date()){
    .sort((a,b)=>recordDay(b)-recordDay(a));
 }
 function matchBR(items,f){
- const words=norm(f.q||'').trim().replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc').split(/\s+/).filter(Boolean);
+ const words=shoppingTerms(f.q);
  return items.filter(d=>(!onlySaved||saved.has(d.id))&&(!f.s||d.store===f.s)&&(!f.c||d.cat===f.c)&&
    (!f.p||(Number.isInteger(d.price)&&d.price>0&&d.price<=f.p*100))&&(!f.min||discountOf(d)>=f.min)&&
    (!f.priced||(Number.isInteger(d.price)&&d.price>0))&&
-   words.every(w=>(d.searchKey||(d.searchKey=norm(d.t+' '+d.cat+' '+d.id).replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc'))).includes(w)));
+   shoppingMatch(shoppingRow(d),words,d.id));
 }
+/*SHOPPING_SEARCH*/
 function refreshFacets(f){
  for(const [id,k] of [['store','s'],['cat','c'],['budget','p'],['min','min']]){
   const select=$(id);
@@ -262,7 +262,7 @@ function expire(){
   }
  });
 }
-window.npBrowse=()=>({items:rows,ready:fullBR});
+window.npBrowse=()=>({items:rows,ready:fullBR,shoppingKey,shoppingTerms,shoppingMatch,shoppingRow});
 window.addEventListener('hashchange',()=>{const restored=route();if(!restored&&!lastDetail&&!['#cupons','#catalogo'].includes(location.hash))window.scrollTo(0,0);});
 document.querySelector('.skiplink')?.addEventListener('click',ev=>{
  ev.preventDefault();$('main').tabIndex=-1;$('main').focus();$('main').scrollIntoView({block:'start'});

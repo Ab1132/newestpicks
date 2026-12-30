@@ -232,3 +232,5 @@ body.np-shop{--pine:#053f30;--gold:#ffd454;--ink:#142f29;--paper:#f6f8f6;backgro
 }
 .np-shop #brand-hero.np-cover .pick-bottom .np-record{margin:8px 0 12px!important}
 .np-cover .pick-model:focus-visible,.np-cover .pick-go:focus-visible,.np-cover .pick-row:focus-visible{outline:3px solid #086149;outline-offset:2px}
+.np-shop form .np-suggestions a.np-guide-match{background:#eef8f3;color:#07533d;font-weight:700;padding:9px 12px;min-height:44px}
+.np-shop form .np-suggestions a.np-guide-match:is(:hover,:focus){background:#d7f0e4;outline:2px solid #087356;outline-offset:-2px}

@@ -3,7 +3,6 @@
  'use strict';
  const br=document.documentElement.lang.toLowerCase()==='pt-br';
  const t=(pt,en)=>br?pt:en;
- const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/air[\s-]*fryer/g,'airfryer').replace(/usb[\s-]*c\b/g,'usbc');
  const main=document.getElementById('main'),form=document.getElementById('search');
  let expanded=false,pending=false;
  const mobile=matchMedia('(max-width:760px)');
@@ -44,7 +43,7 @@
  allForms.forEach((f,i)=>{
   const field=f.querySelector('input'),box=document.createElement('div');
   box.id='np-suggestions-'+i;box.className='np-suggestions';box.hidden=true;
-  box.setAttribute('role','group');box.setAttribute('aria-label',t('Produtos encontrados','Suggested products'));
+  box.setAttribute('role','group');box.setAttribute('aria-label',t('Produtos e guias','Products and guides'));
   f.appendChild(box);field.setAttribute('aria-controls',box.id);
   let timer;
   function hide(){
@@ -52,18 +51,27 @@
    box.hidden=true;box.replaceChildren();
   }
   function show(){
-   const q=norm(field.value.trim()),data=window.npBrowse?.();
-   if(q.length<2||!data?.ready||document.activeElement!==field){hide();return;}
-   const words=q.split(/\s+/).filter(Boolean);
+   const data=window.npBrowse?.(),q=data?.shoppingKey?.(field.value)||'';
+   if(q.length<2||document.activeElement!==field){hide();return;}
+   const words=data.shoppingTerms(q);
+   const suggestions=guideMatches(q);
+   if(!words.length){hide();return;}
    const found=[],prefix=[];
-   for(const row of data.items){
-    const key=row.searchKey||norm(row.t+' '+(row.keywords||'')+' '+(row.id||row.asin)+(br?' '+row.cat:''));
-    if(!words.every(w=>key.includes(w))||!row.img||row.linkOnly||(row.imgExpiry&&Date.parse(row.imgExpiry)<=Date.now()))continue;
+   if(data.ready)for(const row of data.items){
+    const key=data.shoppingRow(row);
+    if(!data.shoppingMatch(key,words,row.id||row.asin)||!row.img||row.linkOnly||(row.imgExpiry&&Date.parse(row.imgExpiry)<=Date.now()))continue;
     (key.startsWith(q)?prefix:found).push(row);
     if(prefix.length===4)break;
    }
    box.replaceChildren();
-   if(!found.length&&!prefix.length){hide();return;}
+   const suggested=suggestions[0];
+   if(suggested){
+    const link=guideLink(suggested,'suggestion');
+    link.className='np-guide-match';
+    link.textContent=t('Guia · ','Guide · ')+link.textContent;
+    box.append(link);
+   }
+   if(!found.length&&!prefix.length){box.hidden=!suggested;return;}
    for(const p of prefix.concat(found).slice(0,4)){
     const a=document.createElement('a'),img=document.createElement('img'),name=document.createElement('span');
     img.alt='';img.width=44;img.height=44;img.src=p.img;img.referrerPolicy='no-referrer';
@@ -112,8 +120,19 @@
  });
  // Keep search terms local. Only expose links from the build's market-specific list.
  const guides=JSON.parse(document.getElementById('np-guide-list')?.textContent||'[]');
- const searchable=s=>norm(s).replace(/(\d)\s+(gb|tb|v|l)\b/g,'$1$2').split(/[^a-z0-9]+/).filter(Boolean);
+ const searchable=value=>window.npBrowse?.().shoppingTerms?.(value)||[];
  for(const g of guides)g.tokens=new Set(searchable([g.title,g.terms,...g.ids].join(' ')));
+ function guideMatches(value){
+  const words=searchable(value).filter(w=>!['vs','ou','or','vs.','versus'].includes(w));
+  if(!words.some(w=>w.length>=3||/^\d+[a-z]+$/.test(w)))return [];
+  return guides.filter(g=>words.every(w=>g.tokens.has(w))).slice(0,2);
+ }
+ function guideLink(g,source){
+  const a=document.createElement('a');
+  a.href=g.path;a.textContent=g.title+' →';
+  a.addEventListener('click',()=>window.gtag?.('event','np_guide_open',{guide_path:g.path,market:br?'BR':'US',guide_source:source}));
+  return a;
+ }
  function relatedGuides(){
   const panel=document.getElementById('catalog-filters');
   const product=location.hash.match(/^#\/(?:deal|produto)\/([a-z0-9_-]+)(?:[?\/]|$)/i);
@@ -122,8 +141,7 @@
   if(!target||location.hash.startsWith('#/saved')||location.hash.startsWith('#/salvos')){
    previous?.remove();return;
   }
-  const words=searchable((document.getElementById('q')?.value||'').trim()).filter(x=>!['de','para','do','da','com','for','the','vs','ou','or'].includes(x));
-  const results=guides.filter(g=>product?g.ids.includes(product[1]):words.length&&words.some(x=>x.length>=3||/^\d+[a-z]+$/.test(x))&&words.every(w=>g.tokens.has(w))).slice(0,2);
+  const results=product?guides.filter(g=>g.ids.includes(product[1])).slice(0,2):guideMatches(document.getElementById('q')?.value||'');
   if(!results.length){previous?.remove();return;}
   const key=results.map(g=>g.path).join(' ');
   if(previous&&previous.dataset.paths===key&&target.nextElementSibling===previous)return;
@@ -133,12 +151,7 @@
   const title=document.createElement('strong');
   title.textContent=t('Ajuda para escolher','Buying guides');
   box.append(title);
-  for(const g of results){
-   const a=document.createElement('a');
-   a.href=g.path;a.textContent=g.title+' →';
-   a.addEventListener('click',()=>window.gtag?.('event','np_guide_open',{guide_path:g.path,market:br?'BR':'US',guide_source:product?'product':'search'}));
-   box.append(a);
-  }
+  for(const g of results)box.append(guideLink(g,product?'product':'search'));
   target.after(box);
  }
  if(guides.length){
