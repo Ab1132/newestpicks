@@ -1,0 +1,34 @@
+name: NewestPicks Shorts 30 December 2026
+on:
+  push:
+    branches: ['publish/np-shorts-20261230-doutor']
+    paths: ['.github/workflows/np-shorts-301226.yml']
+permissions:
+  contents: read
+concurrency:
+  group: np-shorts-301226
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [BR, US]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+          sparse-checkout: delivery
+      - name: Publish verified BR videos
+        if: matrix.market == 'BR'
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_BR_TOKEN_JSON }}
+        run: python3 delivery/publish.py BR
+      - name: Publish verified US videos
+        if: matrix.market == 'US'
+        env:
+          YT_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python3 delivery/publish.py US
