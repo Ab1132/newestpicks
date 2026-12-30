@@ -61,6 +61,8 @@ def build(dest):
             assert url not in urls and len(title)<=60,(url,title)
             urls.add(url)
             schema={'@context':'https://schema.org','@type':'Article' if article else 'CollectionPage','name':title,'url':url,'description':desc,'inLanguage':lang,'image':img,'dateModified':DATE}
+            if route==index:
+                schema["dateModified"]="2026-12-29"
             if route.strip('/').split('/')[-1] in FRYERS:
                 schema['dateModified']='2026-12-19'
             if "/tools/" in route:
@@ -84,7 +86,7 @@ def build(dest):
             return f'<img src="{e(data[key]["img"])}" alt="{e(names.get(key) or data[key]["t"])}" loading="{"lazy" if lazy else "eager"}" width="200" height="160" referrerpolicy="no-referrer">'
         def tile(a):
             return f'<a class="tile" href="{path(a)}">{image(a["ids"][0])}<div><small>{e(a["topic"])}</small><h3>{e(a["title"])} →</h3></div></a>'
-        def product(key,tips):
+        def product(key,tips,*,lazy=False):
             d=data[key]
             assert d['img'] and d[t('affiliate','imageAuthorized')]
             ml=d.get("store")=="ml"
@@ -93,7 +95,7 @@ def build(dest):
             if not ml:assert '/dp/'+key in link
             detail='/br/#/produto/'+key if br else '/product/'+key.lower()+'/'
             hint='<span class="fit-note">'+e(tips[key])+'</span>' if tips else ''
-            return f'''<article><a class="item" href="{detail}">{image(key,False)}<strong>{e(names.get(key) or data[key]["t"])}</strong>{hint}</a>{historical_block(d,br)}
+            return f'''<article><a class="item" href="{detail}">{image(key,lazy)}<strong>{e(names.get(key) or data[key]["t"])}</strong>{hint}</a>{historical_block(d,br)}
 <a class="shop" href="{e(link)}" target="_blank" rel="sponsored nofollow noopener" data-affiliate="true" data-store="{'ml' if ml else 'amazon'}" data-product-id="{key}">{t('Ver preço no ' if ml else 'Ver preço na ','Check price on ')}{label} ↗</a></article>'''
         def row(ids,tips=None):return '<div class="choice-products">'+''.join(product(k,tips) for k in ids)+'</div>'
         for a in guides:
@@ -137,7 +139,7 @@ def build(dest):
             write(path(a),a['title'],a['dek'],body,data[first]['img'],True)
         title=t("15 guias para escolher antes de comprar","15 practical guides for choosing the right model")
         intro=t("Compare tamanho, encaixe e custo de uso. Veja 25 produtos da Amazon Brasil e do Mercado Livre e confira os preços direto nas lojas.","Check fit, compare running costs and narrow down 25 Amazon picks by the jobs you need them to do.")
-        body='<small>NewestPicks / '+heading+'</small><h1>'+title+'</h1><p class="lead">'+intro+'</p>'
+        body='<h1>'+title+'</h1>'
         # Worked comparisons with editable assumptions and links to the exact models.
         cases = [
           ('cafe-para-visitas','Quantas jarras de café preparar para visitas?', 'Calcule quantas passadas de café servir com base no volume da caneca e da jarra. Compare uma cafeteira de filtro com preparo individual.',
@@ -179,12 +181,24 @@ def build(dest):
             write(route,name,summary,article,BASE+'/brand-logo.png',True)
             source=dest/index.strip('/')/parent/'index.html'
             source.write_text(source.read_text().replace('</main>',f'<p><a class="calc" href="{route}">{e(name)} →</a></p></main>',1))
-        body+='<h2>'+t('Calculadoras de compra','Shopping calculators')+'</h2>'+extra
+        # A model appears only once in this directory even when several guides discuss it.
         topics=list(dict.fromkeys(a['topic'] for a in guides))
-        body+='<div class="topics">'+''.join(f'<a href="#topic-{i}">{topic}</a>' for i,topic in enumerate(topics))+'<a href="#models">'+t("25 produtos","25 products")+'</a></div>'
+        body+='<div id="models" class="topics pick-index">'+''.join(f'<a href="#topic-{i}">{e(topic)}</a>' for i,topic in enumerate(topics))+'<a href="#calculators">'+t('Calculadoras','Calculators')+'</a></div>'
+        body+='<p class="note">'+notice+'</p>'
+        shown=set()
         for i,topic in enumerate(topics):
-            body+=f'<h2 id="topic-{i}">{topic}</h2><div class="tiles">'+''.join(tile(a) for a in guides if a['topic']==topic)+'</div>'
-        body+='<h2 id="models">'+t("Os 25 produtos selecionados","All 25 picks")+'</h2><p class="note">'+notice+'</p>'+row(names)
+            group=[a for a in guides if a['topic']==topic]
+            body+=f'<section class="pick-topic" id="topic-{i}"><h2>{e(topic)}</h2>'
+            for a in group:
+                ids=[k for k in a['ids'] if k not in shown]
+                body+=f'<h3><a href="{path(a)}">{e(a["title"])} →</a></h3>'
+                if ids:
+                    body+='<div class="choice-products">'+''.join(product(k,a["tips"],lazy=bool(shown)) for k in ids)+'</div>'
+                    shown.update(ids)
+            body+='</section>'
+        if len(shown)<len(names):
+            body+='<section class="pick-topic"><h2>'+t('Outros modelos','More models')+'</h2><div class="choice-products">'+''.join(product(k,None,lazy=True) for k in names if k not in shown)+'</div></section>'
+        body+='<h2 id="calculators">'+t('Calculadoras de compra','Shopping calculators')+'</h2>'+extra
         write(index,title,intro,body,data[next(iter(names))]['img'])
         for item in campaigns['products']:
             if item['market']==market:
@@ -206,7 +220,7 @@ def build(dest):
             html=page.read_text()
             anchor='</main>'
             if '/shopping/' in route:anchor='<section><h2>Continue your research'
-            elif '/br/ofertas/' in route:anchor='<h2>Produtos para comparar'
+            elif '/br/ofertas/' in route:anchor='<section class="np-category-copy">'
             elif '/br/guias/' in route:anchor='<h2>Produtos do catálogo para comparar'
             if anchor not in html:anchor='</main>'
             assert anchor in html

@@ -52,7 +52,7 @@ JS=r'''
     if(type==='coffee'){
       const [budget,weekly,pods,pack,other]=values;
       if(weekly<=0||pack<=0)throw Error('invalid');
-      const consumables=weekly*52*pods/pack,remaining=budget-consumables-other;
+      const consumables=weekly*365/7*pods/pack,remaining=budget-consumables-other;
       return {consumables,remaining:Math.max(0,remaining),over:Math.max(0,-remaining)};
     }
     if(type==='installment'){
@@ -134,10 +134,10 @@ def render(root):
     # Answer the highest-impression coffee buying query with an actual budget tool.
     coffee=form('coffee',[('Your year of coffee',[('Total first-year budget ($)',250),('Cups each week',7,1,'1',200)]),('Pod and other costs',[('Pack price ($)',12),('Cups per pack',24,1,'1',10000),('Other annual costs ($)',20)])],
          'How much can you spend on the machine?','Enter the discounted checkout price of the pods you would actually buy. The calculator reserves your running costs before pricing the brewer.',
-         'Example: 7 cups/week, $12 for 24 servings, $20 other costs. $182 for pods; $48 left from a $250 budget.',
+         'At one cup a day for 365 days, pods cost $182.50. After $20 for upkeep, $47.50 remains from a $250 budget.',
          'Example inputs are not retailer prices. Use the total after applicable discounts and delivery; include filters or descaling in other costs.')
     coffee_title='How Much Should You Spend on a Coffee Maker?'
-    edit('blog/single-serve-coffee-maker-cost-guide/',coffee,coffee_title,'Calculate how much to spend on a coffee maker after pods, discounts and upkeep. Compare your first-year budget before buying.',True,'<section class="quick-buy exact-models" id="product-picks">')
+    edit('blog/single-serve-coffee-maker-cost-guide/',coffee,coffee_title,'Calculate how much to spend on a coffee maker after pods, discounts and upkeep. Compare your first-year budget before buying.',True,'<section class="panel np-example">')
     # Unit price is a real commercial search: separate the cost of goods from diet choice.
     raw=json.loads((root/'catalogo.json').read_text(encoding='utf8'))
     rows={r['asin']:r for r in raw['items']}

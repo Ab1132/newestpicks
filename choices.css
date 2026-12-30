@@ -3,3 +3,31 @@
 @media(max-width:370px){nav .wrap{gap:9px}.brand{font-size:17px}nav a{font-size:12px}}
 .fit-note{display:block;color:#476157;font:500 15px/1.45 system-ui}.item strong{line-height:1.35}.choice-products article:only-child .item{display:grid;grid-template-columns:auto 1fr}.choice-products article:only-child img{grid-row:1/3}
 @media(max-width:760px){.choice-products article:only-child .item{display:contents}.item .fit-note{font-size:14px;grid-column:2}.choice-products .shop{grid-column:1/-1;min-height:46px}.tile,.choice-products article{grid-template-columns:minmax(66px,24%) 1fr;column-gap:12px;row-gap:7px}.item strong,.fit-note,.tile h3{overflow-wrap:anywhere}.item img,.choice-products article:only-child img{width:100%;height:90px}.choice-products article{align-content:start}.choice-products article:only-child{grid-template-columns:minmax(66px,24%) 1fr}.choice-products .item strong:only-of-type{align-self:end}.choice-products .fit-note{align-self:start}.item:not(:has(.fit-note)) strong{grid-row:1/3;grid-column:2;align-self:center!important}}
+
+/* Keep each directory recommendation beside its guide. */
+.pick-index{margin:16px 0 12px}
+.pick-index a{line-height:1.25;padding:10px 12px;min-height:40px;display:flex;align-items:center}
+.pick-index a:hover,.pick-index a:focus-visible{background:#c5e8d7}
+.pick-topic{scroll-margin-top:14px}
+.pick-topic h2{margin:24px 0 0}
+.pick-topic h3{margin:14px 0 8px;font-size:clamp(17px,2vw,21px);line-height:1.35;letter-spacing:-.015em}
+.pick-topic h3 a{text-decoration:none;display:inline-block;padding:5px 0}
+.pick-topic h3 a:hover{text-decoration:underline}
+.pick-topic .choice-products article{min-width:0}
+.pick-topic .choice-products article:only-child{display:grid;max-width:none;grid-template-columns:minmax(200px,1fr) auto minmax(170px,240px)}
+.pick-topic .choice-products article:only-child .np-record{grid-column:auto}
+.pick-topic .choice-products article:only-child .shop{grid-column:3}
+@media(max-width:760px){
+  body:has(.pick-index) nav{margin-bottom:14px}
+  main:has(.pick-index) h1{font-size:26px;margin:10px 0}
+  .pick-index{gap:6px;margin:12px 0}
+  .pick-index a{padding:8px 10px;font-size:13px}
+  .pick-index+.note{line-height:1.35;margin:10px 0}
+  .pick-topic h2{margin:15px 0 0;font-size:21px}
+  .pick-topic h3{margin:5px 0 7px}
+  .pick-topic .choice-products article:only-child{grid-template-columns:minmax(66px,24%) 1fr}
+  .pick-topic .choice-products article:only-child .np-record,.pick-topic .choice-products article:only-child .shop{grid-column:1/-1}
+  .pick-topic .choice-products .np-record{margin:2px 0}
+  .pick-topic .choice-products .np-record small{flex:1 1 150px;font-size:12px;letter-spacing:0;text-transform:none}
+  .pick-topic .fit-note{font-size:14px}
+}

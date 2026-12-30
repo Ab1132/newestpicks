@@ -782,8 +782,8 @@ calc_test=r"""
 const assert=require('node:assert/strict'),{calculate}=require(process.argv[1]);
 let w=calculate('weight',[12,5,26,13]);
 assert.equal(w.a,2.4);assert.equal(w.b,2);assert.equal(w.winner,'B');assert.equal(w.threshold,31.2);
-let c=calculate('coffee',[250,7,12,24,20]);assert.equal(c.consumables,182);assert.equal(c.remaining,48);
-assert.equal(calculate('coffee',[100,7,12,24,20]).over,102);
+let c=calculate('coffee',[250,7,12,24,20]);assert.equal(c.consumables,182.5);assert.equal(c.remaining,47.5);
+assert.equal(calculate('coffee',[100,7,12,24,20]).over,102.5);
 let i=calculate('installment',[180,15,6,35,0]);assert.equal(i.a,195);assert.equal(i.b,210);assert.equal(i.difference,15);
 assert.throws(()=>calculate('weight',[10,0,20,5]));assert.throws(()=>calculate('coffee',[100,4,10,0,0]));
 assert.throws(()=>calculate('installment',[100,0,2.5,50,0]));assert.throws(()=>calculate('weight',[-1,5,20,10]));
@@ -859,3 +859,52 @@ console.log('Calculator share encoding, field allowlist and exact landing links 
 """
 subprocess.run([node,'--check',str(root/'calculator-share.js')],check=True)
 subprocess.run([node,'-e',share_test,str((root/'calculator-share.js').resolve())],check=True)
+
+# Confirm the generated buying paths, including pages served without JavaScript.
+from br_taxonomy import category as br_category
+for name,cat in (('Monitor LG 24', 'Informática'),('Creatina em pó','Suplementos'),
+                 ('boneco tipo Pop - Racing','Brinquedos'),('Geladeira Frost Free','Casa e cozinha'),
+                 ('Ensaio sobre a cegueira - Companhia das Letras','Livros')):
+    assert br_category(name,'Outros')==cat
+br_index={v['id']:v for v in json.loads((root/'br/catalogo.json').read_text())}
+for page in (root/'br/ofertas').glob('*/index.html'):
+    html=page.read_text()
+    assert 'class="np-browse"' in html
+    assert html.index('class="np-category-grid"')<min([html.index(c) for c in ('class="np-related-guides"','data-example="decision"') if c in html] or [len(html)])
+    keys=re.findall(r'<article class="product" data-id="([^"]+)"',html)
+    assert keys and len(keys)==len(set(keys))
+    rows=[br_index[k] for k in keys]
+    for values in ([family_key(i['t'],True) for i in rows],[i['img'] for i in rows],[i['url'] for i in rows]):
+        assert len(set(values))==len(keys),page
+    for k in keys:
+        if (root/'br/produto'/k.lower()/'index.html').exists():
+            assert f'href="/br/produto/{k.lower()}/"' in html,page
+for slug in ('br/escolhas/','choose/'):
+    html=(root/slug/'index.html').read_text()
+    keys=re.findall(r'<a class="shop"[^>]*?data-product-id="([^"]+)"',html)
+    assert len(set(keys))==len(keys)==25 and html.index('class="shop"')<html.index('id="calculators"')
+for route in (AUDIO,BOTTLE,COFFEE):
+    doc=(root/route/'index.html').read_text()
+    assert doc.index('class="panel search-answer"')<doc.index('id="product-picks"')<doc.index('id="compare-specs"')
+    assert 'class="panel scroll ed-table"' not in doc and 'data-np-guide-share' in doc
+assert 'id="v-perdrink"' in (root/'br/custo-do-cafe/index.html').read_text()
+assert 'id="v-perdrink"' in (root/'coffee-cost-calculator/index.html').read_text()
+for route in ('br/comparar-precos','amazon-deal-calculator'):
+    doc=(root/route/'index.html').read_text()
+    assert 'id="np-embed"' in doc and '/unit-widget.js' in doc
+for script in ('guide-share.js','unit-widget.js'):
+    subprocess.run([node,'--check',str(root/script)],check=True)
+widget_test=r"""
+const assert=require('node:assert/strict'),{compare}=require(process.argv[1]);
+const {encode,decode}=require(process.argv[2]);
+assert.deepEqual(compare('24,00','12','18.00','10'),{a:2,b:1.8,better:'B'});
+assert.equal(compare(16,8,20,10).better,'');
+assert.equal(compare(14,8,20,10).better,'A');
+for(const bad of [0,-1,Infinity,'','1e9','abc','<img>'])assert.equal(compare(1,bad,1,1),null);
+const v=['2','24,00','10','30,00','500','10'],old=v.map(()=>({})),fields=old.concat({options:['1','2']});
+assert.deepEqual(decode(encode('coffee',old,v),'coffee',fields),v.concat('1'));
+assert.deepEqual(decode(encode('coffee',fields,v.concat('2')),'coffee',fields),v.concat('2'));
+assert.equal(encode('coffee',fields,v.concat('4')),'');
+"""
+subprocess.run([node,'-e',widget_test,str((root/'unit-widget.js').resolve()),str((root/'calculator-share.js').resolve())],check=True)
+print('Verified storefront categories, unique deals, comparison links, unit prices, and old/new coffee calculator shares')

@@ -10,7 +10,10 @@ function decode(hash,key,fields){
  try{
   if(!hash.startsWith('#npcalc=')||hash.length>1200)return null;
   const data=JSON.parse(decodeURIComponent(hash.slice(8)));
-  if(!Array.isArray(data)||data.length!==3||data[0]!==1||data[1]!==key||!Array.isArray(data[2])||data[2].length!==fields.length)return null;
+  if(!Array.isArray(data)||data.length!==3||data[0]!==1||data[1]!==key||!Array.isArray(data[2]))return null;
+  // The original six-field coffee calculator assumed one pod per drink.
+  if(key==='coffee'&&fields.length===7&&data[2].length===6)data[2].push('1');
+  if(data[2].length!==fields.length)return null;
   return data[2].every((v,i)=>fields[i].options?fields[i].options.includes(v):valid(v,fields[i].optional))?data[2]:null;
  }catch{return null}
 }
@@ -26,7 +29,11 @@ const specs=[];
 const sharedHash=window.npCalcShared||location.hash;
 delete window.npCalcShared;
 const basic=document.getElementById('np-calculator');
-if(basic)specs.push({key:basic.dataset.mode,form:basic,nodes:inputs(basic),anchor:basic.querySelector('.np-results'),live:true});
+if(basic){
+ const nodes=inputs(basic);
+ if(basic.dataset.mode==='coffee')nodes.push(basic.querySelector('#v-perdrink'));
+ specs.push({key:basic.dataset.mode,form:basic,nodes,anchor:basic.querySelector('.np-results'),live:true});
+}
 document.querySelectorAll('form[data-np-intent]').forEach(form=>specs.push({key:'intent-'+form.dataset.npIntent,form,nodes:inputs(form),anchor:form.querySelector('output'),live:true}));
 for(const key of ['discount','unit']){
  const form=document.getElementById(key+'-form');

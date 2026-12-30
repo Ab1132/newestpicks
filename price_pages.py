@@ -29,10 +29,10 @@ def calculator(br, coffee):
                                              ("dose",tr("Gramas por xícara","Grams per cup"),tr("10","15"))])]
         info = tr("""<h2>Como calcular o custo de uma xícara</h2><p>Divida o preço da caixa pelo número de cápsulas. Uma caixa de dez por R$ 24 rende uma xícara a R$ 2,40 se você usar uma cápsula por vez. Para o coado, divida R$ 30 por 500 g e multiplique pelos 10 g de cada preparo. A xícara sai a R$ 0,60.</p>
         <h2>Quando a máquina se paga?</h2><p>Com duas xícaras ao dia, a diferença do exemplo é de R$ 108 em 30 dias. Se a cafeteira que economiza café custar R$ 216 a mais, você recupera essa diferença em dois meses. Se ela também custar menos, a economia já começa na compra.</p>
-        <p>Compare xícaras de volumes parecidos. Para uma bebida com duas cápsulas, informe o número de bebidas que a caixa rende. A conta considera só o café, sem máquina, filtros, energia ou leite.</p>""",
+        <p>Se a caixa tem 16 cápsulas e cada bebida usa uma de café e outra de leite, selecione duas por xícara. Ela rende oito bebidas. Compare porções de volume parecido. O cálculo exclui máquina, filtros, energia e leite comprado à parte.</p>""",
         """<h2>How much does one cup of coffee cost?</h2><p>Divide the price of a box by its pod count. A $10 box of ten works out to $1 per cup with one pod per drink. For a $12 bag of coffee, divide $12 by 340 grams and multiply by a 15-gram dose. That comes to about 53 cents per cup.</p>
         <h2>When will a different brewer pay for itself?</h2><p>In this example, switching two cups a day to drip saves about $28.24 every 30 days. If a new brewer costs $100 more up front, divide $100 by $28.24. It takes roughly three and a half months to recover the difference.</p>
-        <p>Compare similar drink sizes. For a double-pod drink, use the number of drinks the pack makes. These estimates exclude the machine, filters, electricity and milk.</p>""")
+        <p>For a 16-pod box with eight coffee pods and eight milk pods, select two pods per cup. That box makes eight drinks. Compare similar serving sizes. Estimates exclude the brewer, filters, electricity and separately purchased milk.</p>""")
         links = ([("Cafeteira de filtro Oster","/br/#/produto/MLB17949789"),("Dolce Gusto Genio S Basic","/br/#/produto/MLB44389497"),
                   ("Comparar preço com frete e cupom","/"+BR_COMPARE)] if br else
                  [("Nespresso Vertuo Pop+","/product/b0dvd67f76/"),("Compare coffee makers","/shopping/coffee-makers/"),
@@ -57,6 +57,8 @@ def calculator(br, coffee):
         fields += '<fieldset><legend>'+label+'</legend>'
         for key, name, value in group:
             fields += f'<label>{name}<input type="text" maxlength="14" inputmode="decimal" autocomplete="off" id="v-{key}" value="{value}"></label>'
+            if key=='qty':
+                fields += f'<label>{tr("Cápsulas por xícara","Pods per cup")}<select id="v-perdrink"><option value="1">1</option><option value="2">2</option></select></label>'
         fields += '</fieldset>'
     cards = "".join(f'<a href="{escape(url)}">{text} →</a>' for text,url in links)
     body=f'''<header><p class="np-label">{tr("Calculadora de compras","Shopping calculator")}</p>

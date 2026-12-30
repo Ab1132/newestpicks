@@ -58,7 +58,8 @@ body.np-tools{margin:0;background:#f6f8f6;color:#18352a;font:16px/1.5 "Segoe UI"
 .np-tools fieldset{display:grid;grid-template-columns:1fr 1fr;gap:13px;border:0;min-width:0;margin:18px 0;padding:0}
 .np-tools legend{font-size:18px;padding:0;margin-bottom:7px;font-weight:700}
 .np-tools form label{display:flex;flex-direction:column;justify-content:space-between;gap:5px;font-size:14px;font-weight:600;min-width:0}
-.np-tools input{width:100%;max-width:100%;min-width:0}
+.np-tools input,.np-tools select{width:100%;max-width:100%;min-width:0}
+.np-tools select{background:white;color:#132c22;padding:11px 14px;font:16px/1.3 system-ui,sans-serif;border:1px solid #b8c9c0;border-radius:9px;min-height:44px}
 .np-tools input[aria-invalid]{border-color:#b83232;outline-color:#b83232}
 .np-tools :focus-visible,.np-find input:focus-visible{outline:3px solid #107c59;outline-offset:2px}
 .np-results{background:#094733;color:white;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

@@ -126,7 +126,8 @@ def main():
     html=(ROOT/'index.html').read_text(encoding='utf-8')
     marker='const products='; i=html.index(marker)+len(marker); seed,end= json.JSONDecoder().raw_decode(html[i:])
     # Never publish the private research seed or unapproved product images.
-    now=datetime.now(timezone.utc)
+    # One UTC instant for both catalog records and coupon ordering, even across midnight.
+    now=datetime.now(timezone.utc).replace(microsecond=0)
     # Only publish products with an approved image URL; keep research in source.
     seed=[d for r in seed if (d:=normalize(r,now)) is not None and not re.search(r'\b(?:dupe|replica|counterfeit)\b',d['t'],re.I)]
     seed=list({d['asin']:d for d in seed}.values())
@@ -140,7 +141,7 @@ def main():
     coupon_path=ROOT/'coupon-deals.json'
     if coupon_path.exists():
         raw=raw+json.loads(coupon_path.read_text(encoding='utf-8'))
-    snapshot=build(seed,raw,datetime.now(timezone.utc))
+    snapshot=build(seed,raw,now)
     # Keep only a lightweight initial batch in the HTML; the complete catalog lives in JSON.
     embedded={d['asin']:d for d in seed}
     embedded.update({d['asin']:d for d in snapshot['items']})
@@ -231,7 +232,6 @@ def main():
         if pct:=us_discount(d):
             d['historicalDiscount']=pct
     # Publish static source records; no remote price feed or API credentials.
-    now=datetime.now(timezone.utc)
     live=[d for d in all_items if active(d,now)]
     snapshot['activeOffers']=len(live)
     snapshot['activeCodes']=len({d['promo']['code'] for d in live if d['promo'].get('code')})
@@ -646,7 +646,7 @@ function refreshStrip(path,p){const section=document.getElementById('featured-st
     from build_seo import generate
     combined={d['asin']:d for d in seed}
     combined.update({d['asin']:d for d in snapshot['items']})
-    generate(dest,list(combined.values()),datetime.now(timezone.utc),active)
+    generate(dest,list(combined.values()),now,active)
     verify_admin_exclusion(dest)
     print(json.dumps({k:v for k,v in snapshot.items() if k!='items'},ensure_ascii=False))
 if __name__=='__main__':main()

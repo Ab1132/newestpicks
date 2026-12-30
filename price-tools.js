@@ -21,13 +21,14 @@
   return val;
  }
  function coffee(){
-  const cups=read('cups'),a=read('pack')/read('qty',false,true),b=read('bag')/read('weight')*read('dose');
+  const cups=read('cups'),perDrink=read('perdrink',false,true);
+  const pod=read('pack')/read('qty',false,true),a=pod*perDrink,b=read('bag')/read('weight')*read('dose');
   const diff=(a-b)*cups;
   return [Math.abs(diff)*30<.005?t('Custo mensal equivalente','Similar monthly cost'):
    (diff>0?t('Economia com o coado','Drip saves'):t('Economia com cápsulas','Pods save'))+' '+money(Math.abs(diff)*30)+t(' em 30 dias',' in 30 days'),
    [t('Período','Period'),t('Cápsulas','Pods'),t('Coado','Drip')],
    [[t('Xícara','Per cup'),money(a),money(b)],[t('Dia','Day'),money(a*cups),money(b*cups)],[t('30 dias','30 days'),money(a*cups*30),money(b*cups*30)],[t('Ano','Year'),money(a*cups*365),money(b*cups*365)]],
-   t('Diferença em 365 dias de ','365-day difference of ')+money(Math.abs(diff)*365)+'.'];
+   t('Cada cápsula custa ','Each pod costs ')+unit(pod)+'. '+t('Diferença em 365 dias de ','365-day difference of ')+money(Math.abs(diff)*365)+'.'];
  }
  function compare(){
   const offer=k=>{
@@ -56,7 +57,7 @@
  }
  let measured=false;
  form.addEventListener('input',update);
- form.addEventListener('change',()=>{if(update()&&!measured&&window.gtag){measured=true;window.gtag('event','shopping_calculation',{tool:form.dataset.mode,market:br?'BR':'US'});}});
+ form.addEventListener('change',event=>{if(update()&&event.isTrusted&&!measured&&window.gtag){measured=true;window.gtag('event','shopping_calculation',{tool:form.dataset.mode,market:br?'BR':'US'});}});
  form.addEventListener('reset',()=>setTimeout(update,0));
  form.addEventListener('submit',e=>{e.preventDefault();update();});
  update();
