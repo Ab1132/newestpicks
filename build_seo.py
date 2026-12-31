@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent
 SECTIONS={"blog":("Blog","Browse independent Amazon buying guides for coupons, electronics, kitchen tools, home essentials and shopping budgets. Learn what to verify before checkout."),"comparisons":("Product Comparisons","Compare the design, features and trade-offs of popular products using published manufacturer specifications, practical buying criteria and clear limitations."),"reviews":("Research-based Reviews","Explore research-based product reviews that explain manufacturer-listed features, suitability and limitations without claiming hands-on product testing.")}
 SHOP_PAGES={
  "amazon-deals/":("Amazon Deals & Shopping Picks","Check offers on Amazon or compare products and their past prices here.","","Compare the total, not the badge","Check the exact size, color and seller before comparing prices. Include delivery costs, and distinguish an automatically applied discount from a code or a subscription offer.","When to skip a deal","A lower price is not useful if a product is the wrong size, needs costly accessories or has unsuitable return conditions."),
- "amazon-coupons/":("Amazon Coupon Codes & Shopping Tips","Find reported coupon offers and learn how to check eligibility before buying.","coupon","Check code eligibility","Confirm that the code applies to the exact listing and variant. Some codes apply only once per account or only to selected sellers. Enter the code at checkout and check the order summary.","Avoid unexpected charges","Review subscription selections, quantity limits and shipping costs. An advertised coupon may expire or fail to apply; never assume it has been accepted."),
+ "amazon-coupons/":("Amazon Coupon Codes & Shopping Tips","Search reported coupon codes by product, brand or category. Check eligibility and final savings on Amazon before buying.","coupon","Check code eligibility","Confirm that the code applies to the exact listing and variant. Some codes apply only once per account or only to selected sellers. Enter the code at checkout and check the order summary.","Avoid unexpected charges","Review subscription selections, quantity limits and shipping costs. An advertised coupon may expire or fail to apply; never assume it has been accepted."),
  "electronics-deals/":("Amazon Electronics Deals & Picks","Browse electronics picks and compare compatibility, connectivity and warranty coverage.","electronics","Check compatibility first","Confirm connector types, operating system support, power requirements and whether cables or adapters are included. Compare exact model numbers rather than similar names.","Compare total ownership cost","Check warranty coverage, replacement accessories and any required subscriptions. For displays, consider resolution, refresh rate and the ports your device supports."),
  "kitchen-deals/":("Amazon Kitchen Deals & Picks","Compare Amazon kitchen tools and appliances by usable capacity, cleaning, size and total cost. Learn how to verify the final price before you buy.","kitchen","Choose the tool for the job","Check capacity, dimensions, cleaning requirements and whether parts are dishwasher safe. For countertop appliances, measure available space and confirm electrical requirements.","Consider cost per use","A small tool can be more useful than a larger appliance. Compare replacement filters, blades or other consumables, and look at the return policy before ordering."),
  "home-deals/":("Amazon Home & Garden Deals","Browse home picks with advice on dimensions, materials and maintenance.","home","Measure before buying","Measure the intended space, including clearance for doors and drawers. Confirm the actual product dimensions rather than judging scale from a photograph.","Consider maintenance","Check fabric care, assembly requirements, load ratings and whether outdoor products are intended for the expected weather conditions."),
@@ -86,6 +86,19 @@ def section(t,p):return f'<section class="panel"><h2>{e(t)}</h2><p>{e(p)}</p></s
 def link(base,path,t,d):return f'<a class="tile" href="{e(base)}/{e(path)}"><h3>{e(t)}</h3><p>{e(d)}</p></a>'
 def grid(content):return '<div class="grid">'+content+'</div>'
 def buy(asin):return f'<a class="button" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/dp/{e(asin)}?tag=newestpicks20-20">Check price on Amazon</a> <span class="paid">Paid link</span>'
+def coupon_report_date(items, now):
+    """Latest dated source report actually included in the public coupon index."""
+    dates=[]
+    for item in items:
+        stamp=(item.get("promo") or {}).get("observedAt")
+        try:
+            observed=datetime.fromisoformat(str(stamp).replace("Z","+00:00"))
+            if observed.tzinfo and observed<=now:
+                dates.append(observed.astimezone(timezone.utc).date())
+        except (ValueError,TypeError):
+            continue
+    return max(dates).isoformat() if dates else None
+
 def generate(dest,items,now,active):
     global CSS
     base=base_url();dest=Path(dest)
@@ -320,6 +333,7 @@ def generate(dest,items,now,active):
     add("featured-picks/",curated_title,curated_desc,curated_body,
         schema={"@context":"https://schema.org","@type":"CollectionPage","name":curated_title,"description":curated_desc,"url":base+"/featured-picks/","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"NewestPicks","url":base+"/"}})
 
+    coupon_lastmod=None
     for path,(title,desc,kind,h1,p1,h2,p2) in SHOP_PAGES.items():
         if kind=="coupon":
             selected=[d for d in approved if is_coupon(d)]
@@ -331,6 +345,8 @@ def generate(dest,items,now,active):
             # Keep the complete searchable list available without mounting 1,000+ images on page load.
             catalog="#np-coupons"
             coupon_count=len(selected)
+            coupon_lastmod=coupon_report_date(selected,now)
+            coupon_categories=[d.get("cat") or "other" for d in selected]
             coupon_index=[d["t"]+" "+d["asin"]+" "+(d.get("promo") or {}).get("code","") for d in selected]
             feed=dest/"coupon-pages"
             feed.mkdir(exist_ok=True)
@@ -369,8 +385,10 @@ def generate(dest,items,now,active):
         if kind=="coupon":
             # Keep a useful next step when reported offers have expired.
             body+='<nav class="purchase-path" aria-label="Coupon shopping options"><strong>Looking for an offer you can use today?</strong><p>Reported codes below are not guaranteed. For current promotions, check Amazon itself; use our calculator to compare the final cost.</p><div><a class="button" href="https://www.amazon.com/deals?tag=newestpicks20-20" rel="sponsored nofollow noopener" target="_blank">See current deals on Amazon (paid link)</a><a class="purchase-path-secondary" href="/amazon-deal-calculator/">Calculate your savings</a></div></nav>'
+            if coupon_lastmod:
+                body+=f'<p class="note">Latest source report: <time datetime="{coupon_lastmod}">{coupon_lastmod}</time> (UTC). This is not an Amazon checkout verification.</p>'
             preview="".join(coupon_card(d) for d,end in zip(selected,ends) if not end or end>=now.date())
-            body+=(f'<section id="np-coupons" data-count="{coupon_count}" data-deadlines="{",".join(map(str,deadlines))}"><h2>Reported coupons</h2>'
+            body+=(f'<section id="np-coupons" data-count="{coupon_count}" data-categories="{e(",".join(coupon_categories))}" data-deadlines="{",".join(map(str,deadlines))}"><h2>Reported coupons</h2>'
                    '<p class="note">Some codes may no longer work. Check your total at checkout. Reported end dates are grouped by UTC day.</p>'
                    f'<div class="coupon-list">{preview}</div></section>')+coupon_script
         else:
@@ -749,11 +767,12 @@ def generate(dest,items,now,active):
         search_hub.write_text(original.replace("</main>",block+"</main>",1),encoding="utf-8")
     register_namespace("","http://www.sitemaps.org/schemas/sitemap/0.9")
     root=Element("{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
-    # Keep lastmod truthful: only explicit editorial updates, not each deployment.
+    # Keep lastmod truthful: explicit editorial changes or dated published coupon reports, not each deployment.
     lastmod={a["section"]+"/"+a["slug"]+"/":a["updated"] for a in articles if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",str(a.get("updated","")))}
     # These four pages received substantial visible answer blocks today.
     lastmod.update({a["section"]+"/"+a["slug"]+"/":"2026-12-18" for a in articles if a["slug"] in search_answers or a.get("products")})
     if "shopping/usb-c-chargers/" in paths:lastmod["shopping/usb-c-chargers/"]="2026-12-17"
+    if coupon_lastmod:lastmod["amazon-coupons/"]=coupon_lastmod
     for p in sorted(set(paths)):
         u=SubElement(root,"{http://www.sitemaps.org/schemas/sitemap/0.9}url")
         SubElement(u,"{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text=base+"/"+p

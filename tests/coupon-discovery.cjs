@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {couponMatches,couponCatalogURL}=require('../coupon-search.js');
+const ids=[0,1,2,3],index=['knife code123','speaker code456','knife old789','knife new123'],cats=['kitchen','electronics','kitchen','kitchen'];
+const until=[200,0,100,300];
+assert.deepEqual(couponMatches(ids,index,[],cats,'kitchen',until,150,false),[0,3]);
+assert.deepEqual(couponMatches(ids,index,['knife','old789'],cats,'kitchen',until,150,true),[2]);
+assert.deepEqual(couponMatches(ids,index,['speaker'],cats,'kitchen',until,150,false),[]);
+assert.deepEqual(couponMatches(ids,null,[],cats,'',until,150,false),[0,1,3]);
+assert.deepEqual(couponMatches(ids,index,['speaker'],[],'',until,150,false),[1]);
+assert.equal(couponCatalogURL(false,' USB-C & cable '),' /#/all?q=USB-C+%26+cable'.trim());
+assert.equal(couponCatalogURL(true,'café'),' /br/#/catalogo?q=caf%C3%A9'.trim());
+assert.equal(couponCatalogURL(true,' '),'/br/#/catalogo');
+console.log('Coupon category, archive, query and market routing tests passed');

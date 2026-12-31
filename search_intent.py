@@ -124,7 +124,8 @@ def render(root):
     def touch(route):
         el=paths[route];tag=el.find(NS+'lastmod')
         if tag is None:tag=ET.SubElement(el,NS+'lastmod')
-        tag.text=DATE
+        # Preserve a later material update supplied by the underlying content feed.
+        tag.text=max(tag.text or '', DATE)
     def edit(route,block,title=None,desc=None,script=False,anchor='</main>'):
         f=root/route/'index.html';doc=f.read_text(encoding='utf8')
         assert route in paths,route
