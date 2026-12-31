@@ -1,0 +1,106 @@
+name: NewestPicks Premium Shorts - 31 December 2026
+on:
+  push:
+    branches: ['publish/np-shorts-20261231-premium']
+    paths: ['.github/workflows/np-shorts-311226-premium.yml']
+permissions:
+  contents: read
+concurrency:
+  group: np-shorts-311226-premium
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [BR, US]
+    steps:
+      - name: Publish verified premium videos
+        env:
+          YT_JSON: ${{ matrix.market == 'BR' && secrets.YOUTUBE_BR_TOKEN_JSON || secrets.YOUTUBE_TOKEN_JSON }}
+          MARKET: ${{ matrix.market }}
+        run: |
+          python3 - "$MARKET" <<'PY'
+          from pathlib import Path
+          import json, os, hashlib, time, sys, re, urllib.request as http, urllib.parse as url, urllib.error as err, unicodedata
+          pt = sys.argv[1]=='BR'
+          target,lang=('UC9u0cs3FruOD35SKBnXv-1w','pt-BR') if pt else ('UCJVCc6oO3Pz_GEqMB2XctXg','en-US')
+          items=json.loads("[{\"k\":\"BR2\",\"title\":\"3,2 L na caixa, 2 L de uso: o detalhe da Oster\",\"caption\":\"Publicidade • Links de afiliado.\\n\\nA fruta ainda está em pedaços e a jarra já parece cheia. Veja a diferença entre a medida da embalagem e o limite de uso do 1100 Full.\\n\\nSeis copos de 350 mL somam 2,1 L. Já passou da capacidade útil.\\n\\nVer o produto e conferir o preço\\nhttps://www.newestpicks.com/br/escolhas/liquidificador-para-vitaminas/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_br2&utm_content=animacao_refinada\\n\\nProcure “Oster 1100” em newestpicks.com/br e confira o preço na loja.\\n\\nComo associado da Amazon, ganho com compras qualificadas.\\n\\n#Shorts #DicasDeCozinha #Liquidificador\\n\\nNarração gerada por IA.\",\"sha256\":\"cbfee7153300d16d88640c2a1b31909783f2e94e8e5e13ef8afe5f3623c4e6d6\",\"url\":\"https://connectors.windsor.ai/media/u/po5WN5hdHqhO35ELrHN-ow.mp4\"},{\"k\":\"BR3\",\"title\":\"O erro que rouba espaço da sua mesa\",\"caption\":\"Publicidade • Links de afiliado.\\n\\nO suporte parece pequeno dobrado. A conta só fecha quando você abre a base, encaixa o teclado e ainda consegue mover o mouse.\\n\\nMarque a base aberta e o teclado antes de comprar o suporte.\\n\\nVer o produto e conferir o preço\\nhttps://www.newestpicks.com/br/escolhas/suporte-notebook-mesa-pequena/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_br3&utm_content=animacao_refinada\\n\\nProcure “suporte dobrável” em newestpicks.com/br e confira o preço na loja.\\n\\nPosso receber comissão pelas compras feitas nos links do Mercado Livre. Também posso receber comissão por outros links de afiliado.\\n\\n#Shorts #MesaPequena #HomeOffice\\n\\nNarração gerada por IA.\",\"sha256\":\"7555bf48e0a747d997914195650e0858ec158f048759b5834cdd0e2e3cab623c\",\"url\":\"https://connectors.windsor.ai/media/u/qROMk_RDXw0phbrPVmrUtQ.mp4\"},{\"k\":\"BR4\",\"title\":\"O cabo do aspirador alcança mesmo o porta-malas?\",\"caption\":\"Publicidade • Links de afiliado.\\n\\nA distância da tomada até o porta-malas muda quando você desvia dos bancos. Fizemos o caminho em uma animação pra você testar no carro parado.\\n\\nMeça o caminho pelas portas e pelos bancos. A linha reta engana.\\n\\nVer o produto e conferir o preço\\nhttps://www.newestpicks.com/br/escolhas/aspirador-carro-ou-vertical/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_br4&utm_content=animacao_refinada\\n\\nProcure “WAP Car” em newestpicks.com/br e confira o preço na loja.\\n\\nComo associado da Amazon, ganho com compras qualificadas. Também posso receber comissão por outros links de afiliado.\\n\\n#Shorts #CuidadosComOCarro #LimpezaAutomotiva\\n\\nNarração gerada por IA.\",\"sha256\":\"36731d451f2b6983d4f6f5c45adf8826fcb33b5fad70c1a043ed8d07bf6ea9ec\",\"url\":\"https://connectors.windsor.ai/media/u/Ylj_oBgZtqermzB2ykyMtw.mp4\"},{\"k\":\"BR5\",\"title\":\"33 peças, mas quantas brocas de verdade?\",\"caption\":\"Publicidade • Links de afiliado.\\n\\nSeparei a maleta por função. Quanto sobra depois de tirar as pontas de parafusar e os outros acessórios?\\n\\nA maleta mistura brocas e outros acessórios. Conte por material.\\n\\nVer o produto e conferir o preço\\nhttps://www.newestpicks.com/br/escolhas/parafusadeira-e-kit-de-brocas/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_br5&utm_content=animacao_refinada\\n\\nProcure “Bosch X-Line” em newestpicks.com/br e confira o preço na loja.\\n\\nComo associado da Amazon, ganho com compras qualificadas.\\n\\n#Shorts #Ferramentas #FacaVoceMesmo\\n\\nNarração gerada por IA.\",\"sha256\":\"31757a99375483ce6ce7e98ed32252f4cd7eebc428c02d4b244c3830b232a3f9\",\"url\":\"https://connectors.windsor.ai/media/u/yFf4prj_wQpIB1I4e_JZfw.mp4\"},{\"k\":\"US1\",\"title\":\"A 149-piece drill kit for two screws?\",\"caption\":\"Ad • Affiliate links.\\n\\nA loose drawer pull can tell you more about the kit you need than the big number on the box. Watch the smaller tip wobble.\\n\\nStart with the screw in your hand. Then check the bit list.\\n\\nSee the pick and check the price\\nhttps://www.newestpicks.com/choose/first-drill-kit/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_us1&utm_content=animacao_refinada\\n\\nSearch “PULITUO” at newestpicks.com and check the current price.\\n\\nAs an Amazon Associate I earn from qualifying purchases.\\n\\n#Shorts #DIYTips #FirstApartment\",\"sha256\":\"6be476d04a978e205a851744cd79ba71b3680f759ec8c9cfffcd8bfbc9774369\",\"url\":\"https://connectors.windsor.ai/media/u/SS9PhX1ODxQcjZCg0dG3hg.mp4\"},{\"k\":\"US2\",\"title\":\"The blender guard is wider than the jar\",\"caption\":\"Ad • Affiliate links.\\n\\nThe sauce is there. The blades are spinning above it. Here's how changing the shape of a cup changes the depth of your batch.\\n\\nA wide bowl can leave a small batch of dressing below the blades.\\n\\nSee the pick and check the price\\nhttps://www.newestpicks.com/choose/hand-blender-or-stand-mixer/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_us2&utm_content=animacao_refinada\\n\\nSearch “KitchenAid hand blender” at newestpicks.com and check the current price.\\n\\nAs an Amazon Associate I earn from qualifying purchases.\\n\\n#Shorts #KitchenTips #HandBlender\",\"sha256\":\"cc889c75c6bcadbed56334ff2d0abb6d4148eed3160090fd42929312b1439690\",\"url\":\"https://connectors.windsor.ai/media/u/pQ-ay6_EZ157h799o3vrdg.mp4\"},{\"k\":\"US3\",\"title\":\"Why espresso grind size changes the flow\",\"caption\":\"Ad • Affiliate links.\\n\\nTwo baskets, the same beans, two very different streams. Follow the water through the grounds to see what the dial changes.\\n\\nHold the dose steady. Change the grind and watch the flow.\\n\\nSee the pick and check the price\\nhttps://www.newestpicks.com/choose/espresso-grinder-or-capsules/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_us3&utm_content=animacao_refinada\\n\\nSearch “AMZCHEF” at newestpicks.com and check the current price.\\n\\nAs an Amazon Associate I earn from qualifying purchases.\\n\\n#Shorts #EspressoTips #CoffeeAtHome\",\"sha256\":\"f7d0acdc3e3bc0d3100147cdc20b942b5311442dcf49c98cd8205d278b461d42\",\"url\":\"https://connectors.windsor.ai/media/u/yAnZzXBfGPDCjLvL6NCdUA.mp4\"},{\"k\":\"US4\",\"title\":\"Why your phone still loses power on a charging stand\",\"caption\":\"Ad • Affiliate links.\\n\\nWatch the two coils as the case moves away from the stand. A tiny shift can change whether your phone actually charges.\\n\\nThe grip on the back of your case can change how the phone sits.\\n\\nSee the pick and check the price\\nhttps://www.newestpicks.com/choose/car-charger-or-desk-stand/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_us4&utm_content=animacao_refinada\\n\\nSearch “Belkin” at newestpicks.com and check the current price.\\n\\nAs an Amazon Associate I earn from qualifying purchases.\\n\\n#Shorts #WirelessCharging #DeskSetup\",\"sha256\":\"56d6a3147d406f857ae1af7491b1907302c058ca0bff36ad31a9d2daa2fe3f13\",\"url\":\"https://connectors.windsor.ai/media/u/DfkZFuN04rSQnMpBYVNq9A.mp4\"},{\"k\":\"US5\",\"title\":\"35 hours on the box, 9 hours in your ears?\",\"caption\":\"Ad • Affiliate links.\\n\\nThe earbuds and the case have separate batteries. Here's the part of the trip that gets missed when you read only the bigger number.\\n\\nThe case adds listening time when the earbuds go back inside.\\n\\nSee the pick and check the price\\nhttps://www.newestpicks.com/product/b0d5n9l8xc/?utm_source=youtube&utm_medium=social&utm_campaign=np311226_us5&utm_content=animacao_refinada\\n\\nSearch “JLab” at newestpicks.com and check the current price.\\n\\nAs an Amazon Associate I earn from qualifying purchases.\\n\\n#Shorts #TravelTips #WirelessEarbuds\",\"sha256\":\"3327d6a75aef94f6b9d475fdc241cfb412ff63098ffa7d5473c48f48b25e227c\",\"url\":\"https://connectors.windsor.ai/media/u/j73OC0raMwyVmQzsh9d37w.mp4\"}]")
+          items=[i for i in items if i['k'].startswith(sys.argv[1])]
+          assert len(items)==(4 if pt else 5) and len(set(x['k'] for x in items))==len(items)
+          def log(*args): print('NP3112',*args,flush=True)
+          def call(req):
+              try:
+                  with http.urlopen(req,timeout=105) as r: return json.load(r)
+              except err.HTTPError as e:
+                  try:
+                      fault=json.load(e)['error']
+                      value=fault if isinstance(fault,str) else fault['errors'][0]['reason']
+                      reason=value if re.fullmatch(r'[\w.-]{1,55}',value) else 'unknown'
+                  except Exception: reason='unknown'
+                  sys.exit('NP3112 HTTP '+str(e.code)+' '+reason)
+              except (err.URLError,ValueError,OSError):
+                  sys.exit('NP3112 network error. Check published items before any new attempt.')
+          def api(path,**kw):
+              return call(http.Request('https://www.googleapis.com/youtube/v3/'+path+'?'+url.urlencode(kw),headers=auth))
+          def norm(s):return ' '.join(re.findall('[a-z0-9]+',unicodedata.normalize('NFKD',s.casefold()).encode('ascii','ignore').decode())).replace(' shorts','')
+          media={}
+          for it in items:
+              assert it['url'].startswith('https://connectors.windsor.ai/media/u/')
+              try:
+                  with http.urlopen(it['url'],timeout=45) as resp: data=resp.read(20*1024*1024)
+              except Exception: sys.exit('NP3112 media unavailable '+it['k'])
+              assert hashlib.sha256(data).hexdigest()==it['sha256'] and len(it['title'])<=100
+              media[it['k']]=data
+          log('MEDIA_OK',sys.argv[1],len(items))
+          cfg=json.loads(os.environ['YT_JSON'])
+          cfg=cfg.get('web',cfg)
+          token=call(http.Request('https://oauth2.googleapis.com/token',data=url.urlencode({k:cfg[k] for k in ('client_id','client_secret','refresh_token')}|{'grant_type':'refresh_token'}).encode()))['access_token']
+          auth={'Authorization':'Bearer '+token}
+          ch,=api('channels',part='id,contentDetails',mine='true')['items']
+          assert ch['id']==target
+          log('CHANNEL',target,lang)
+          old={};page=''
+          while True:
+              params=dict(part='snippet',playlistId=ch['contentDetails']['relatedPlaylists']['uploads'],maxResults=50)
+              if page:params['pageToken']=page
+              rows=api('playlistItems',**params)
+              for a in rows['items']:
+                  s=a['snippet']
+                  old[(norm(s['title']),s.get('description','').strip())]=s['resourceId']['videoId']
+              page=rows.get('nextPageToken')
+              if not page:break
+          ids={}
+          for item in items:
+              k=item['k']
+              if (norm(item['title']),item['caption'].strip()) in old:
+                  vid=old[(norm(item['title']),item['caption'].strip())]
+                  log('EXISTING',k,vid)
+              else:
+                  mp4=media[k]
+                  meta={'snippet':{'title':item['title'],'description':item['caption'],'categoryId':'26','defaultLanguage':lang,'defaultAudioLanguage':lang},'status':{'privacyStatus':'public','selfDeclaredMadeForKids':False}}
+                  b='NewestPicks31Dec2026'+k
+                  body=(f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode()+json.dumps(meta).encode()+f'\r\n--{b}\r\nContent-Type: video/mp4\r\n\r\n'.encode()+mp4+f'\r\n--{b}--\r\n'.encode())
+                  log('SENDING',k)
+                  vid=call(http.Request('https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart',data=body,headers={**auth,'Content-Type':'multipart/related; boundary='+b}))['id']
+                  assert re.fullmatch('[A-Za-z0-9_-]{11}',vid)
+                  log('ACCEPTED',k,vid)
+              ids[vid]=k
+          for attempt in range(30):
+              ready=0
+              for x in api('videos',part='snippet,status',id=','.join(ids))['items']:
+                  assert x['snippet']['channelId']==target
+                  status=x['status']
+                  log('CHECK',ids[x['id']],x['id'],status['privacyStatus'],status['uploadStatus'])
+                  ready+=int(status['uploadStatus']=='processed' and status['privacyStatus']=='public')
+              if ready==len(items):
+                  log('DONE',sys.argv[1],ready)
+                  break
+              time.sleep(7)
+          else:
+              sys.exit('NP3112 check processing status on channel')
+          
+          PY
