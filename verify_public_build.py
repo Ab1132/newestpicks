@@ -655,8 +655,19 @@ for route, phrase in [('amazon-deal-calculator/', 'below $4.50'), ('blog/how-to-
         assert phrase in (root/route/('index.'+ext)).read_text(encoding='utf-8'), (route,ext)
     assert sitemap_dates['https://www.newestpicks.com/'+route]==('2026-12-29' if route.startswith("comparisons/") or route=='amazon-deal-calculator/' else '2026-12-20')
 
+from decision_tools import DATE as CHECKOUT_DATE, UPDATED
+for route in UPDATED:
+    html=(root/route/'index.html').read_text()
+    assert html.count('id="checkout-example"')==1 and 'src="/checkout.js"' in html
+    assert sitemap_dates['https://www.newestpicks.com/'+route]==CHECKOUT_DATE
+for market in ('','br/'):
+    landing=(root/market/'index.html').read_text()
+    assert 'id="nc-shop"' in landing and '/compare.js' in landing
+    assert len(list((root/market/'compare-data').glob('*.json')))==96
+    assert 'src="/compare.js"' in (root/market/('escolhas' if market else 'choose')/'index.html').read_text()
+print('Verified both storefront filters, comparison assets and four checkout scenarios')
 coffee_route='blog/single-serve-coffee-maker-cost-guide/'
-assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]=='2026-12-29'
+assert sitemap_dates['https://www.newestpicks.com/'+coffee_route]==CHECKOUT_DATE
 assert '$67.50' in (root/coffee_route/'index.html').read_text()
 assert 'id="np-stops"' in (root/'comparisons/owala-freesip-vs-hydrojug-traveler/index.html').read_text()
 # Ensure home recommendations are available to crawlers before JS loads.
@@ -776,7 +787,7 @@ for route in ('shopping/pet-accessories/','deals/','finds/','amazon-coupons/'):
 for route,kind in [('blog/single-serve-coffee-maker-cost-guide/','coffee'),('br/comparar-precos/','installment')]:
     doc=(root/route/'index.html').read_text(encoding='utf-8')
     assert f'data-np-intent="{kind}"' in doc and '/search-intent.js' in doc
-    assert sitemap_dates['https://www.newestpicks.com/'+route]==INTENT_DATE
+    assert sitemap_dates['https://www.newestpicks.com/'+route]==(CHECKOUT_DATE if route in UPDATED else INTENT_DATE)
 assert 'dog_food_comparison' in (root/'affiliate-analytics.js').read_text(encoding='utf-8')
 calc_test=r"""
 const assert=require('node:assert/strict'),{calculate}=require(process.argv[1]);
@@ -838,13 +849,13 @@ for path,keys in [(AUDIO,('B0FQFB8FMG','B0CZPLV566')),(BOTTLE,('B085DTZQNZ','B0C
     assert 'data-example="decision"' not in doc
     section=doc.split('id="product-picks"',1)[1].split('</section>',1)[0]
     assert all(section.count('/dp/'+k+'?tag=newestpicks20-20')==1 for k in keys)
-    assert sitemap_dates['https://www.newestpicks.com/'+path]==GROWTH_DATE
+    assert sitemap_dates['https://www.newestpicks.com/'+path]==(CHECKOUT_DATE if path in UPDATED else GROWTH_DATE)
 for path in (COFFEE,'coffee-cost-calculator/','amazon-deal-calculator/','br/custo-do-cafe/','br/comparar-precos/','dog-food-deals/'):
     doc=(root/path/'index.html').read_text()
     assert doc.count('src="/calculator-share.js"')==1
     assert doc.index('window.npCalcShared')<doc.index('GTM-5J2QMVVQ')
     assert '<link rel="canonical" href="https://www.newestpicks.com/'+path+'"' in doc
-    assert sitemap_dates['https://www.newestpicks.com/'+path]==GROWTH_DATE
+    assert sitemap_dates['https://www.newestpicks.com/'+path]==(CHECKOUT_DATE if path in UPDATED else GROWTH_DATE)
 share_test=r"""
 const assert=require('node:assert/strict'),{valid,decode,encode}=require(process.argv[1]);
 const schema=[{options:['USD','BRL']},{optional:true},{},{}],values=['USD','','49.95','5'];

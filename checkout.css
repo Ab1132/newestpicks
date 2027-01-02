@@ -1,0 +1,12 @@
+section.dc{margin:14px 0 22px;border:1px solid #c0d9cd;background:#f4faf6;color:#14372d;padding:clamp(12px,2vw,22px);border-radius:16px;text-align:left;scroll-margin-top:100px}
+section.dc h2{margin:0;font:750 clamp(18px,2vw,23px)/1.25 system-ui;color:#064736}
+section.dc p{font:15px/1.5 system-ui;color:#254c3e;margin:10px 0;max-width:86ch}
+.dc summary,.dc a{cursor:pointer;color:#075943;font:700 15px/1.3 system-ui;padding:10px 0}
+.dc a{display:inline-block;text-decoration:underline}
+.dc form>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dc fieldset{min-width:0;border:1px solid #b2cfc0;border-radius:10px;background:white;padding:12px}
+.dc label,.dc legend{display:block;font:650 14px/1.35 system-ui;color:#174332}
+.dc label input{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;background:white;color:#13382a;border:1px solid #87aa99;min-height:44px;padding:8px;font:16px system-ui;border-radius:8px;margin:5px 0 9px}
+.dc form output{white-space:pre-line;display:block;background:#084937;color:white;font:700 16px/1.55 system-ui;padding:12px;border-radius:10px;margin:10px 0}
+.dc button{background:white;color:#075943;border:1px solid #aecaba;font:650 14px system-ui;cursor:pointer;border-radius:10px;min-height:42px;padding:8px 13px}
+@media(max-width:500px){.dc form>div{grid-template-columns:1fr}}

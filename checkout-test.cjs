@@ -1,0 +1,10 @@
+const a=require('node:assert/strict'),calc=require('./checkout.js');
+a.deepEqual(calc('kit',[69,49,24,119,0,0]),[142,119]);
+a.deepEqual(calc('discount',[80,8,20,10]),[82]);
+a.deepEqual(calc('discount',[80,8,20,0]),[90]);
+a.deepEqual(calc('pods',[32,16,2,30,10,1]),[4,3]);
+a.deepEqual(calc('pods',[12,24,2,9,12,1]),[1,.75]);
+for(const bad of [0,NaN,-1,Infinity,.5,25])a.equal(calc('pods',[12,24,bad,9,12,1]),null);
+a.equal(calc('discount',[1,2,15,0]),null);
+a.equal(calc('discount',[50,2,100,0]),null);
+console.log('Verified coupon caps, coffee servings and kit math');
