@@ -1,0 +1,12 @@
+const {total,clean,bucket}=require('./compare.js');
+const a=require('node:assert/strict');
+a.equal(total(['1.299,99','20,00','100'],true),121999);
+a.equal(total(['$1,299.99','20','100.00'],false),121999);
+a.equal(total(['99.99','',''],true),9999);
+a.equal(total(['90','10','90'],false),1000);
+for(const bad of ['-1','0','1.2.2','NaN','1e3','<',''])a.equal(total([bad,'',''],true),null);
+a.equal(total(['1','10','2'],false),null);
+a.equal(total(['1','-1','0'],false),null);
+a.deepEqual(clean(['ABC','ABC','XYZ','bad!','123','DEF']),['ABC','XYZ','123']);
+a.equal(bucket('ABC'),(65+132+201)%96);
+console.log('Comparison tested: two currencies, invalid values, limits and shards');

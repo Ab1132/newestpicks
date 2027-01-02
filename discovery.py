@@ -86,6 +86,8 @@ from retention import publish as publish_retention
 publish_retention(root)
 from search_growth import publish as publish_search_growth
 publish_search_growth(root)
+from compare_catalog import publish as publish_comparison
+publish_comparison(root)
 
 class Metadata(HTMLParser):
     def __init__(self):
