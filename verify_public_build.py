@@ -449,7 +449,7 @@ for offset in range(0,len(coupon_feed),48):
         assert ('Reveal code' in card and 'Redeem on Amazon' in card) or 'Activate on Amazon' in card
         if i<48:
             assert (asin in coupon_page.split('class="coupon-list">',1)[1].split("</section>",1)[0])!=past_flags[i]
-print(f"US coupon archive: {past_flags.count(False)} reports, {sum(past_flags)} past dates, every card and tag verified")
+print(f"US coupon archive: {len(past_flags)} total reports; {past_flags.count(False)} without a past reported end date; {sum(past_flags)} with a past reported end date; every card and tag verified (not checkout-validated)")
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__(); self.capture=False; self.parts=[]; self.scripts=[]
