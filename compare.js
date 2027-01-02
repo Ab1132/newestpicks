@@ -77,7 +77,7 @@ function attach(el){
    detail?.getAttribute('href').split('/')[2]?.toUpperCase()||
    (el.matches('.np-product-action')?location.pathname.split('/')[2]?.toUpperCase():null)||
    (el.matches('.detailgrid')?location.hash.split('/')[2]?.split('?')[0]:null);
- bind(el.querySelector('.cardbody,.find-content,.pick-bottom,.quick-action,aside')||el,id);
+ bind(el.querySelector('.cardbody,.find-content,.pick-bottom,.quick-action,.shop-product-copy,aside')||el,id);
 }
 function setup(){
  document.querySelectorAll(targets).forEach(attach);
@@ -113,7 +113,7 @@ function line(id,d){
  const removeBtn='<button type="button" data-drop="'+id+'">'+t('Remover','Remove')+' ×</button>';
  if(!d)return '<section>'+removeBtn+'<p>'+t('Item indisponível','Item unavailable')+' · '+esc(id)+'</p></section>';
  const brand=d.store==='ml'?'Mercado Livre':t('Amazon Brasil','Amazon');
- const photo=!d.expires||Date.parse(d.expires)>Date.now()?'<img alt="" referrerpolicy="no-referrer" src="'+esc(d.img)+'">':'';
+ const photo=d.img&&(!d.expires||Date.parse(d.expires)>Date.now())?'<img alt="" referrerpolicy="no-referrer" src="'+esc(d.img)+'">':'';
  const past=d.cents?t('Registro de ','Recorded ')+esc(d.date)+(d.conditional?t(' com cupom',' with code'):'')+' · '+money(d.cents):t('Sem preço registrado','No recorded price');
  const values=drafts.get(id)||['','',''];
  const fields=[t('Preço','Price'),t('Frete e taxas','Shipping & tax'),t('Desconto','Discount')].map((v,i)=>

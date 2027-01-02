@@ -41,6 +41,7 @@ def publish(root):
     for name in ('compare.js','compare.css'):
         shutil.copyfile(ROOT/name,root/name)
     subprocess.run(['node',str(ROOT/'compare-test.cjs')],check=True)
+    ids_by_market={}
     for br in [False,True]:
         folder=root/'br' if br else root
         raw=json.loads((folder/'catalogo.json').read_text())
@@ -50,6 +51,23 @@ def publish(root):
             if not info:continue
             key=row['id' if br else 'asin']
             batches[int(bucket(key))][key]=info
+        # Editorial guides sometimes have an exact listing but no licensed image.
+        # Keep the original name and purchase link. Never borrow another model's photo.
+        if not br:
+            missing=0
+            for article in json.loads((ROOT/'editorial.json').read_text()):
+                if not article.get('products'):continue
+                guide=(root/article['section']/article['slug']/'index.html').read_text()
+                for name,key in article['products']:
+                    assert re.fullmatch('[A-Z0-9]{10}',key)
+                    batch=batches[int(bucket(key))]
+                    url='https://www.amazon.com/dp/'+key+'?tag=newestpicks20-20'
+                    assert url in guide
+                    if key not in batch:
+                        batch[key]=dict(name=name,url=url,store='amazon',affiliate=True)
+                        missing+=1
+            print('Exact editorial listings without catalog images:',missing)
+        ids_by_market[br]={key for batch in batches for key in batch}
         out=folder/'compare-data'
         out.mkdir(exist_ok=True)
         for i,b in enumerate(batches):
@@ -61,6 +79,9 @@ def publish(root):
     for page in root.rglob('index.html'):
         doc=page.read_text()
         if not any(k in doc for k in ('id="brand-hero"','class="np-product-detail','np-product-detail">','class="np-offer"','class="quick-buy exact-models"','class="shop-product"','class="find-card"','class="choice-products"','class="np-category-grid"','class="np-topic-buy"')):continue
+        if 'data-model="' in doc and 'class="quick-buy-row"' in doc:
+            for code in re.findall(r'class="quick-buy-row" data-model="([A-Z0-9]+)"',doc):
+                assert code in ids_by_market[page.relative_to(root).parts[0]=="br"],(page,code)
         doc=doc.replace('</head>','<link rel="stylesheet" href="/compare.css"><script defer src="/compare.js"></script></head>',1)
         page.write_text(doc)
         count+=1
