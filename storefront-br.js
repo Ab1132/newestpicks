@@ -147,11 +147,24 @@ function route(){
   const d=rows.find(x=>x.id===id);
   const back='<p class="crumb"><a href="'+esc(listHash)+'">← Voltar aos produtos</a></p>';
   if(d){
-   const related=rows.filter(x=>x.id!==id&&x.cat===d.cat);
-   const terms=lookup(d).split(/\s+/).filter(x=>x.length>=4).slice(0,5);
-   const score=x=>terms.reduce((n,t)=>n+Number(x.searchKey.includes(t)),0);
-   related.sort((a,b)=>score(b)-score(a));
-   const next=related.slice(0,4);
+   // Do not compare unrelated items just because they share a broad department.
+   const ignore=new Set(['para','com','sem','preto','branco','cinza','azul','preta','branca','kit','novo','original','mais','usb']);
+   const terms=s=>shoppingTerms(s).filter(w=>w.length>=3&&!ignore.has(w)&&!/^[0-9]/.test(w));
+   const wanted=new Set(terms(d.t)),seenImages=new Set([d.img]),seenNames=new Set([shoppingKey(d.t)]);
+   const candidates=[];
+   for(const item of rows){
+    if(item.id===id||item.cat!==d.cat||!item.img||item.url===d.url)continue;
+    const matches=[...new Set(terms(item.t))].filter(w=>wanted.has(w));
+    if(!matches.length)continue;
+    candidates.push({item,score:matches.length*4+Number(!!item.price)});
+   }
+   const next=[];
+   for(const {item} of candidates.sort((a,b)=>b.score-a.score)){
+    const name=shoppingKey(item.t);
+    if(seenImages.has(item.img)||seenNames.has(name))continue;
+    next.push(item);seenImages.add(item.img);seenNames.add(name);
+    if(next.length===4)break;
+   }
    detail.innerHTML=back+'<section class="panel detailgrid"><div>'+picture(d,true)+'</div><div><span class="tag">'+merchant(d)+'</span><h1>'+esc(d.t)+'</h1><p>Confira a versão, o vendedor e o frete para seu CEP.</p></div><aside>'+purchase(d)+'</aside></section>'+
     (next.length?'<h2>Compare em '+esc(d.cat)+'</h2><div class="grid">'+next.map(card).join('')+'</div>':'');
    refreshSaved();

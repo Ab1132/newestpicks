@@ -1,7 +1,7 @@
 // Private amounts stay in memory. Only validated product IDs persist or travel in a link.
 (function(){
 'use strict';
-const valid=id=>typeof id==='string'&&/^[A-Z0-9_-]{3,42}$/.test(id);
+const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{3,42}$/.test(id);
 const clean=ids=>Array.isArray(ids)?[...new Set(ids.filter(valid))].slice(0,3):[];
 const bucket=id=>[...id].reduce((n,c,i)=>n+(i+1)*c.charCodeAt(0),0)%96;
 function cents(raw,br){
@@ -84,6 +84,25 @@ function setup(){
  paint();
 }
 setup();
+// A single action for a matching pair. Do not replace a shopper's existing selection.
+const pair=document.querySelector('#product-picks')||
+ (document.querySelector('.reading')&&!document.querySelector('.np-voltage')?document.querySelector('.choice-products'):null);
+if(pair){
+ const models=clean([...pair.querySelectorAll('[data-nc]')].map(b=>b.dataset.nc));
+ if(models.length===2){
+  const shortcut=document.createElement('button');
+  shortcut.type='button';shortcut.className='nc-pair';
+  shortcut.textContent=t('Comparar estes dois com frete','Compare these two with shipping');
+  shortcut.onclick=()=>{
+   const merged=[...new Set([...ids,...models])];
+   if(merged.length>3){openBox(true);return}
+   update(merged);event('pair');openBox();
+  };
+  pair.after(shortcut);
+  const oldGap=document.querySelector('.np-price-gap');
+  if(oldGap)oldGap.hidden=true;
+ }
+}
 let pending=false;
 new MutationObserver(changes=>{
  if(pending)return;

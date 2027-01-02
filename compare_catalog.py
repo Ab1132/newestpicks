@@ -11,7 +11,7 @@ def bucket(key):
 
 def record(row,br):
     key=row['id' if br else 'asin']
-    if not re.fullmatch(r'[A-Z0-9_-]{3,42}',key) or not row.get('img'):return
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,42}',key) or not row.get('img'):return
     if not br and not (row.get('imageAuthorized') and row.get('enabled')):return
     ml=br and row.get('store')=='ml'
     url=row.get('url','')

@@ -103,7 +103,22 @@ def optimize_us(dest, source):
  const stamp=d=>Date.parse(d.reportedPrice?.checkedAt||d.historicalPrice?.checkedAt)||0;
  const tier=d=>active(d)&&d.reportedPrice?3:stamp(d)>=now-3*86400000?2:stamp(d)>=now-7*86400000?1:0;
  const now=Date.now();
- return items.filter(d=>!frontPicks.has(d.asin)&&d.choice&&!d.checkStock&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice).slice(0,15);
+ const ranked=items.filter(d=>!frontPicks.has(d.asin)&&d.choice&&!d.checkStock&&d.img&&!d.linkOnly&&!d.promo?.code&&browsePrice(d)!==null).sort((a,b)=>tier(b)-tier(a)||stamp(b)-stamp(a)||browseDiscount(b)-browseDiscount(a)||a.choice-b.choice);
+ const group=d=>/mixer|bowl-lift|artisan/i.test(d.t)?'mixer':/ssd|nv3|990 evo/i.test(d.t)?'ssd':
+   /espresso|coffee|vertuo/i.test(d.t)?'coffee':/charg/i.test(d.t)?'charger':d.asin;
+ const result=[],seen=new Set(),used=new Map();
+ while(ranked.length&&result.length<15){
+   const recent=new Set(result.slice(-4).map(group));
+   const score=d=>Number(recent.has(group(d)))*100+(used.get(d.cat)||0)*4+
+     (result.length<3&&browsePrice(d)>2500?2:0)-tier(d);
+   let best=0;
+   for(let i=1;i<ranked.length;i++)if(score(ranked[i])<score(ranked[best]))best=i;
+   const d=ranked.splice(best,1)[0];
+   if(seen.has(d.img)||seen.has(d.asin))continue;
+   seen.add(d.img);seen.add(d.asin);result.push(d);
+   used.set(d.cat,(used.get(d.cat)||0)+1);
+ }
+ return result;
 }
 """+source[end:]
     source=source[:source.index('const promo=d=>')]+"""const promo=d=>active(d)?

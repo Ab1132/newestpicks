@@ -875,6 +875,8 @@ def generate(dest):
   return (not bool(d.get("price")),not pick,-day,discount_rank(d)[:2],d.get("choice",999),d["id"])
  PRODUCTS.sort(key=storefront_order)
  from shop_front import BR_PICKS
+ from diversify import arrange
+ arrange(PRODUCTS,BR_PICKS)
  featured=[d for d in PRODUCTS if d["id"] not in BR_PICKS and d.get("price") and d.get("affiliate")][:15]
  assert len(featured)==15 and all(d.get("date") for d in featured)
  print('BR price coverage:',sum(bool(d.get('price')) for d in PRODUCTS),'discounts:',sum(bool(d.get('discount')) for d in PRODUCTS))
