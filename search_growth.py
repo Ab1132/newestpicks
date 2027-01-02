@@ -186,10 +186,10 @@ def publish(root):
        '<p>For a single-serve option, the Keurig K-Express lists 8, 10 and 12 oz servings and a removable 42 oz tank. A compatible reusable coffee filter is sold separately. Check whether you need to include it in your budget.</p>',
        'Example amounts are not retailer offers. Source: <a href="https://www.keurig.com/kexpress">Keurig product details</a>.')
     landing={
-      AUDIO:('Beats Solo 4 vs AirPods Pro 3: ANC, Fit & Battery','AirPods Pro 3 offer noise cancellation and up to 8 hours with ANC. Beats Solo 4 offer wired audio and up to 50 hours. Compare fit for flights and commuting.','Beats Solo 4 vs AirPods Pro 3: which should you buy?',audio),
-      BOTTLE:('Owala vs HydroJug: 24 oz vs 40 oz, Fit & Refills','For 64 oz a day, a 24 oz FreeSip needs two refills and a 40 oz Traveler needs one. Calculate your own refills and compare cup holder fit, lids and cleaning.','Owala FreeSip vs HydroJug Traveler: 24 oz or 40 oz?',bottles),
+      AUDIO:('Beats Solo 4 vs AirPods Pro 3: Which Is Better for You?','Choose AirPods Pro 3 for noise cancellation or Beats Solo 4 for wired audio and up to 50 hours of playback. Pick by fit, commute or flight needs.','Beats Solo 4 vs AirPods Pro 3: which should you buy?',audio),
+      BOTTLE:('HydroJug vs Owala: 40 oz Traveler or 24 oz FreeSip?','For 64 oz a day, a 24 oz FreeSip needs two refills and a 40 oz Traveler needs one. Calculate your own refills and compare cup holder fit, lids and cleaning.','Owala FreeSip vs HydroJug Traveler: 24 oz or 40 oz?',bottles),
       COFFEE:('How Much Should You Spend on a Coffee Maker?','Enter your budget and pod costs to calculate how much you can spend on a coffee maker. Compare first-year costs before checking prices.','How much should you spend on a coffee maker?',coffee),
-      'br/escolhas/':('Comparativos de produtos: qual vale a pena comprar?','Compare modelos de air fryer, SSD, mouse, cafeteira e fones. Veja diferenças práticas antes de pesquisar os preços nas lojas.','Comparativos de produtos: qual vale a pena comprar?',None),
+      'br/escolhas/':('Air fryer, SSD e mouse: compare 25 produtos','Filtre por modelo, loja ou voltagem. Compare air fryers de 110 V e 220 V, SSDs Kingston e mouses Logitech na Amazon Brasil e no Mercado Livre.','Air fryer, SSD e mouse: compare 25 produtos',None),
       'br/ofertas/informatica/':('Ofertas de Informática: SSD, Mouse e Teclado | Brasil','Encontre produtos de informática da Amazon Brasil e Mercado Livre. Compare SSDs, mouses, teclados e preços registrados por modelo.','Ofertas de informática: SSD, mouse e teclado',None),
     }
     shares={COFFEE,'coffee-cost-calculator/','amazon-deal-calculator/','br/custo-do-cafe/','br/comparar-precos/','dog-food-deals/'}
