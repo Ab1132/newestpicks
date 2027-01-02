@@ -378,6 +378,7 @@ campaignTest('https://www.newestpicks.com/','https://l.instagram.com/','newestpi
 campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/?utm_source=unknown','','newestpicks20-20','newestpicks-20','pinterest');
 campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20');
+campaignTest('https://www.newestpicks.com/','','newestpicks20-20','newestpicks-20','',undefined,'.nc-dialog','product_comparison');
 for(const channel of ['whatsapp','telegram','rss','copy_link']){
   campaignTest('https://www.newestpicks.com/price-checks/?utm_source='+channel+'&utm_medium=social_share','#','newestpicks20-20','newestpicks-20','',channel);
   campaignTest('https://www.newestpicks.com/product/test/','https://www.newestpicks.com/price-checks/','newestpicks20-20','newestpicks-20',channel,channel);

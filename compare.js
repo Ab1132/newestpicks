@@ -39,7 +39,7 @@ dock.type='button';dock.className='nc-dock';dock.hidden=true;
 box.className='nc-dialog';box.setAttribute('aria-labelledby','nc-title');
 document.body.append(dock,box);
 function event(action){
- (window.dataLayer=window.dataLayer||[]).push({event:'np_compare',compare_action:action,item_count:ids.length,market:br?'BR':'US'});
+ window.gtag?.('event','np_compare_'+action,{item_count:ids.length,market:br?'BR':'US'});
 }
 function paint(){
  dock.hidden=!ids.length;
@@ -122,6 +122,7 @@ function line(id,d){
   '<a class="nc-buy" href="'+esc(d.url)+'" data-product-id="'+id+'" data-affiliate="'+!!d.affiliate+'" data-store="'+d.store+'" target="_blank" rel="sponsored nofollow noopener">'+t('Ver na loja','Check price')+' · '+brand+' ↗</a>'+
   '<div>'+fields+'</div><output></output></section>';
 }
+let measured=false;
 function recalc(){
  const entries=[...box.querySelectorAll('[data-entry]')];
  const values=entries.map(el=>{
@@ -135,6 +136,7 @@ function recalc(){
  const result=box.querySelector('.nc-result');
  result.textContent='';
  if(values.length<2||values.length!==ids.length||values.some(x=>!x))return;
+ if(!measured){event('calculated');measured=true}
  const sorted=values.slice().sort((a,b)=>a-b),diff=sorted[1]-sorted[0];
  entries.forEach((el,i)=>el.classList.toggle('nc-best',values[i]===sorted[0]));
  result.textContent=diff?t('Menor total de ','Lowest total of ')+money(sorted[0])+t(' · economia de ',' · save ')+money(diff)+t(' sobre o segundo menor.',' vs. the next lowest.'):t('Empate no menor total de ','Tie for lowest total at ')+money(sorted[0]);
@@ -146,7 +148,7 @@ async function openBox(full=false){
  note.textContent=t('Carregando…','Loading…');
  box.querySelector('[data-close]').onclick=()=>box.close();
  if(!box.open)box.showModal();
- event('open');
+ if(shared)event('shared_open');else event('open');
  try{
   const data=await Promise.all(ids.map(lookup));
   if(rev!==revision||!box.open)return;
@@ -191,7 +193,7 @@ if(shared)openBox();
   if(cat.value)params.set('cat',cat.value);
   if(budget.value)params.set('budget',budget.value);
   const route=(br?'#/catalogo':'#/all')+(params.size?'?'+params:'');
-  (window.dataLayer=window.dataLayer||[]).push({event:'np_shop_filter',market:br?'BR':'US',category:cat.value,budget:budget.value});
+  window.gtag?.('event','np_shop_filter',{market:br?'BR':'US',category:cat.value,budget:budget.value});
   location.hash=route;
   requestAnimationFrame(()=>document.getElementById(br?'catalogo':'main')?.scrollIntoView({block:'start'}));
  };

@@ -389,6 +389,7 @@
       window.gtag('event','np_pick_'+info.market+'_'+productId,{send_to:measurementId,transport_type:'beacon'});
     }
     const placement=coupon?(info.market==='BR'?'br_coupon':'us_coupon'):
+      inside('.nc-dialog')?'product_comparison':
       inside('.np-topic')?'video_topic':
       inside('.calc-model')?'calculator':
       inside('.np-offer')?'br_product_detail':
@@ -427,6 +428,7 @@
     // GA4 can break down these mutually exclusive diagnostics by event name
     // even if custom dimensions are unavailable. Only affiliate_click is a key event.
     const marker=info.network==='mercadolivre'?'np_exit_ml_br':info.market==='BR'?'np_exit_amazon_br':'np_exit_amazon_us';
+    if(placement==='product_comparison')window.gtag('event','np_compare_exit',{send_to:measurementId,market:info.market,transport_type:'beacon'});
     window.gtag('event',marker,{send_to:measurementId,transport_type:'beacon'});
     window.gtag('event','affiliate_click',{
       send_to:measurementId,
